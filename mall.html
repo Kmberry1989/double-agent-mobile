@@ -288,13 +288,23 @@ dmSurfaces.push(flatPlane(14, 12, 5.25, 2, 49.5, 0x2a2018, null, 0, 0, Math.PI /
   sky.rotation.x = Math.PI / 2; sky.position.set(x, 11.98, 0); scene.add(sky);
 });
 // Perimeter walls, 12 m tall. North wall solid; south wall has the entrance
-// (x -2..2, y 0..3.5) the player walks in through.
-dmSurfaces.push(box(0, 6, -30, 40, 12, 0.4, 0x7a6a58)); // north
-dmSurfaces.push(box(-11, 6, 30, 18, 12, 0.4, 0x7a6a58)); // south, west of entrance
-dmSurfaces.push(box(11, 6, 30, 18, 12, 0.4, 0x7a6a58)); // south, east of entrance
-dmSurfaces.push(box(0, 7.75, 30, 4, 8.5, 0.4, 0x7a6a58)); // lintel above the entrance, y 3.5..12
-dmSurfaces.push(box(20, 6, 0, 0.4, 12, 60, 0x7a6a58)); // east outer wall
-dmSurfaces.push(box(-20, 6, 0, 0.4, 12, 60, 0x7a6a58)); // west outer wall
+// (x -2..2, y 0..3.5) the player walks in through. The exterior faces carry
+// a real dark-brick texture — the flat tan read as a blank brown wall from
+// the roof and during the intro descent. (The same texture shows on the
+// interior faces; brick is a fair material for the atrium walls too.)
+const _brickTex = 'assets/textures/exterior/exterior_mansion_entrance_dark_brick_1024.webp';
+function _extWall(x, y, z, w, h, d, rx, ry) {
+  const m = box(x, y, z, w, h, d, 0x7a6a58);
+  applyTex(m, _brickTex, rx, ry);
+  dmSurfaces.push(m);
+  return m;
+}
+_extWall(0, 6, -30, 40, 12, 0.4, 10, 3); // north
+_extWall(-11, 6, 30, 18, 12, 0.4, 5, 3); // south, west of entrance
+_extWall(11, 6, 30, 18, 12, 0.4, 5, 3); // south, east of entrance
+_extWall(0, 7.75, 30, 4, 8.5, 0.4, 1, 2); // lintel above the entrance, y 3.5..12
+_extWall(20, 6, 0, 0.4, 12, 60, 15, 3); // east outer wall
+_extWall(-20, 6, 0, 0.4, 12, 60, 15, 3); // west outer wall
 // Entrance mat just inside the doors.
 flatPlane(0, 0.04, 28, 4, 2, 0x4a1a1a);
 // A wreath laid flat on the floor beside the entrance mat (the wreath
@@ -357,9 +367,9 @@ const windowTexes = [makeWindowTexture(0.45), makeWindowTexture(0.35), makeWindo
 });
 // Roof slab (walkable, y=ROOF_Y) in three pieces, same stairwell opening
 // as the ceiling (x 13..15, z -30..-19.5) — the roof stair arrives through it.
-flatPlane(-3.5, ROOF_Y, 0, 33, 60, 0x3a352e); // west of the well, x -20..13
-flatPlane(17.5, ROOF_Y, 0, 5, 60, 0x3a352e); // east of the well, x 15..20
-flatPlane(14, ROOF_Y, 5.25, 2, 49.5, 0x3a352e); // south of the well, x 13..15, z -19.5..30
+flatPlane(-3.5, ROOF_Y, 0, 33, 60, 0x3a352e, 'assets/textures/ground/ground_concrete_slab_1024.webp', 8, 15); // west of the well, x -20..13
+flatPlane(17.5, ROOF_Y, 0, 5, 60, 0x3a352e, 'assets/textures/ground/ground_concrete_slab_1024.webp', 1, 15); // east of the well, x 15..20
+flatPlane(14, ROOF_Y, 5.25, 2, 49.5, 0x3a352e, 'assets/textures/ground/ground_concrete_slab_1024.webp', 1, 12); // south of the well, x 13..15, z -19.5..30
 box(0, 12.5, 30, 40, 0.9, 0.4, 0x6a5a48); // south parapet (the hang rail)
 box(0, 12.5, -30, 40, 0.9, 0.4, 0x6a5a48); // north
 box(20, 12.5, 0, 0.4, 0.9, 60, 0x6a5a48); // east
@@ -2721,7 +2731,7 @@ const glassShards = [];
 // night city below (suspense hold). glass = shatter the canopy on the
 // way down (triggered when the player drops through y=4).
 const DESCENT = [
-  { clip: 'walk', from: [0, ROOF_Y + CHAR_LIFT, 22], to: [-2, ROOF_Y + CHAR_LIFT, 28.8], dur: 2.5, yaw: Math.PI },
+  { clip: 'walk', from: [0, ROOF_Y + CHAR_LIFT, 0], to: [-2, ROOF_Y + CHAR_LIFT, 28.8], dur: 10, yaw: Math.PI },
   { clip: 'idle', from: [-2, ROOF_Y + CHAR_LIFT, 28.8], to: [-2, ROOF_Y + CHAR_LIFT, 28.8], dur: 2.0, yaw: Math.PI },
   { clip: 'hang', from: [-2, ROOF_Y + CHAR_LIFT, 28.8], to: [-2, 11.40, 30.6], dur: 2.0, yaw: 0, arc: 0.6 },
   { clip: 'shimmy', from: [-2, 11.40, 30.6], to: [0, 11.40, 30.6], dur: 2.5, yaw: 0 },
@@ -2736,7 +2746,7 @@ const DESCENT = [
 function startIntro() {
   introActive = true; glassShattered = false;
   descentIdx = 0; descentT = 0; descentShaken = false;
-  player.position.set(0, ROOF_Y + CHAR_LIFT, 22);
+  player.position.set(0, ROOF_Y + CHAR_LIFT, 0);
   yaw = Math.PI; player.rotation.y = yaw;
   if (mixer) playPlayerClip('idle');
 }
