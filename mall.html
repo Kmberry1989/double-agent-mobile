@@ -116,8 +116,60 @@ const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
 gltfLoader.setDRACOLoader(dracoLoader);
-const fbxLoader = new FBXLoader();
+// FBX texture remap (same as index.html): the Mixamo FBX files reference
+// their source textures by an absolute build-machine path, so the loader
+// is given a URL modifier that points those names at the real files in
+// assets/characters/textures/. Without it the terrorist FBX files (which
+// reference tactical_clothing_3d_model_basecolor.JPEG) and the
+// Kyle_undercover fallback (tuxedo_model_3d_basecolor.JPEG) load with no
+// texture. Kyle_combat.fbx and Rochelle_combat.fbx reference NO texture
+// at all (verified by binary inspection — zero 'Texture'/'Material'
+// strings), so they get their full PBR sets applied by hand after load
+// (applyPBR), as theater.html does for Rochelle. That is why both
+// characters rendered as plain white mannequins while the terrorist
+// (dark diffuse colour) still read dark.
+const fbxAssetManager = new THREE.LoadingManager();
+fbxAssetManager.setURLModifier((url)=>{
+  if(url.includes('tuxedo_model_3d_basecolor.JPEG')) return new URL('assets/characters/textures/Eric_basecolor.png',location.href).href;
+  if(url.includes('tactical_clothing_3d_model_basecolor.JPEG')) return new URL('assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',location.href).href;
+  return url;
+});
+const fbxLoader = new FBXLoader(fbxAssetManager);
 const texLoader = new THREE.TextureLoader();
+// Full PBR sets for the two combat characters (same mapping as
+// viewer.html — the FBX files carry no texture references, so the maps
+// are applied by hand after load).
+const KYLE_COMBAT_PBR = {
+  base: 'assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',
+  metal: 'assets/characters/textures/tactical_combat_suit_3d_model_metallic.JPEG',
+  rough: 'assets/characters/textures/tactical_combat_suit_3d_model_roughness.JPEG',
+  normal: 'assets/characters/textures/tactical_combat_suit_3d_model_normal.PNG',
+};
+const ROCHELLE_COMBAT_PBR = {
+  base: 'assets/characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG',
+  metal: 'assets/characters/textures/cyberpunk_warrior_3d_model_metallic.JPEG',
+  rough: 'assets/characters/textures/cyberpunk_warrior_3d_model_roughness.JPEG',
+  normal: 'assets/characters/textures/cyberpunk_warrior_3d_model_normal.PNG',
+};
+function applyPBR(obj, set) {
+  const base = texLoader.load(set.base); base.colorSpace = THREE.SRGBColorSpace;
+  const normal = texLoader.load(set.normal);
+  const rough = texLoader.load(set.rough);
+  const metal = texLoader.load(set.metal);
+  obj.traverse((o) => { if (o.isMesh) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach((m) => {
+    m.map = base; m.normalMap = normal; m.roughnessMap = rough; m.metalnessMap = metal;
+    m.metalness = 1; m.roughness = 1; m.needsUpdate = true;
+  }); } });
+}
+// Apply the matching PBR set for a combat character file, if it has one.
+// Only Kyle_combat / Rochelle_combat need it (their FBX files reference
+// no texture); other FBX characters resolve through the URL modifier,
+// and GLB characters carry their own materials.
+function applyCombatPBR(file, obj) {
+  const f = (file || '').toLowerCase();
+  if (f === 'kyle_combat.fbx') applyPBR(obj, KYLE_COMBAT_PBR);
+  else if (f === 'rochelle_combat.fbx') applyPBR(obj, ROCHELLE_COMBAT_PBR);
+}
 
 // ---- Layout ----
 // Christmas shopping mall, Mission 6 "The Mall". A rectangular atrium,
@@ -161,7 +213,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 300);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300); // FOV 70, same as the courtyard — FOV 60 made the 1.8 m characters read huge indoors (Bug 3)
 // Warm, bright, festive mall lighting — Christmas shopping, not a dark street.
 // Lighting: the mall read nearly black on a real screen (Kyle, 2026-11-22).
 // Base lights roughly doubled, ceiling/walkway lights raised, plus a warm
@@ -225,7 +277,12 @@ dmSurfaces.push(flatPlane(0, 0.02, 0, 6, 56, 0x7a1a1a));
 dmSurfaces.push(flatPlane(-3.1, 0.03, 0, 0.2, 56, 0xc9a227));
 dmSurfaces.push(flatPlane(3.1, 0.03, 0, 0.2, 56, 0xc9a227));
 // Ceiling at y=12 (faces down) with two bright skylight strips 0.02 below it.
-dmSurfaces.push(flatPlane(0, 12, 0, 40, 60, 0x2a2018, null, 0, 0, Math.PI / 2));
+// In three pieces leaving the roof-stair well open (x 13..15, z -30..-19.5)
+// so the stair from the upper floor reaches the roof without the
+// climber's head passing through the ceiling.
+dmSurfaces.push(flatPlane(-3.5, 12, 0, 33, 60, 0x2a2018, null, 0, 0, Math.PI / 2)); // west of the well, x -20..13
+dmSurfaces.push(flatPlane(17.5, 12, 0, 5, 60, 0x2a2018, null, 0, 0, Math.PI / 2)); // east of the well, x 15..20
+dmSurfaces.push(flatPlane(14, 12, 5.25, 2, 49.5, 0x2a2018, null, 0, 0, Math.PI / 2)); // south of the well, x 13..15, z -19.5..30
 [[-6], [6]].forEach(([x]) => {
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(6, 20), new THREE.MeshBasicMaterial({ color: 0xfff6dd }));
   sky.rotation.x = Math.PI / 2; sky.position.set(x, 11.98, 0); scene.add(sky);
@@ -298,8 +355,11 @@ const windowTexes = [makeWindowTexture(0.45), makeWindowTexture(0.35), makeWindo
     new THREE.MeshStandardMaterial({ color: 0xffe0b0, emissive: 0xffca6a, emissiveIntensity: 2 }));
   globe.position.set(lx, 4.1, lz); scene.add(globe);
 });
-// Roof slab (walkable, y=ROOF_Y) + parapet around the edge (top y=12.95).
-flatPlane(0, ROOF_Y, 0, 40, 60, 0x3a352e);
+// Roof slab (walkable, y=ROOF_Y) in three pieces, same stairwell opening
+// as the ceiling (x 13..15, z -30..-19.5) — the roof stair arrives through it.
+flatPlane(-3.5, ROOF_Y, 0, 33, 60, 0x3a352e); // west of the well, x -20..13
+flatPlane(17.5, ROOF_Y, 0, 5, 60, 0x3a352e); // east of the well, x 15..20
+flatPlane(14, ROOF_Y, 5.25, 2, 49.5, 0x3a352e); // south of the well, x 13..15, z -19.5..30
 box(0, 12.5, 30, 40, 0.9, 0.4, 0x6a5a48); // south parapet (the hang rail)
 box(0, 12.5, -30, 40, 0.9, 0.4, 0x6a5a48); // north
 box(20, 12.5, 0, 0.4, 0.9, 60, 0x6a5a48); // east
@@ -800,6 +860,89 @@ function updateEscalatorSteps(dt) {
   }
 }
 
+// ---- Roof stair (upper floor -> roof terrace) ----
+// A straight flight in the east walkway's north end, following the
+// ballroom's straight-stair pattern (0.28 m rise, 0.35 m tread, ~38°).
+// It runs south-to-north at x 13..15, from the upper floor (y=4.5,
+// z=-19.5) to a flat 1 m landing at roof level (z -30..-29, y=ROOF_Y),
+// arriving through the stairwell opening in the ceiling/roof slab
+// (x 13..15, z -30..-19.5). The landing is flat at roof height so the
+// climber steps west off it onto the roof with no drop, and a player
+// on the roof steps east onto it at roof level before descending.
+// The west edge of the opening is left open over the landing for that
+// exit. Clear of the boutique shelf (x=17.5, z=-20) and the standing
+// counter (x=16.2, z=-20).
+const ROOF_STAIR = { x0: 13, x1: 15, zTop: -30, zBot: -19.5, landZ: -29, steps: 27, rise: (ROOF_Y - UPPER_Y) / 27, depth: 0.35 };
+const ROOF_STAIR_LEN = Math.hypot(ROOF_STAIR.landZ - ROOF_STAIR.zBot, ROOF_Y - UPPER_Y);
+const ROOF_STAIR_ANG = Math.atan2(ROOF_Y - UPPER_Y, ROOF_STAIR.landZ - ROOF_STAIR.zBot);
+// Landing: flat platform at roof level (top y=ROOF_Y), x 13..15, z -30..-29.
+{
+  const land = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.18, 1.0), new THREE.MeshStandardMaterial({ color: 0x6b4a26 }));
+  land.position.set(14, ROOF_Y - 0.09, -29.5);
+  land.castShadow = true; land.receiveShadow = true; scene.add(land);
+}
+// Treads: step i (0..26) tops at y=UPPER_Y+(i+1)*rise, centred at
+// z = landZ + (steps-1-i)*depth (bottom step z=-19.9, top step z=-29).
+for (let i = 0; i < ROOF_STAIR.steps; i++) {
+  const st = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.18, 0.4), new THREE.MeshStandardMaterial({ color: 0x6b4a26 }));
+  st.position.set(14, UPPER_Y + (i + 1) * ROOF_STAIR.rise - 0.09, ROOF_STAIR.landZ + (ROOF_STAIR.steps - 1 - i) * ROOF_STAIR.depth);
+  st.castShadow = true; st.receiveShadow = true; scene.add(st);
+}
+// Stringers + handrails (dark wood, like the ballroom stair) along the
+// slope (z landZ..zBot); the landing is flat, so its rails are the
+// roof-hole balustrade (west gap = the exit) and the east balustrade.
+for (const sx of [ROOF_STAIR.x0, ROOF_STAIR.x1]) {
+  const str = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, ROOF_STAIR_LEN + 0.1), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
+  str.position.set(sx, (UPPER_Y + ROOF_Y) / 2 - 0.25, (ROOF_STAIR.landZ + ROOF_STAIR.zBot) / 2);
+  str.rotation.x = ROOF_STAIR_ANG; str.castShadow = true; scene.add(str);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, ROOF_STAIR_LEN + 0.1), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
+  rail.position.set(sx, (UPPER_Y + ROOF_Y) / 2 + 1.0, (ROOF_STAIR.landZ + ROOF_STAIR.zBot) / 2);
+  rail.rotation.x = ROOF_STAIR_ANG; scene.add(rail);
+  for (let z = -20.5; z >= -28.5; z -= 1.5) {
+    const ty = UPPER_Y + ((ROOF_STAIR.zBot - z) / (ROOF_STAIR.zBot - ROOF_STAIR.landZ)) * (ROOF_Y - UPPER_Y);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 0.08), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
+    post.position.set(sx, ty + 0.5, z); scene.add(post);
+  }
+}
+// Roof-side balustrade around the stairwell opening (visual; the
+// roof-hole pushback in the movement code is the collision). West edge
+// leaves a 1 m gap over the landing (z -30..-29) — the exit onto the
+// roof. North edge is the mall wall; south + east edges are closed.
+box(13, ROOF_Y + 0.5, -24.25, 0.12, 1.0, 9.5, 0x3a3a3a); // west, z -29..-19.5
+box(14, ROOF_Y + 0.5, -19.5, 2.0, 1.0, 0.12, 0x3a3a3a); // south, x 13..15
+box(15, ROOF_Y + 0.5, -24.75, 0.12, 1.0, 10.5, 0x3a3a3a); // east, z -30..-19.5
+// Roof-stair walking (same sticky pattern as ballroom stairBalconyY):
+// the player is "on the stair" once they step onto the flight from the
+// upper floor (near the bottom) or from the roof (onto the landing);
+// while on it, Y follows the tread line (flat ROOF_Y on the landing).
+// Stepping off either end clears it. The near-tread test keeps a player
+// standing on the roof over the well (y=ROOF_Y, tread below) from
+// being pulled down.
+let roofStairOn = false;
+let wasOnRoofStair = false; // set while on the flight; the floor flips when it clears
+function roofStairY(p) {
+  const onFlight = p.x >= ROOF_STAIR.x0 && p.x <= ROOF_STAIR.x1 && p.z >= ROOF_STAIR.zTop && p.z <= ROOF_STAIR.zBot;
+  if (!onFlight) { roofStairOn = false; return null; }
+  // Landing (z -30..-29) is flat at roof level; the slope is z -29..-19.5.
+  let treadY;
+  if (p.z <= ROOF_STAIR.landZ) treadY = ROOF_Y;
+  else {
+    const t = (ROOF_STAIR.zBot - p.z) / (ROOF_STAIR.zBot - ROOF_STAIR.landZ);
+    treadY = UPPER_Y + Math.min(Math.max(t * (ROOF_Y - UPPER_Y), 0), ROOF_Y - UPPER_Y);
+  }
+  if (!roofStairOn) {
+    const nearTread = Math.abs(p.y - treadY) < 0.6;
+    // Bottom entry only from the upper floor (y≈4.5) — a ground-floor
+    // player walking the tech store under the stair (y=0) is in the
+    // same x/z rectangle and must NOT be pulled onto the flight.
+    const atBottom = p.y > UPPER_Y - 0.5 && p.y < UPPER_Y + 0.5 && p.z > ROOF_STAIR.zBot - 1.2;
+    const atTop = p.y > ROOF_Y - 0.5 && p.z < ROOF_STAIR.zTop + 1.2;
+    if (nearTread || atBottom || atTop) roofStairOn = true;
+    else return null;
+  }
+  return treadY;
+}
+
 // ---- C4 bombs (real C4 models, alternating black/white) ----
 // Four spread-out, visible, reachable spots — none inside a wall or
 // behind a collider. Two are upstairs (west + east upper stores) so the
@@ -961,6 +1104,7 @@ function loadPlayerModel(file, onFail) {
   const isGlb = file.toLowerCase().endsWith('.glb');
   const onLoad = (obj)=>{
     fitCharacter(obj, 1.8);
+    applyCombatPBR(file, obj);
     obj.rotation.y = Math.PI;
     player.add(obj); playerModel = obj;
     playerChar.model = obj;
@@ -1059,7 +1203,18 @@ loadEnvPack('assets/env/mall/bookstore.glb', { scale: 0.35, x: -14, y: UPPER_Y -
 loadEnvPack('assets/env/mall/lobby.glb', { scale: 0.59, rotY: Math.PI / 2, x: 0, y: -0.09, z: 24, colliderFloor: 0, floorY: 0 });
 // Roof terrace (north/central roof, clear of the intro descent path on
 // the south edge). Deck at local Y=0, so it sits on the roof walk.
-loadEnvPack('assets/env/mall/roof.glb', { x: 0, y: ROOF_Y, z: -10 });
+// Roof-only colliders (floor 3): the pack's vault + lounge furniture
+// become circle colliders on the roof; the deck slab and slate pieces
+// are flat (skipped), the west railing too thin (skipped).
+loadEnvPack('assets/env/mall/roof.glb', { x: 0, y: ROOF_Y, z: -10, colliderFloor: 3, floorY: ROOF_Y });
+// Glass vault (centre of the terrace, ~8.6 x 10.2 m at (1.3, -11.1)):
+// the auto-collider gives one r=2.0 circle at the centre, which does
+// not cover the footprint — these perimeter circles (corners + edge
+// midpoints) block the glass so the player cannot walk through it.
+// The terrace deck is flush with the roof slab, so the player walks
+// around the vault on the open roof.
+for (const [vx, vz] of [[1.3, -16.2], [1.3, -6.0], [-3.0, -11.1], [5.6, -11.1], [-3.0, -16.2], [5.6, -16.2], [-3.0, -6.0], [5.6, -6.0]])
+  colliders.push({ x: vx, z: vz, r: 2.2, floor: 3 });
 
 // ---- Combat Rochelle: playable in the bookstore, ally elsewhere ----
 // Single-player only (deathmatch keeps the lobby pick). Rochelle_combat
@@ -1078,6 +1233,7 @@ let allyCombatUntil = 0;
 if (!dmAnyMode) {
   fbxLoader.load('assets/characters/Rochelle_combat.fbx', (obj) => {
     fitCharacter(obj, 1.8);
+    applyPBR(obj, ROCHELLE_COMBAT_PBR);
     obj.rotation.y = Math.PI;
     obj.visible = false;
     player.add(obj);
@@ -1122,6 +1278,7 @@ if (!dmAnyMode) {
   allyRochelle.outer = outer; allyRochelle.inner = inner;
   fbxLoader.load('assets/characters/Rochelle_combat.fbx', (obj) => {
     fitCharacter(obj, 1.8);
+    applyPBR(obj, ROCHELLE_COMBAT_PBR);
     obj.rotation.y = Math.PI;
     inner.add(obj);
     allyRochelle.model = obj;
@@ -1696,6 +1853,7 @@ function loadDmRemoteCharacter(file) {
   const isGlb = f.toLowerCase().endsWith('.glb');
   const onLoad = (obj) => {
     fitCharacter(obj, 1.8);
+    applyCombatPBR(f, obj);
     obj.rotation.y = Math.PI;
     dmRemoteModel = obj; dmRemote.add(obj);
     dmRemoteBody.visible = false; dmRemoteHead.visible = false;
@@ -1756,6 +1914,7 @@ function loadDmBotCharacter(ent, file){
   const isGlb = f.toLowerCase().endsWith('.glb');
   const onLoad = (obj) => {
     fitCharacter(obj, 1.8);
+    applyCombatPBR(f, obj);
     obj.rotation.y = Math.PI;
     ent.model = obj; ent.group.add(obj);
     ent.body.visible = false; ent.head.visible = false;
@@ -2853,8 +3012,11 @@ function animate() {
     // relay clamps to the same bounds, so the client must match it or
     // the player rubber-bands at the apron.
     const dmZMax = dmAnyMode ? 29 : MALL.zMax;
+    // Roof: the south parapet's inner face is z=29.8, so the roof's
+    // south edge is z=29 (the ground floor may use the street apron to z=34).
+    const zMax = playerFloor === 2 ? 29 : dmZMax;
     player.position.x = Math.max(MALL.xMin, Math.min(MALL.xMax, player.position.x + dx * speed));
-    player.position.z = Math.max(MALL.zMin, Math.min(dmZMax, player.position.z + dz * speed));
+    player.position.z = Math.max(MALL.zMin, Math.min(zMax, player.position.z + dz * speed));
     // Escalators: board at the entry end, ride the incline, step off.
     // Deathmatch is ground floor only (the relay's shot validation
     // assumes a ground-floor camera height), so no riding there.
@@ -2870,9 +3032,39 @@ function animate() {
         else player.position.z = (pz < 0 ? -1 : 1) * VOID.z;
       }
     }
+    // Roof stair (upper floor <-> roof terrace): clamp to the flight
+    // width while on the stair (from last frame's state, so a sideways
+    // step cannot slip off the side in one frame), except near the top
+    // where the west exit onto the roof is open. Deathmatch is ground
+    // floor only (the relay assumes it), so the stair is skipped there.
+    if (roofStairOn && player.position.z > -29) {
+      player.position.x = Math.max(ROOF_STAIR.x0, Math.min(ROOF_STAIR.x1, player.position.x));
+    }
+    const rsY = (dmAnyMode || riding || introActive) ? null : roofStairY(player.position);
+    // Roof stairwell opening: on the roof, push the player out of the
+    // hole (x 13..15, z -30..-19.5) unless they are on the stair. The
+    // landing (z -30..-29) is flat at roof level, so the pushback only
+    // applies south of it — a player on the landing is on the stair.
+    if (playerFloor === 2 && !roofStairOn) {
+      const px = player.position.x, pz = player.position.z;
+      if (px > 13 && px < 15 && pz > -29 && pz < -19.5) {
+        const dW = px - 13, dE = 15 - px, dS = -19.5 - pz;
+        if (dW <= dE && dW <= dS) player.position.x = 13;
+        else if (dE <= dS) player.position.x = 15;
+        else player.position.z = -19.5;
+      }
+    }
     // The Y-reset would teleport the player off the roof — skipped while
-    // the intro descent owns the player's height.
-    if (!riding && !introActive) player.position.y = playerFloor === 1 ? UPPER_Y + CHAR_LIFT : CHAR_LIFT;
+    // the intro descent owns the player's height. On the stair, Y
+    // follows the tread line; stepping off flips the floor by height
+    // (high = roof, low = upper).
+    if (!riding && !introActive) {
+      if (rsY !== null) { player.position.y = rsY + CHAR_LIFT; wasOnRoofStair = true; }
+      else {
+        if (wasOnRoofStair) { wasOnRoofStair = false; playerFloor = player.position.y > (UPPER_Y + ROOF_Y) / 2 ? 2 : 1; }
+        player.position.y = playerFloor === 2 ? ROOF_Y + CHAR_LIFT : (playerFloor === 1 ? UPPER_Y + CHAR_LIFT : CHAR_LIFT);
+      }
+    }
     // Escalator sides: the balustrades block walking through from the
     // side on the ground floor (boarding is only at the ends).
     if (!riding && playerFloor === 0) {
@@ -2884,10 +3076,14 @@ function animate() {
       }
     }
     // Colliders: floor-aware (no `floor` = ground only; 1 = upper only;
-    // 2 = both). Skipped while riding (the escalator is a controlled path).
+    // 2 = ground + upper; 3 = roof only). Skipped while riding (the
+    // escalator is a controlled path).
     if (!riding) {
       for (const c of colliders) {
-        if ((c.floor || 0) !== playerFloor && c.floor !== 2) continue;
+        const cf = c.floor || 0;
+        // 3 = roof only (applies only on the roof); 2 = ground + upper
+        // (not the roof); otherwise the collider's floor must match.
+        if (cf === 3 ? playerFloor !== 2 : (cf === 2 ? playerFloor === 2 : cf !== playerFloor)) continue;
         const ddx = player.position.x - c.x, ddz = player.position.z - c.z, d = Math.hypot(ddx, ddz);
         if (d < c.r && d > 0.01) { player.position.x = c.x + ddx / d * c.r; player.position.z = c.z + ddz / d * c.r; }
       }
@@ -2958,7 +3154,7 @@ function animate() {
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const fwdX = -Math.sin(yaw) * cp, fwdY = sp, fwdZ = -Math.cos(yaw) * cp;
     player.visible = true;
-    camera.position.set(player.position.x + back.x * 3.4, player.position.y + 2.6, player.position.z + back.z * 3.4);
+    camera.position.set(player.position.x + back.x * 3.4, player.position.y + 2.1, player.position.z + back.z * 3.4); // 2.1 m up, same as the courtyard — 2.6 m looked down too steeply and made the player fill the frame (Bug 3)
     camera.lookAt(camera.position.x + fwdX * 10, camera.position.y + fwdY * 10, camera.position.z + fwdZ * 10);
   }
   // Camera shake (the slip) — a decaying random offset.
