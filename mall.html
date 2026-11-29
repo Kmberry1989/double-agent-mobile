@@ -83,7 +83,7 @@ const DM_CHARACTER_ROSTER = new Set(['Kyle_tux.glb','Kyle_combat.fbx','Rochelle_
 function dmCharPath(file){ return file.indexOf('masquerade_') === 0 ? 'assets/theater/enemies/' + file : 'assets/characters/' + file; }
 function dmIsTripoFile(file){ return file.indexOf('shopper') === 0 || file.indexOf('masquerade_') === 0; }
 function dmCharacter(){ return dmAnyMode && DM_CHARACTER_ROSTER.has(dmParams.get('character')||'') ? dmParams.get('character') : 'Kyle_combat.fbx'; }
-const DM_MAP_SPAWNS = { courtyard: [{x:-14,z:20,yaw:-0.61},{x:14,z:-20,yaw:2.53}], ballroom: [{x:-14,z:9,yaw:-0.61},{x:14,z:-9,yaw:2.53}], theater: [{x:-10,z:16,yaw:-0.61},{x:10,z:-16,yaw:2.53}], mall: [{x:-14,z:24,yaw:-0.61},{x:14,z:-24,yaw:2.53}] };
+const DM_MAP_SPAWNS = { courtyard: [{x:-14,z:20,yaw:-0.61},{x:14,z:-20,yaw:2.53}], ballroom: [{x:-14,z:9,yaw:-0.61},{x:14,z:-9,yaw:2.53}], theater: [{x:-10,z:16,yaw:-0.61},{x:10,z:-16,yaw:2.53}], mall: [{x:-42,z:72,yaw:-0.61},{x:42,z:-72,yaw:2.53}] };
 function dmSpawn(){ const m = DM_MAP_SPAWNS[dmParams.get('map')] || DM_MAP_SPAWNS.mall; return m[dmSlot] || m[0]; }
 // Deathmatch loadout — the lobby's starting weapon, mirrored from the
 // game's WEAPON_CYCLE stats (index.html). The mall has no weapon models
@@ -173,30 +173,33 @@ function applyCombatPBR(file, obj) {
 
 // ---- Layout ----
 // Christmas shopping mall, Mission 6 "The Mall". A rectangular atrium,
-// 60 m long (north-south, z -30..+30) x 40 m wide (east-west, x -20..+20),
-// ceiling 12 m. Two stories: the ground floor (y=0) and an upper floor
-// (y=4.5) forming a ring around the central atrium opening (x -8..8,
-// z -12..12) so the player can look down at the tree. Two escalators
-// (UP at x=4, DOWN at x=8) carry the player between floors, rising
+// 180 m long (north-south, z -90..+90) x 120 m wide (east-west, x -60..+60),
+// ceiling 36 m. Two stories: the ground floor (y=0) and an upper floor
+// (y=13.5) forming a ring around the central atrium opening (x -24..24,
+// z -36..36) so the player can look down at the tree. Two escalators
+// (UP at x=12, DOWN at x=24) carry the player between floors, rising
 // through the opening to the south end strip. The player spawns at the
 // south entrance and walks the atrium. OPEN PLAN — no storefront walls:
 // the four stores (tech east, clothing west, book upper-west, boutique
 // upper-east) are open bays defined by their shelving and merchandise,
-// 6 m deep on both floors. Central Christmas tree at (0, 0, 0). Ground
+// 18 m deep on both floors. Central Christmas tree at (0, 0, 0). Ground
 // is flat
-// (y=0) everywhere the player walks; the upper floor is flat at y=4.5.
+// (y=0) everywhere the player walks; the upper floor is flat at y=13.5.
+// NOTE (3x scale, 2026-11-29): the level geometry is built at 1x layout
+// values inside the `level` group (scaled 3x); gameplay logic uses the
+// 3x world values (LEVEL_SCALE, UPPER_Y_W, ROOF_Y_W, ESC_W, ROOF_STAIR_W).
 const CHAR_LIFT = 0.05;
-const UPPER_Y = 4.5; // second-story floor height
-const VOID = { x: 8, z: 12 }; // central atrium opening, half-extents
-const MALL = { xMin: -19, xMax: 19, zMin: -29, zMax: 34 }; // zMax 34 so the
-// player can stand on the exterior apron outside the south wall (z 29..34)
-const SPAWN = { x: 0, z: 26 };
-const ROOF_Y = 12.05; // roof walk surface (just above the 12 m ceiling)
+const UPPER_Y = 4.5; // second-story floor height (1x layout; world = 13.5)
+const VOID = { x: 24, z: 36 }; // central atrium opening, half-extents
+const MALL = { xMin: -57, xMax: 57, zMin: -87, zMax: 102 }; // zMax 102 so the
+// player can stand on the exterior apron outside the south wall (z 87..102)
+const SPAWN = { x: 0, z: 78 };
+const ROOF_Y = 12.05; // roof walk surface (1x layout; world = 36.15, just above the 36 m ceiling)
 const BOMB_COUNT = 4;
 const TERRORIST_COUNT = 5;
 const DEFUSE_RANGE = 2.5;
 const DEFUSE_TIME = 3; // hold USE for 3 s to defuse
-const SHOOT_RANGE = 120;
+const SHOOT_RANGE = 360; // 3x: the 180 m mall's longest sightline
 
 // ---- Mall audio (plain Audio elements; the mall has no Web Audio
 // sound module). Kyle's picks (2026-11-22): C4 beep (procedural) ticks
@@ -213,7 +216,22 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300); // FOV 70, same as the courtyard — FOV 60 made the 1.8 m characters read huge indoors (Bug 3)
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 900); // FOV 70, same as the courtyard — FOV 60 made the 1.8 m characters read huge indoors (Bug 3). Far 900: the 3x mall's night-city ring reaches ~390 m.
+// ---- Level scale (3x) ----
+// The mall level is 3x its original size; characters stay 1.8 m.
+// All level geometry lives in `level`, a group scaled 3x, so the
+// geometry code keeps its 1x layout values and the group does the
+// scaling. Gameplay logic (player/NPC positions, bounds, floors)
+// works in world space and uses the 3x values (LEVEL_SCALE times
+// the 1x constants). Characters, their effects, and the skybox
+// stay in the scene, unscaled.
+const LEVEL_SCALE = 3;
+const level = new THREE.Group();
+level.scale.setScalar(LEVEL_SCALE);
+scene.add(level);
+// World-space (3x) floor heights for gameplay logic.
+const UPPER_Y_W = UPPER_Y * LEVEL_SCALE; // 13.5
+const ROOF_Y_W = ROOF_Y * LEVEL_SCALE;   // 36.15
 // Warm, bright, festive mall lighting — Christmas shopping, not a dark street.
 // Lighting: the mall read nearly black on a real screen (Kyle, 2026-11-22).
 // Base lights roughly doubled, ceiling/walkway lights raised, plus a warm
@@ -224,7 +242,7 @@ scene.add(new THREE.HemisphereLight(0xffe8c0, 0x3a2a1a, 1.4));
 
 function flatPlane(x, y, z, w, d, color, path, rx, ry, rotX) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color }));
-  m.rotation.x = rotX === undefined ? -Math.PI / 2 : rotX; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m);
+  m.rotation.x = rotX === undefined ? -Math.PI / 2 : rotX; m.position.set(x, y, z); m.receiveShadow = true; level.add(m);
   if (path) applyTex(m, path, rx, ry); return m;
 }
 function applyTex(mesh, path, rx, ry) {
@@ -235,7 +253,7 @@ function applyTex(mesh, path, rx, ry) {
 }
 function box(x, y, z, w, h, d, color) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color }));
-  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; level.add(m); return m;
 }
 // Fit a loaded GLB prop to a target box (non-uniform, like the courtyard's
 // fitPropChild): scales to the target W/H/D and recentres on its bbox
@@ -250,18 +268,33 @@ function fitProp(obj, targetW, targetH, targetD) {
   obj.position.set(-c.x, -c.y, -c.z);
   return obj;
 }
-function loadProp(path, x, y, z, tw, th, td, rotY, onLoad) {
+function loadProp(path, x, y, z, tw, th, td, rotY, onLoad, inScene) {
+  // inScene: load into the scene at world coordinates (for small
+  // gameplay objects like the C4 bombs, which stay their real size).
+  // Otherwise the holder goes into the level group and scales 3x
+  // with the rest of the level.
   gltfLoader.load(path, (gltf) => {
     const m = fitProp(gltf.scene, tw, th, td); if (!m) return;
     const holder = new THREE.Group();
     holder.add(m);
     holder.position.set(x, y, z);
     if (rotY) holder.rotation.y = rotY;
-    scene.add(holder);
+    if (inScene) scene.add(holder); else level.add(holder);
     if (onLoad) onLoad(holder, m);
   }, undefined, () => {});
 }
 const colliders = [];
+// Manual colliders are world-space (the player/NPCs move in world
+// coordinates). The level group scales geometry 3x, so a manual
+// collider's position and radius must be scaled 3x to match the prop
+// it guards. (Pack auto-colliders are already world-space —
+// addPackColliders reads world bounding boxes — so they are NOT
+// scaled here.)
+function addCol(x, z, r, floor) {
+  const c = { x: x * LEVEL_SCALE, z: z * LEVEL_SCALE, r: r * LEVEL_SCALE };
+  if (floor !== undefined) c.floor = floor;
+  colliders.push(c);
+}
 
 // ---- Floor, walls, ceiling ----
 // Warm tile floor, red carpet runner down the centre of the atrium with
@@ -285,7 +318,7 @@ dmSurfaces.push(flatPlane(17.5, 12, 0, 5, 60, 0x2a2018, null, 0, 0, Math.PI / 2)
 dmSurfaces.push(flatPlane(14, 12, 5.25, 2, 49.5, 0x2a2018, null, 0, 0, Math.PI / 2)); // south of the well, x 13..15, z -19.5..30
 [[-6], [6]].forEach(([x]) => {
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(6, 20), new THREE.MeshBasicMaterial({ color: 0xfff6dd }));
-  sky.rotation.x = Math.PI / 2; sky.position.set(x, 11.98, 0); scene.add(sky);
+  sky.rotation.x = Math.PI / 2; sky.position.set(x, 11.98, 0); level.add(sky);
 });
 // Perimeter walls, 12 m tall. North wall solid; south wall has the entrance
 // (x -2..2, y 0..3.5) the player walks in through. The exterior faces carry
@@ -299,12 +332,12 @@ function _extWall(x, y, z, w, h, d, rx, ry) {
   dmSurfaces.push(m);
   return m;
 }
-_extWall(0, 6, -30, 40, 12, 0.4, 10, 3); // north
-_extWall(-11, 6, 30, 18, 12, 0.4, 5, 3); // south, west of entrance
-_extWall(11, 6, 30, 18, 12, 0.4, 5, 3); // south, east of entrance
-_extWall(0, 7.75, 30, 4, 8.5, 0.4, 1, 2); // lintel above the entrance, y 3.5..12
-_extWall(20, 6, 0, 0.4, 12, 60, 15, 3); // east outer wall
-_extWall(-20, 6, 0, 0.4, 12, 60, 15, 3); // west outer wall
+_extWall(0, 6, -30, 40, 12, 0.4, 30, 9); // north
+_extWall(-11, 6, 30, 18, 12, 0.4, 15, 9); // south, west of entrance
+_extWall(11, 6, 30, 18, 12, 0.4, 15, 9); // south, east of entrance
+_extWall(0, 7.75, 30, 4, 8.5, 0.4, 3, 6); // lintel above the entrance, y 3.5..12
+_extWall(20, 6, 0, 0.4, 12, 60, 45, 9); // east outer wall
+_extWall(-20, 6, 0, 0.4, 12, 60, 45, 9); // west outer wall
 // Entrance mat just inside the doors.
 flatPlane(0, 0.04, 28, 4, 2, 0x4a1a1a);
 // A wreath laid flat on the floor beside the entrance mat (the wreath
@@ -356,20 +389,20 @@ const windowTexes = [makeWindowTexture(0.45), makeWindowTexture(0.35), makeWindo
   const mat = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff,
     emissiveMap: tex, emissiveIntensity: 0.9, roughness: 0.9 });
   const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
-  b.position.set(bx, bh / 2 - 0.05, bz); scene.add(b);
+  b.position.set(bx, bh / 2 - 0.05, bz); level.add(b);
 });
 // Street lamps along the south street (emissive globes, no extra lights).
 [[-15, 38], [-5, 38], [5, 38], [15, 38]].forEach(([lx, lz]) => {
   box(lx, 2, lz, 0.12, 4, 0.12, 0x2a2a2a);
   const globe = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8),
     new THREE.MeshStandardMaterial({ color: 0xffe0b0, emissive: 0xffca6a, emissiveIntensity: 2 }));
-  globe.position.set(lx, 4.1, lz); scene.add(globe);
+  globe.position.set(lx, 4.1, lz); level.add(globe);
 });
 // Roof slab (walkable, y=ROOF_Y) in three pieces, same stairwell opening
 // as the ceiling (x 13..15, z -30..-19.5) — the roof stair arrives through it.
-flatPlane(-3.5, ROOF_Y, 0, 33, 60, 0x3a352e, 'assets/textures/ground/ground_concrete_slab_1024.webp', 8, 15); // west of the well, x -20..13
-flatPlane(17.5, ROOF_Y, 0, 5, 60, 0x3a352e, 'assets/textures/ground/ground_concrete_slab_1024.webp', 1, 15); // east of the well, x 15..20
-flatPlane(14, ROOF_Y, 5.25, 2, 49.5, 0x3a352e, 'assets/textures/ground/ground_concrete_slab_1024.webp', 1, 12); // south of the well, x 13..15, z -19.5..30
+flatPlane(-3.5, ROOF_Y, 0, 33, 60, 0x3a352e, 'assets/textures/ground/ground_concrete_slab_1024.webp', 24, 45); // west of the well, x -20..13
+flatPlane(17.5, ROOF_Y, 0, 5, 60, 0x3a352e, 'assets/textures/ground/ground_concrete_slab_1024.webp', 3, 45); // east of the well, x 15..20
+flatPlane(14, ROOF_Y, 5.25, 2, 49.5, 0x3a352e, 'assets/textures/ground/ground_concrete_slab_1024.webp', 3, 36); // south of the well, x 13..15, z -19.5..30
 box(0, 12.5, 30, 40, 0.9, 0.4, 0x6a5a48); // south parapet (the hang rail)
 box(0, 12.5, -30, 40, 0.9, 0.4, 0x6a5a48); // north
 box(20, 12.5, 0, 0.4, 0.9, 60, 0x6a5a48); // east
@@ -384,7 +417,7 @@ box(0, 5.91, 30.35, 4, 0.18, 0.7, 0x5a4a38); // ledge 2, top y=6
 const glassCanopy = new THREE.Mesh(new THREE.PlaneGeometry(5, 3.5),
   new THREE.MeshStandardMaterial({ color: 0x9fc8e8, transparent: true, opacity: 0.35,
     roughness: 0.08, metalness: 0.2, side: THREE.DoubleSide }));
-glassCanopy.rotation.x = -Math.PI / 2; glassCanopy.position.set(0, 4, 31.75); scene.add(glassCanopy);
+glassCanopy.rotation.x = -Math.PI / 2; glassCanopy.position.set(0, 4, 31.75); level.add(glassCanopy);
 box(0, 4, 33.5, 5, 0.1, 0.1, 0x2a2a2a); // canopy frame, outer edge
 box(-2.5, 4, 31.75, 0.1, 0.1, 3.5, 0x2a2a2a); box(2.5, 4, 31.75, 0.1, 0.1, 3.5, 0x2a2a2a);
 box(0, 4, 30, 5, 0.1, 0.1, 0x2a2a2a); // canopy frame, against the wall
@@ -401,12 +434,12 @@ box(0, 4, 30, 5, 0.1, 0.1, 0x2a2a2a); // canopy frame, against the wall
 [[-24], [-12], [0], [12], [24]].forEach(([z]) => {
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8),
     new THREE.MeshStandardMaterial({ color: 0xfff6dd, emissive: 0xffe0b0, emissiveIntensity: 2 }));
-  bulb.position.set(0, 10.5, z); scene.add(bulb);
-  const l = new THREE.PointLight(0xffe0b0, 32, 28); l.position.set(0, 10.5, z); scene.add(l);
+  bulb.position.set(0, 10.5, z); level.add(bulb);
+  const l = new THREE.PointLight(0xffe0b0, 32, 84); l.position.set(0, 10.5, z); level.add(l);
 });
 // Upper-walkway lights (warm, modest) so the second story reads bright.
 [[-16, -15], [-16, 15], [16, -15], [16, 15]].forEach(([x, z]) => {
-  const l = new THREE.PointLight(0xffe0b0, 20, 20); l.position.set(x, 7, z); scene.add(l);
+  const l = new THREE.PointLight(0xffe0b0, 20, 60); l.position.set(x, 7, z); level.add(l);
 });
 // Store lights: two warm point lights inside each of the four stores,
 // above the merchandise (ground stores y=3, upper stores y=7.5), so the
@@ -419,12 +452,12 @@ const STORE_LIGHTS = [
   [17, 7.5, -15], [17, 7.5, 15],   // boutique (upper east)
 ];
 STORE_LIGHTS.forEach(([x, y, z]) => {
-  const l = new THREE.PointLight(0xffe0b0, 14, 15); l.position.set(x, y, z); scene.add(l);
+  const l = new THREE.PointLight(0xffe0b0, 14, 45); l.position.set(x, y, z); level.add(l);
 });
 // Atrium fill lights: the food court (north end) and the south entrance
 // were nearly black; the tree gets a light from above as well.
 [[0, 8, -25], [0, 8, 25], [0, 9, 0]].forEach(([x, y, z]) => {
-  const l = new THREE.PointLight(0xffe0b0, 16, 16); l.position.set(x, y, z); scene.add(l);
+  const l = new THREE.PointLight(0xffe0b0, 16, 48); l.position.set(x, y, z); level.add(l);
 });
 
 // ---- Christmas tree (centre of the atrium) ----
@@ -433,39 +466,39 @@ STORE_LIGHTS.forEach(([x, y, z]) => {
 // old procedural ornament spiral and star are gone. The two warm
 // PointLights stay: the model itself does not glow.
 loadProp('assets/props/mall/tree_christmas_decorated.glb', 0, 1.7, 0, 1.2, 3.4, 1.2, 0);
-colliders.push({ x: 0, z: 0, r: 1.6 });
-const treeLight = new THREE.PointLight(0xffd27a, 6, 8); treeLight.position.set(0, 3.5, 0); scene.add(treeLight);
-const treeLight2 = new THREE.PointLight(0xffd27a, 4, 8); treeLight2.position.set(0, 1.5, 0); scene.add(treeLight2);
+addCol(0, 0, 1.6);
+const treeLight = new THREE.PointLight(0xffd27a, 6, 24); treeLight.position.set(0, 3.5, 0); level.add(treeLight);
+const treeLight2 = new THREE.PointLight(0xffd27a, 4, 24); treeLight2.position.set(0, 1.5, 0); level.add(treeLight2);
 // Secondary real trees elsewhere in the atrium — clear of the escalators
 // (x 4 and 8, z 4..12), the tree bomb (2.5, -3.5), and the terrorist lanes.
 loadProp('assets/props/mall/tree_christmas_small_ornaments.glb', -10, 0.9, -18, 0.9, 1.8, 0.9, 0.5);
-colliders.push({ x: -10, z: -18, r: 0.5 });
+addCol(-10, -18, 0.5);
 loadProp('assets/props/mall/tree_christmas_small_ornaments_2.glb', 10, 0.9, 18, 0.9, 1.8, 0.9, -0.4);
-colliders.push({ x: 10, z: 18, r: 0.5 });
+addCol(10, 18, 0.5);
 loadProp('assets/props/mall/tree_christmas_small.glb', -6, 0.85, 22, 0.8, 1.7, 0.8, 0.9);
-colliders.push({ x: -6, z: 22, r: 0.5 });
+addCol(-6, 22, 0.5);
 
 // ---- Atrium dressing ----
 // Benches: real wooden benches from the new models (one variant per
 // spot, no duplicates) at the same four spots around the tree.
 [['bench_wood.glb', -6, -10], ['bench_wood_2.glb', 6, -10], ['bench_wood_3.glb', -6, 10], ['bench_wood_4.glb', 6, 10]].forEach(([file, x, z]) => {
   loadProp('assets/props/mall/' + file, x, 0.25, z, 2.0, 0.5, 0.7, 0);
-  colliders.push({ x, z, r: 1 });
+  addCol(x, z, 1);
 });
 // Lounge armchairs near the south end, facing the tree.
 loadProp('assets/props/mall/armchair_gray.glb', -12, 0.5, 22, 0.9, 1.0, 0.9, Math.PI / 4);
-colliders.push({ x: -12, z: 22, r: 0.6 });
+addCol(-12, 22, 0.6);
 loadProp('assets/props/mall/armchair_velvet_red.glb', 12, 0.5, 22, 0.9, 1.0, 0.9, -Math.PI / 4);
-colliders.push({ x: 12, z: 22, r: 0.6 });
+addCol(12, 22, 0.6);
 // Planters (real desk_plant GLBs) near the storefronts.
 [[-12, -15], [12, -15], [-12, 15], [12, 15]].forEach(([x, z]) => {
   loadProp('assets/props/desk_plant.glb', x, 0.45, z, 0.8, 0.9, 0.8, 0);
-  colliders.push({ x, z, r: 0.6 });
+  addCol(x, z, 0.6);
 });
 // Real potted plants from the new models alongside the desk_plant planters.
 [['plant_potted_gold.glb', -12, -18], ['plant_potted_gold_2.glb', 12, -18], ['plant_potted_gold_3.glb', -10, 20], ['planter_poinsettia.glb', 12, 18]].forEach(([file, x, z]) => {
   loadProp('assets/props/mall/' + file, x, 0.4, z, 0.7, 0.8, 0.7, 0);
-  colliders.push({ x, z, r: 0.5 });
+  addCol(x, z, 0.5);
 });
 // Bins: real mall bins from the new models at the four corners of the
 // atrium. The black cylinder repeats once, on opposite corners, 52 m apart.
@@ -473,24 +506,24 @@ loadProp('assets/props/mall/bin_trash_black_cyl.glb', -13, 0.45, 26, 0.5, 0.9, 0
 loadProp('assets/props/mall/bin_recycling_green.glb', 13, 0.45, 26, 0.5, 0.9, 0.5, 0);
 loadProp('assets/props/mall/bin_recycling_3comp.glb', -13, 0.45, -26, 0.5, 0.9, 0.5, 0);
 loadProp('assets/props/mall/bin_trash_black_cyl.glb', 13, 0.45, -26, 0.5, 0.9, 0.5, 0);
-[[-13, 26], [13, 26], [-13, -26], [13, -26]].forEach(([x, z]) => colliders.push({ x, z, r: 0.5 }));
+[[-13, 26], [13, 26], [-13, -26], [13, -26]].forEach(([x, z]) => addCol(x, z, 0.5));
 // Tall lanterns (real lantern_tall GLBs, emissive) along the atrium,
 // two with real lights.
 [[-10, -5], [10, -5], [-10, 5], [10, 5]].forEach(([x, z]) => {
   loadProp('assets/props/lantern_tall.glb', x, 0.8, z, 0.6, 1.6, 0.6, 0, (holder, m) => {
     m.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xffc46b); o.material.emissiveIntensity = 0.8; } });
   });
-  colliders.push({ x, z, r: 0.4 });
+  addCol(x, z, 0.4);
 });
 [[-10, -5], [10, 5]].forEach(([x, z]) => {
-  const l = new THREE.PointLight(0xffc46b, 6, 8); l.position.set(x, 1.8, z); scene.add(l);
+  const l = new THREE.PointLight(0xffc46b, 6, 24); l.position.set(x, 1.8, z); level.add(l);
 });
 // Display tables with candles and a cream lantern (real GLBs on
 // procedural tables) near the tree. The candle table sits south of the
 // tree (z=-8) so it does not block the UP escalator's ground end (x=4, z=4).
-box(3, 0.35, -8, 1.2, 0.7, 0.6, 0x6a4a2a); colliders.push({ x: 3, z: -8, r: 0.9 });
+box(3, 0.35, -8, 1.2, 0.7, 0.6, 0x6a4a2a); addCol(3, -8, 0.9);
 loadProp('assets/props/candles_pair_holders.glb', 3, 0.85, -8, 0.5, 0.3, 0.3, 0.4);
-box(-3, 0.35, -4, 1.0, 0.7, 0.5, 0x6a4a2a); colliders.push({ x: -3, z: -4, r: 0.8 });
+box(-3, 0.35, -4, 1.0, 0.7, 0.5, 0x6a4a2a); addCol(-3, -4, 0.8);
 loadProp('assets/props/nightstand_lantern_cream.glb', -3, 1.05, -4, 0.5, 0.7, 0.5, 0, (holder, m) => {
   m.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xffc46b); o.material.emissiveIntensity = 0.8; } });
 });
@@ -500,11 +533,11 @@ loadProp('assets/props/nightstand_lantern_cream.glb', -3, 1.05, -4, 0.5, 0.7, 0.
 [[8, -25], [8, -22]].forEach(([x, z]) => {
   box(x, 0.4, z, 1.6, 0.1, 1.6, 0x8a7a68);
   box(x, 0.2, z, 0.15, 0.4, 0.15, 0x4a3220);
-  colliders.push({ x, z, r: 1 });
+  addCol(x, z, 1);
   [[-0.9, 0], [0.9, 0]].forEach(([dx, dz]) => {
     const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.45, 12),
       new THREE.MeshStandardMaterial({ color: 0x5a4a3a }));
-    stool.position.set(x + dx, 0.22, z + dz); scene.add(stool);
+    stool.position.set(x + dx, 0.22, z + dz); level.add(stool);
   });
 });
 // Real food & drink on the tables, plus a wreath centrepiece on the
@@ -519,7 +552,7 @@ loadProp('assets/props/mall/food_hamburger.glb', 7.55, 0.55, -22.4, 0.3, 0.2, 0.
 loadProp('assets/props/mall/food_fries_red.glb', 7.6, 0.58, -21.6, 0.25, 0.26, 0.25, 0.5);
 // Deli display counter on the west side of the food court.
 loadProp('assets/props/mall/deli_display_counter_table_glass_top.glb', -2, 0.7, -27, 2.2, 1.4, 0.9, 0);
-colliders.push({ x: -2, z: -27, r: 1.2 });
+addCol(-2, -27, 1.2);
 
 // ---- Store fixtures (real shelf / rack GLBs as merchandise) ----
 // One fixture per store bay, facing the atrium (west stores face +X,
@@ -539,7 +572,7 @@ const STORE_FIXTURES = [
 ];
 STORE_FIXTURES.forEach((f) => {
   loadProp('assets/props/' + f.file, f.x, f.th / 2, f.z, f.tw, f.th, f.td, f.ry);
-  colliders.push({ x: f.x, z: f.z, r: 1.2 });
+  addCol(f.x, f.z, 1.2);
 });
 
 // ---- Store dressing (real mall props, ground floor) ----
@@ -597,7 +630,7 @@ const GROUND_FLOOR_ITEMS = [
 ];
 GROUND_FLOOR_ITEMS.forEach(([file, x, z, tw, th, td, ry, r]) => {
   loadProp('assets/props/mall/' + file, x, th / 2, z, tw, th, td, ry);
-  colliders.push({ x, z, r });
+  addCol(x, z, r);
 });
 
 // ---- Second story (upper floor at y = 4.5 m) ----
@@ -643,7 +676,7 @@ const UPPER_STORE_FIXTURES = [
 ];
 UPPER_STORE_FIXTURES.forEach((f) => {
   loadProp('assets/props/' + f.file, f.x, UPPER_Y + f.th / 2, f.z, f.tw, f.th, f.td, f.ry);
-  colliders.push({ x: f.x, z: f.z, r: 1.2, floor: 1 });
+  addCol(f.x, f.z, 1.2, 1);
 });
 
 // ---- Store dressing (real mall props, upper floor) ----
@@ -700,7 +733,7 @@ const UPPER_FLOOR_ITEMS = [
 ];
 UPPER_FLOOR_ITEMS.forEach(([file, x, z, tw, th, td, ry, r]) => {
   loadProp('assets/props/mall/' + file, x, UPPER_Y + th / 2, z, tw, th, td, ry);
-  colliders.push({ x, z, r, floor: 1 });
+  addCol(x, z, r, 1);
 });
 
 // ---- Display mannequins (Kyle, 2026-11-22: "use the mannequins,
@@ -743,7 +776,7 @@ const MANNEQUINS = [
 ];
 MANNEQUINS.forEach(([file, x, z, tw, th, td, ry, fy, r]) => {
   loadProp('assets/props/mall/' + file, x, fy + th / 2, z, tw, th, td, ry);
-  colliders.push({ x, z, r, floor: fy ? 1 : 0 });
+  addCol(x, z, r, fy ? 1 : 0);
 });
 
 // ---- Escalators (UP at x=4, DOWN at x=8; ground z=4 -> upper z=12) ----
@@ -759,6 +792,9 @@ const ESC = { rise: UPPER_Y, run: 8, z0: 4, z1: 12, speed: 1.0 };
 ESC.angle = Math.atan2(ESC.rise, ESC.run);
 ESC.slopeLen = Math.hypot(ESC.run, ESC.rise);
 ESC.zSpeed = ESC.speed * ESC.run / ESC.slopeLen; // z-component of the ride
+// World-space escalator (3x) for the ride logic — the player moves in
+// world coordinates. The geometry/animation keep the 1x ESC.
+const ESC_W = { rise: ESC.rise * LEVEL_SCALE, run: ESC.run * LEVEL_SCALE, z0: ESC.z0 * LEVEL_SCALE, z1: ESC.z1 * LEVEL_SCALE, zSpeed: ESC.zSpeed * LEVEL_SCALE };
 const escalators = [];
 // Floor state: 0 = ground (y=0), 1 = upper (y=4.5). `riding` is the
 // escalator being ridden, or null.
@@ -798,7 +834,7 @@ function makeEscalator(cx, dir, trimColor) {
     new THREE.MeshStandardMaterial({ color: trimColor, emissive: trimColor, emissiveIntensity: 0.3 }));
   plateU.position.set(cx, UPPER_Y + 0.04, ESC.z1 + 0.3);
   g.add(plateU);
-  scene.add(g);
+  level.add(g);
   // Steps: level boxes that cycle along the incline (they stay flat,
   // like real escalator steps, and translate along the slope).
   const steps = [];
@@ -806,8 +842,8 @@ function makeEscalator(cx, dir, trimColor) {
   for (let i = 0; i < N_STEPS; i++) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 0.35),
       new THREE.MeshStandardMaterial({ color: 0x555555 }));
+    g.add(step);
     step.castShadow = true;
-    scene.add(step);
     const s0 = i / N_STEPS;
     step.position.set(cx, s0 * ESC.rise + 0.09, ESC.z0 + s0 * ESC.run);
     steps.push({ mesh: step, t: s0 });
@@ -819,22 +855,23 @@ function makeEscalator(cx, dir, trimColor) {
 makeEscalator(4, 1, 0x33cc66); // UP (green trim)
 makeEscalator(8, -1, 0xff5533); // DOWN (red trim)
 function escalatorInclineY(z) {
-  const y = CHAR_LIFT + ((z - ESC.z0) / ESC.run) * ESC.rise;
-  return Math.max(CHAR_LIFT, Math.min(UPPER_Y + CHAR_LIFT, y));
+  const y = CHAR_LIFT + ((z - ESC_W.z0) / ESC_W.run) * ESC_W.rise;
+  return Math.max(CHAR_LIFT, Math.min(UPPER_Y_W + CHAR_LIFT, y));
 }
 function updateEscalatorRide(dt) {
   if (!riding) {
     // Board: UP from the ground floor at its ground end, DOWN from the
     // upper floor at its upper end.
     for (const e of escalators) {
+      const ecx = e.cx * LEVEL_SCALE;
       if (e.dir === 1 && playerFloor === 0 &&
-          Math.abs(player.position.x - e.cx) < 0.7 &&
-          player.position.z > ESC.z0 - 0.8 && player.position.z < ESC.z0 + 0.8) {
+          Math.abs(player.position.x - ecx) < 2.1 &&
+          player.position.z > ESC_W.z0 - 2.4 && player.position.z < ESC_W.z0 + 2.4) {
         riding = e; break;
       }
       if (e.dir === -1 && playerFloor === 1 &&
-          Math.abs(player.position.x - e.cx) < 0.7 &&
-          player.position.z > ESC.z1 - 0.8 && player.position.z < ESC.z1 + 0.8) {
+          Math.abs(player.position.x - ecx) < 2.1 &&
+          player.position.z > ESC_W.z1 - 2.4 && player.position.z < ESC_W.z1 + 2.4) {
         riding = e; break;
       }
     }
@@ -843,18 +880,19 @@ function updateEscalatorRide(dt) {
   // Riding: the escalator carries the player along the incline; the
   // player's own walk input (already applied) still steers them.
   const e = riding;
-  player.position.z += e.dir * ESC.zSpeed * dt;
-  player.position.x = Math.max(e.cx - 0.5, Math.min(e.cx + 0.5, player.position.x));
+  const ecx = e.cx * LEVEL_SCALE;
+  player.position.z += e.dir * ESC_W.zSpeed * dt;
+  player.position.x = Math.max(ecx - 1.5, Math.min(ecx + 1.5, player.position.x));
   player.position.y = escalatorInclineY(player.position.z);
   // Exit at the far end (floor flips) or walk back out the near end.
-  if (e.dir === 1 && player.position.z >= ESC.z1 + 0.2) {
-    riding = null; playerFloor = 1; player.position.y = UPPER_Y + CHAR_LIFT;
-  } else if (e.dir === -1 && player.position.z <= ESC.z0 - 0.2) {
+  if (e.dir === 1 && player.position.z >= ESC_W.z1 + 0.6) {
+    riding = null; playerFloor = 1; player.position.y = UPPER_Y_W + CHAR_LIFT;
+  } else if (e.dir === -1 && player.position.z <= ESC_W.z0 - 0.6) {
     riding = null; playerFloor = 0; player.position.y = CHAR_LIFT;
-  } else if (e.dir === 1 && player.position.z <= ESC.z0 - 0.5) {
+  } else if (e.dir === 1 && player.position.z <= ESC_W.z0 - 1.5) {
     riding = null; playerFloor = 0; player.position.y = CHAR_LIFT;
-  } else if (e.dir === -1 && player.position.z >= ESC.z1 + 0.5) {
-    riding = null; playerFloor = 1; player.position.y = UPPER_Y + CHAR_LIFT;
+  } else if (e.dir === -1 && player.position.z >= ESC_W.z1 + 1.5) {
+    riding = null; playerFloor = 1; player.position.y = UPPER_Y_W + CHAR_LIFT;
   }
 }
 function updateEscalatorSteps(dt) {
@@ -885,18 +923,20 @@ function updateEscalatorSteps(dt) {
 const ROOF_STAIR = { x0: 13, x1: 15, zTop: -30, zBot: -19.5, landZ: -29, steps: 27, rise: (ROOF_Y - UPPER_Y) / 27, depth: 0.35 };
 const ROOF_STAIR_LEN = Math.hypot(ROOF_STAIR.landZ - ROOF_STAIR.zBot, ROOF_Y - UPPER_Y);
 const ROOF_STAIR_ANG = Math.atan2(ROOF_Y - UPPER_Y, ROOF_STAIR.landZ - ROOF_STAIR.zBot);
+// World-space roof stair (3x) for the climbing logic.
+const ROOF_STAIR_W = { x0: ROOF_STAIR.x0 * LEVEL_SCALE, x1: ROOF_STAIR.x1 * LEVEL_SCALE, zTop: ROOF_STAIR.zTop * LEVEL_SCALE, zBot: ROOF_STAIR.zBot * LEVEL_SCALE, landZ: ROOF_STAIR.landZ * LEVEL_SCALE, rise: ROOF_STAIR.rise * LEVEL_SCALE, depth: ROOF_STAIR.depth * LEVEL_SCALE };
 // Landing: flat platform at roof level (top y=ROOF_Y), x 13..15, z -30..-29.
 {
   const land = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.18, 1.0), new THREE.MeshStandardMaterial({ color: 0x6b4a26 }));
   land.position.set(14, ROOF_Y - 0.09, -29.5);
-  land.castShadow = true; land.receiveShadow = true; scene.add(land);
+  land.castShadow = true; land.receiveShadow = true; level.add(land);
 }
 // Treads: step i (0..26) tops at y=UPPER_Y+(i+1)*rise, centred at
 // z = landZ + (steps-1-i)*depth (bottom step z=-19.9, top step z=-29).
 for (let i = 0; i < ROOF_STAIR.steps; i++) {
   const st = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.18, 0.4), new THREE.MeshStandardMaterial({ color: 0x6b4a26 }));
   st.position.set(14, UPPER_Y + (i + 1) * ROOF_STAIR.rise - 0.09, ROOF_STAIR.landZ + (ROOF_STAIR.steps - 1 - i) * ROOF_STAIR.depth);
-  st.castShadow = true; st.receiveShadow = true; scene.add(st);
+  st.castShadow = true; st.receiveShadow = true; level.add(st);
 }
 // Stringers + handrails (dark wood, like the ballroom stair) along the
 // slope (z landZ..zBot); the landing is flat, so its rails are the
@@ -904,14 +944,14 @@ for (let i = 0; i < ROOF_STAIR.steps; i++) {
 for (const sx of [ROOF_STAIR.x0, ROOF_STAIR.x1]) {
   const str = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, ROOF_STAIR_LEN + 0.1), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
   str.position.set(sx, (UPPER_Y + ROOF_Y) / 2 - 0.25, (ROOF_STAIR.landZ + ROOF_STAIR.zBot) / 2);
-  str.rotation.x = ROOF_STAIR_ANG; str.castShadow = true; scene.add(str);
+  str.rotation.x = ROOF_STAIR_ANG; str.castShadow = true; level.add(str);
   const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, ROOF_STAIR_LEN + 0.1), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
   rail.position.set(sx, (UPPER_Y + ROOF_Y) / 2 + 1.0, (ROOF_STAIR.landZ + ROOF_STAIR.zBot) / 2);
-  rail.rotation.x = ROOF_STAIR_ANG; scene.add(rail);
+  rail.rotation.x = ROOF_STAIR_ANG; level.add(rail);
   for (let z = -20.5; z >= -28.5; z -= 1.5) {
     const ty = UPPER_Y + ((ROOF_STAIR.zBot - z) / (ROOF_STAIR.zBot - ROOF_STAIR.landZ)) * (ROOF_Y - UPPER_Y);
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 0.08), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
-    post.position.set(sx, ty + 0.5, z); scene.add(post);
+    post.position.set(sx, ty + 0.5, z); level.add(post);
   }
 }
 // Roof-side balustrade around the stairwell opening (visual; the
@@ -931,22 +971,22 @@ box(15, ROOF_Y + 0.5, -24.75, 0.12, 1.0, 10.5, 0x3a3a3a); // east, z -30..-19.5
 let roofStairOn = false;
 let wasOnRoofStair = false; // set while on the flight; the floor flips when it clears
 function roofStairY(p) {
-  const onFlight = p.x >= ROOF_STAIR.x0 && p.x <= ROOF_STAIR.x1 && p.z >= ROOF_STAIR.zTop && p.z <= ROOF_STAIR.zBot;
+  const onFlight = p.x >= ROOF_STAIR_W.x0 && p.x <= ROOF_STAIR_W.x1 && p.z >= ROOF_STAIR_W.zTop && p.z <= ROOF_STAIR_W.zBot;
   if (!onFlight) { roofStairOn = false; return null; }
-  // Landing (z -30..-29) is flat at roof level; the slope is z -29..-19.5.
+  // Landing (z -90..-87) is flat at roof level; the slope is z -87..-58.5.
   let treadY;
-  if (p.z <= ROOF_STAIR.landZ) treadY = ROOF_Y;
+  if (p.z <= ROOF_STAIR_W.landZ) treadY = ROOF_Y_W;
   else {
-    const t = (ROOF_STAIR.zBot - p.z) / (ROOF_STAIR.zBot - ROOF_STAIR.landZ);
-    treadY = UPPER_Y + Math.min(Math.max(t * (ROOF_Y - UPPER_Y), 0), ROOF_Y - UPPER_Y);
+    const t = (ROOF_STAIR_W.zBot - p.z) / (ROOF_STAIR_W.zBot - ROOF_STAIR_W.landZ);
+    treadY = UPPER_Y_W + Math.min(Math.max(t * (ROOF_Y_W - UPPER_Y_W), 0), ROOF_Y_W - UPPER_Y_W);
   }
   if (!roofStairOn) {
     const nearTread = Math.abs(p.y - treadY) < 0.6;
-    // Bottom entry only from the upper floor (y≈4.5) — a ground-floor
+    // Bottom entry only from the upper floor (y≈13.5) — a ground-floor
     // player walking the tech store under the stair (y=0) is in the
     // same x/z rectangle and must NOT be pulled onto the flight.
-    const atBottom = p.y > UPPER_Y - 0.5 && p.y < UPPER_Y + 0.5 && p.z > ROOF_STAIR.zBot - 1.2;
-    const atTop = p.y > ROOF_Y - 0.5 && p.z < ROOF_STAIR.zTop + 1.2;
+    const atBottom = p.y > UPPER_Y_W - 0.5 && p.y < UPPER_Y_W + 0.5 && p.z > ROOF_STAIR_W.zBot - 1.2;
+    const atTop = p.y > ROOF_Y_W - 0.5 && p.z < ROOF_STAIR_W.zTop + 1.2;
     if (nearTread || atBottom || atTop) roofStairOn = true;
     else return null;
   }
@@ -960,10 +1000,10 @@ function roofStairY(p) {
 // (tree, food court). Each has a blinking red light (emissive sphere +
 // PointLight, procedural) that turns green when defused.
 const BOMB_SPOTS = [
-  { file: 'black_c4.glb', x: 2.5, z: -3.5, y: 0 },   // by the Christmas tree (ground)
-  { file: 'white_c4.glb', x: -16, z: -8, y: UPPER_Y }, // upper west store, bay z=-10
-  { file: 'black_c4.glb', x: 16, z: 8, y: UPPER_Y },   // upper east store, bay z=10
-  { file: 'white_c4.glb', x: -8, z: -25, y: 0 },    // north end, food court (ground)
+  { file: 'black_c4.glb', x: 7.5, z: -10.5, y: 0 },   // by the Christmas tree (ground)
+  { file: 'white_c4.glb', x: -48, z: -24, y: UPPER_Y_W }, // upper west store, bay z=-30
+  { file: 'black_c4.glb', x: 48, z: 24, y: UPPER_Y_W },   // upper east store, bay z=30
+  { file: 'white_c4.glb', x: -24, z: -75, y: 0 },    // north end, food court (ground)
 ];
 const bombs = [];
 function makeBomb(spec, idx) {
@@ -979,7 +1019,7 @@ function makeBomb(spec, idx) {
     l.position.set(0, 0.3, 0);
     holder.add(l);
     bomb.blinkLight = l;
-  });
+  }, true);
   bombs.push(bomb);
   return bomb;
 }
@@ -1156,7 +1196,7 @@ function loadPlayerCapsule() {
 // deck at local Y=0, placed on the roof walk; its skylight base hangs
 // 1.87 m below the deck (a skylight well inside the mall, like the
 // existing skylight strips).
-const BOOKSTORE_ZONE = { xMin: -19, xMax: -9, zMin: -13.6, zMax: -2.4 }; // upper floor, Rochelle's section
+const BOOKSTORE_ZONE = { xMin: -57, xMax: -27, zMin: -40.8, zMax: -7.2 }; // upper floor, Rochelle's section
 function addPackColliders(group, floor, floorY) {
   // Auto-colliders from the pack's own geometry: a mesh becomes a
   // circle collider when it is a solid obstacle the player should walk
@@ -1172,16 +1212,16 @@ function addPackColliders(group, floor, floorY) {
     const size = new THREE.Vector3(); bb.getSize(size);
     const c = new THREE.Vector3(); bb.getCenter(c);
     const bottomRel = bb.min.y - floorY;
-    if (bottomRel > 1.8) return; // hanging decor (garlands, lights, signs)
-    if (size.y < 0.5) return; // flat (rug, floor slab, thin panel)
-    if (Math.min(size.x, size.z) < 0.3) return; // too thin to block
-    const r = Math.max(0.4, Math.min(2.0, 0.5 * Math.max(size.x, size.z)));
+    if (bottomRel > 5.4) return; // hanging decor (garlands, lights, signs)
+    if (size.y < 1.5) return; // flat (rug, floor slab, thin panel)
+    if (Math.min(size.x, size.z) < 0.9) return; // too thin to block
+    const r = Math.max(1.2, Math.min(6.0, 0.5 * Math.max(size.x, size.z)));
     for (const b of BOMB_SPOTS) {
       if ((b.y || 0) !== floorY) continue;
       if (Math.hypot(c.x - b.x, c.z - b.z) < 1.5 + r) return;
     }
     for (const a of added) {
-      if (Math.hypot(c.x - a.x, c.z - a.z) < 0.8) return;
+      if (Math.hypot(c.x - a.x, c.z - a.z) < 2.4) return;
     }
     added.push({ x: c.x, z: c.z, r });
     colliders.push({ x: c.x, z: c.z, r, floor });
@@ -1199,14 +1239,14 @@ function loadEnvPack(path, opts) {
     g.scale.setScalar(opts.scale || 1);
     if (opts.rotY) g.rotation.y = opts.rotY;
     g.position.set(opts.x, opts.y, opts.z);
-    scene.add(g);
+    level.add(g);
     if (opts.colliderFloor !== undefined) addPackColliders(g, opts.colliderFloor, opts.floorY);
   }, undefined, () => {});
 }
 // Bookstore (upper-west bay, upper floor). Floor slab top is 0.11 m
 // above the pack origin, so the group sits 0.04 m low to put the floor
 // flush with the upper floor at y=4.5.
-loadEnvPack('assets/env/mall/bookstore.glb', { scale: 0.35, x: -14, y: UPPER_Y - 0.04, z: -8, hidePrefix: '0010', colliderFloor: 1, floorY: UPPER_Y });
+loadEnvPack('assets/env/mall/bookstore.glb', { scale: 0.35, x: -14, y: UPPER_Y - 0.04, z: -8, hidePrefix: '0010', colliderFloor: 1, floorY: UPPER_Y_W });
 // Lobby (south entrance hall, ground floor). Floor slab top is 0.16 m
 // above the pack origin; scaled 0.59 that is 0.09 m, so the group sits
 // 0.09 m low to put the floor flush with y=0.
@@ -1216,7 +1256,7 @@ loadEnvPack('assets/env/mall/lobby.glb', { scale: 0.59, rotY: Math.PI / 2, x: 0,
 // Roof-only colliders (floor 3): the pack's vault + lounge furniture
 // become circle colliders on the roof; the deck slab and slate pieces
 // are flat (skipped), the west railing too thin (skipped).
-loadEnvPack('assets/env/mall/roof.glb', { x: 0, y: ROOF_Y, z: -10, colliderFloor: 3, floorY: ROOF_Y });
+loadEnvPack('assets/env/mall/roof.glb', { x: 0, y: ROOF_Y, z: -10, colliderFloor: 3, floorY: ROOF_Y_W });
 // Glass vault (centre of the terrace, ~8.6 x 10.2 m at (1.3, -11.1)):
 // the auto-collider gives one r=2.0 circle at the centre, which does
 // not cover the footprint — these perimeter circles (corners + edge
@@ -1224,7 +1264,7 @@ loadEnvPack('assets/env/mall/roof.glb', { x: 0, y: ROOF_Y, z: -10, colliderFloor
 // The terrace deck is flush with the roof slab, so the player walks
 // around the vault on the open roof.
 for (const [vx, vz] of [[1.3, -16.2], [1.3, -6.0], [-3.0, -11.1], [5.6, -11.1], [-3.0, -16.2], [5.6, -16.2], [-3.0, -6.0], [5.6, -6.0]])
-  colliders.push({ x: vx, z: vz, r: 2.2, floor: 3 });
+  addCol(vx, vz, 2.2, 3);
 
 // ---- Combat Rochelle: playable in the bookstore, ally elsewhere ----
 // Single-player only (deathmatch keeps the lobby pick). Rochelle_combat
@@ -1282,7 +1322,7 @@ function swapPlayerModel(toRochelle) {
 const allyRochelle = { outer: null, inner: null, model: null, mixer: null, _cur: null, _tripoClips: {}, lastShotAt: 0 };
 if (!dmAnyMode) {
   const outer = new THREE.Group();
-  outer.position.set(2, CHAR_LIFT, 26);
+  outer.position.set(6, CHAR_LIFT, 78);
   scene.add(outer);
   const inner = new THREE.Group(); outer.add(inner);
   allyRochelle.outer = outer; allyRochelle.inner = inner;
@@ -1372,13 +1412,13 @@ function registerHitMeshes(npc, root) {
 // 2-3, not wandering the mall (see updatePatroller). The huddles keep
 // 2 m clear of the bombs and stay off the terrorist patrol lanes.
 const SHOPPER_ROSTER = [
-  { file: 'shopper1.glb', spot: [-4, 12] },
-  { file: 'shopper2.glb', spot: [-3, 13.5] },
-  { file: 'shopper3.glb', spot: [-5, 13.5] },
-  { file: 'shopper4.glb', spot: [5, 16] },
-  { file: 'shopper5.glb', spot: [6.5, 17] },
-  { file: 'shopper6.glb', spot: [-10, -6] },
-  { file: 'shopper7.glb', spot: [8, -12] },
+  { file: 'shopper1.glb', spot: [-12, 36] },
+  { file: 'shopper2.glb', spot: [-9, 40.5] },
+  { file: 'shopper3.glb', spot: [-15, 40.5] },
+  { file: 'shopper4.glb', spot: [15, 48] },
+  { file: 'shopper5.glb', spot: [19.5, 51] },
+  { file: 'shopper6.glb', spot: [-30, -18] },
+  { file: 'shopper7.glb', spot: [24, -36] },
 ];
 // Hostage clip keys, one per shopper in rotation, so the huddles do
 // not all strike the same pose. Each is tried in order per shopper;
@@ -1424,11 +1464,11 @@ SHOPPER_ROSTER.forEach((spec, i) => makeShopper(spec, i));
 // patrols the food-court lane; the lights patrols the west side at
 // x=-7 (moved off x=-5 so it does not walk through the huddle).
 const TERRORIST_ROSTER = [
-  { file: 'enemy-santa.fbx', speed: 1.4, guardClip: 'aimPistol', waypoints: [[-4, 10], [3, -3], [-3, -3], [-3, 3]], pauses: [4, 1, 1, 1] },
-  { file: 'enemy-elf.fbx', speed: 1.4, y: UPPER_Y, guardClip: 'aimGun', waypoints: [[-10, -4], [-15, -6], [-15, -10]], pauses: [4, 2, 2] },
-  { file: 'enemy-reindeer.fbx', speed: 1.4, guardClip: 'gunHold', waypoints: [[4, 14], [15, 6], [15, 10]], pauses: [4, 2, 2] },
-  { file: 'enemy-xmassweater.fbx', speed: 1.5, guardClip: 'aimPistol', waypoints: [[6, -10], [-8, -22], [8, -22]], pauses: [4, 1, 1] },
-  { file: 'enemy-lights.fbx', speed: 1.5, guardClip: 'aimGun', waypoints: [[-2, 14], [-7, 20], [-7, -20]], pauses: [4, 0, 0] },
+  { file: 'enemy-santa.fbx', speed: 1.4, guardClip: 'aimPistol', waypoints: [[-12, 30], [9, -9], [-9, -9], [-9, 9]], pauses: [4, 1, 1, 1] },
+  { file: 'enemy-elf.fbx', speed: 1.4, y: UPPER_Y_W, guardClip: 'aimGun', waypoints: [[-30, -12], [-45, -18], [-45, -30]], pauses: [4, 2, 2] },
+  { file: 'enemy-reindeer.fbx', speed: 1.4, guardClip: 'gunHold', waypoints: [[12, 42], [45, 18], [45, 30]], pauses: [4, 2, 2] },
+  { file: 'enemy-xmassweater.fbx', speed: 1.5, guardClip: 'aimPistol', waypoints: [[18, -30], [-24, -66], [24, -66]], pauses: [4, 1, 1] },
+  { file: 'enemy-lights.fbx', speed: 1.5, guardClip: 'aimGun', waypoints: [[-6, 42], [-21, 60], [-21, -60]], pauses: [4, 0, 0] },
 ];
 function makeTerrorist(spec) {
   const start = spec.waypoints[0];
@@ -1893,18 +1933,18 @@ function updateDmRemoteAnim(dt) {
 // Bots are always named "BOT n" — never presented as real people.
 const dmBots = [];
 let dmHealth = 100, dmRespawnAt = 0, dmPlayerScore = 0, dmBotScore = 0, dmTeamScore = { humans: 0, bots: 0 }, dmReloadUntil = 0;
-const DM_BOT_LOOP = [[-14,-20],[14,-20],[14,20],[-14,20]];
+const DM_BOT_LOOP = [[-42,-60],[42,-60],[42,60],[-42,60]];
 function dmBotSpawn(i){
   // Bots start on the opposite side from the player (slot 0 spawns at
-  // (-14, 24)), jittered so they do not stack.
-  return { x: 14 + (i % 2 ? -4 : 4), z: -24 + (i < 2 ? 0 : 8), yaw: 2.53 };
+  // (-42, 72)), jittered so they do not stack.
+  return { x: 42 + (i % 2 ? -12 : 12), z: -72 + (i < 2 ? 0 : 24), yaw: 2.53 };
 }
 function dmBotWaypoints(i){
   // Shared arena loop, staggered start so bots spread out.
   return DM_BOT_LOOP.map((_, k) => DM_BOT_LOOP[(k + i) % DM_BOT_LOOP.length]);
 }
 function dmBotCanMove(x, z){
-  if (Math.abs(x) > 19 || Math.abs(z) > 29) return false;
+  if (Math.abs(x) > 57 || Math.abs(z) > 87) return false;
   for (const c of colliders){
     if (c.floor === 1) continue; // upper floor only — bots stay on the ground floor
     if (Math.hypot(x - c.x, z - c.z) < c.r + 0.5) return false;
@@ -2039,7 +2079,7 @@ function updateDmBots(dt){
       const events = updateBot(b, {
         now, dt,
         targets: [{ id: 'player', x: player.position.x, z: player.position.z, alive: dmHealth > 0 }],
-        bounds: { x: 19, z: 29 },
+        bounds: { x: 57, z: 87 },
         canMove: dmBotCanMove,
         // The mall holds no LOS mesh list, so range stands in for line
         // of sight here — same as the relay, whose bots are range-only.
@@ -2731,29 +2771,29 @@ const glassShards = [];
 // night city below (suspense hold). glass = shatter the canopy on the
 // way down (triggered when the player drops through y=4).
 const DESCENT = [
-  { clip: 'walk', from: [0, ROOF_Y + CHAR_LIFT, 0], to: [-2, ROOF_Y + CHAR_LIFT, 28.8], dur: 10, yaw: Math.PI },
-  { clip: 'idle', from: [-2, ROOF_Y + CHAR_LIFT, 28.8], to: [-2, ROOF_Y + CHAR_LIFT, 28.8], dur: 2.0, yaw: Math.PI },
-  { clip: 'hang', from: [-2, ROOF_Y + CHAR_LIFT, 28.8], to: [-2, 11.40, 30.6], dur: 2.0, yaw: 0, arc: 0.6 },
-  { clip: 'shimmy', from: [-2, 11.40, 30.6], to: [0, 11.40, 30.6], dur: 2.5, yaw: 0 },
-  { clip: 'hang', from: [0, 11.40, 30.6], to: [0, 10.80, 30.6], dur: 0.6, yaw: 0, slip: true },
-  { clip: 'hang', from: [0, 10.80, 30.6], to: [0, 10.80, 30.6], dur: 2.5, yaw: 0, lookDown: true },
-  { clip: 'hang', from: [0, 10.80, 30.6], to: [0, 11.40, 30.6], dur: 1.0, yaw: 0 },
-  { clip: 'dropHang', from: [0, 11.40, 30.6], to: [0, 9.05, 30.6], dur: 1.2, yaw: 0 },
-  { clip: 'climbDown', from: [0, 9.05, 30.6], to: [0, 6.05, 30.6], dur: 3.5, yaw: 0 },
-  { clip: 'wallJump', from: [0, 6.05, 30.6], to: [0, CHAR_LIFT, 32.5], dur: 1.8, yaw: 0, arc: 0.5, glass: true },
-  { clip: 'land', from: [0, CHAR_LIFT, 32.5], to: [0, CHAR_LIFT, 32.5], dur: 1.5, yaw: 0 },
+  { clip: 'walk', from: [0, ROOF_Y_W + CHAR_LIFT, 0], to: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], dur: 30, yaw: Math.PI },
+  { clip: 'idle', from: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], to: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], dur: 2.0, yaw: Math.PI },
+  { clip: 'hang', from: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], to: [-6, 34.20, 91.8], dur: 6.0, yaw: 0, arc: 1.8 },
+  { clip: 'shimmy', from: [-6, 34.20, 91.8], to: [0, 34.20, 91.8], dur: 7.5, yaw: 0 },
+  { clip: 'hang', from: [0, 34.20, 91.8], to: [0, 32.40, 91.8], dur: 1.8, yaw: 0, slip: true },
+  { clip: 'hang', from: [0, 32.40, 91.8], to: [0, 32.40, 91.8], dur: 2.5, yaw: 0, lookDown: true },
+  { clip: 'hang', from: [0, 32.40, 91.8], to: [0, 34.20, 91.8], dur: 3.0, yaw: 0 },
+  { clip: 'dropHang', from: [0, 34.20, 91.8], to: [0, 27.15, 91.8], dur: 3.6, yaw: 0 },
+  { clip: 'climbDown', from: [0, 27.15, 91.8], to: [0, 18.15, 91.8], dur: 10.5, yaw: 0 },
+  { clip: 'wallJump', from: [0, 18.15, 91.8], to: [0, CHAR_LIFT, 97.5], dur: 5.4, yaw: 0, arc: 1.5, glass: true },
+  { clip: 'land', from: [0, CHAR_LIFT, 97.5], to: [0, CHAR_LIFT, 97.5], dur: 1.5, yaw: 0 },
 ];
 function startIntro() {
   introActive = true; glassShattered = false;
   descentIdx = 0; descentT = 0; descentShaken = false;
-  player.position.set(0, ROOF_Y + CHAR_LIFT, 0);
+  player.position.set(0, ROOF_Y_W + CHAR_LIFT, 0);
   yaw = Math.PI; player.rotation.y = yaw;
   if (mixer) playPlayerClip('idle');
 }
 function endIntro() {
   if (!introActive) return;
   introActive = false;
-  player.position.set(0, CHAR_LIFT, 32.5); // on the ground outside the entrance
+  player.position.set(0, CHAR_LIFT, 97.5); // on the ground outside the entrance
   yaw = 0; player.rotation.y = 0;
   if (mixer) playPlayerClip('idle');
 }
@@ -2771,7 +2811,7 @@ function updateDescent(dt) {
   yaw = st.yaw; player.rotation.y = yaw;
   if (mixer) { mixer.update(dt); playPlayerClip(st.clip); }
   if (st.slip && !descentShaken) { descentShaken = true; camShakeT = 0.5; }
-  if (st.glass && !glassShattered && player.position.y < 4) shatterGlass();
+  if (st.glass && !glassShattered && player.position.y < 12) shatterGlass();
   if (descentT >= st.dur) {
     descentIdx++; descentT = 0; descentShaken = false;
     if (descentIdx >= DESCENT.length) endIntro();
@@ -2784,8 +2824,8 @@ function shatterGlass() {
   for (let i = 0; i < 45; i++) {
     const mat = new THREE.MeshStandardMaterial({ color: 0xbfe0f8, transparent: true,
       opacity: 0.75, roughness: 0.1, metalness: 0.3, side: THREE.DoubleSide });
-    const s = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.14), mat);
-    s.position.set((Math.random() - 0.5) * 4.6, 4, 31.75 + (Math.random() - 0.5) * 3.1);
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.42), mat);
+    s.position.set((Math.random() - 0.5) * 13.8, 12, 95.25 + (Math.random() - 0.5) * 9.3);
     s.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
     scene.add(s);
     glassShards.push({ mesh: s,
@@ -3021,10 +3061,10 @@ function animate() {
     // Deathmatch arena is the ground floor only (x ±19, z ±29) — the
     // relay clamps to the same bounds, so the client must match it or
     // the player rubber-bands at the apron.
-    const dmZMax = dmAnyMode ? 29 : MALL.zMax;
+    const dmZMax = dmAnyMode ? 87 : MALL.zMax;
     // Roof: the south parapet's inner face is z=29.8, so the roof's
     // south edge is z=29 (the ground floor may use the street apron to z=34).
-    const zMax = playerFloor === 2 ? 29 : dmZMax;
+    const zMax = playerFloor === 2 ? 87 : dmZMax;
     player.position.x = Math.max(MALL.xMin, Math.min(MALL.xMax, player.position.x + dx * speed));
     player.position.z = Math.max(MALL.zMin, Math.min(zMax, player.position.z + dz * speed));
     // Escalators: board at the entry end, ride the incline, step off.
@@ -3047,8 +3087,8 @@ function animate() {
     // step cannot slip off the side in one frame), except near the top
     // where the west exit onto the roof is open. Deathmatch is ground
     // floor only (the relay assumes it), so the stair is skipped there.
-    if (roofStairOn && player.position.z > -29) {
-      player.position.x = Math.max(ROOF_STAIR.x0, Math.min(ROOF_STAIR.x1, player.position.x));
+    if (roofStairOn && player.position.z > -87) {
+      player.position.x = Math.max(ROOF_STAIR_W.x0, Math.min(ROOF_STAIR_W.x1, player.position.x));
     }
     const rsY = (dmAnyMode || riding || introActive) ? null : roofStairY(player.position);
     // Roof stairwell opening: on the roof, push the player out of the
@@ -3057,11 +3097,11 @@ function animate() {
     // applies south of it — a player on the landing is on the stair.
     if (playerFloor === 2 && !roofStairOn) {
       const px = player.position.x, pz = player.position.z;
-      if (px > 13 && px < 15 && pz > -29 && pz < -19.5) {
-        const dW = px - 13, dE = 15 - px, dS = -19.5 - pz;
-        if (dW <= dE && dW <= dS) player.position.x = 13;
-        else if (dE <= dS) player.position.x = 15;
-        else player.position.z = -19.5;
+      if (px > 39 && px < 45 && pz > -87 && pz < -58.5) {
+        const dW = px - 39, dE = 45 - px, dS = -58.5 - pz;
+        if (dW <= dE && dW <= dS) player.position.x = 39;
+        else if (dE <= dS) player.position.x = 45;
+        else player.position.z = -58.5;
       }
     }
     // The Y-reset would teleport the player off the roof — skipped while
@@ -3071,8 +3111,8 @@ function animate() {
     if (!riding && !introActive) {
       if (rsY !== null) { player.position.y = rsY + CHAR_LIFT; wasOnRoofStair = true; }
       else {
-        if (wasOnRoofStair) { wasOnRoofStair = false; playerFloor = player.position.y > (UPPER_Y + ROOF_Y) / 2 ? 2 : 1; }
-        player.position.y = playerFloor === 2 ? ROOF_Y + CHAR_LIFT : (playerFloor === 1 ? UPPER_Y + CHAR_LIFT : CHAR_LIFT);
+        if (wasOnRoofStair) { wasOnRoofStair = false; playerFloor = player.position.y > (UPPER_Y_W + ROOF_Y_W) / 2 ? 2 : 1; }
+        player.position.y = playerFloor === 2 ? ROOF_Y_W + CHAR_LIFT : (playerFloor === 1 ? UPPER_Y_W + CHAR_LIFT : CHAR_LIFT);
       }
     }
     // Escalator sides: the balustrades block walking through from the
@@ -3080,8 +3120,9 @@ function animate() {
     if (!riding && playerFloor === 0) {
       for (const e of escalators) {
         const px = player.position.x, pz = player.position.z;
-        if (pz > ESC.z0 + 0.8 && pz < ESC.z1 - 0.8 && Math.abs(px - e.cx) < 0.7) {
-          player.position.x = e.cx + (px < e.cx ? -0.7 : 0.7);
+        const ecx = e.cx * LEVEL_SCALE;
+        if (pz > ESC_W.z0 + 2.4 && pz < ESC_W.z1 - 2.4 && Math.abs(px - ecx) < 2.1) {
+          player.position.x = ecx + (px < ecx ? -2.1 : 2.1);
         }
       }
     }

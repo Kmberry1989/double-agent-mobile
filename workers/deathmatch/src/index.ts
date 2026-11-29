@@ -48,7 +48,7 @@ const MAPS = {
   // the bounds cover the stage + house (z to 29.5) while the client
   // clamps the player to the theater's own walls.
   theater: { bounds: { x: 13, z: 29 }, spawns: [{ x: -6, z: 2, yaw: -1.25 }, { x: 6, z: -2, yaw: 1.89 }] },
-  mall: { bounds: { x: 19, z: 29 }, spawns: [{ x: -14, z: 24, yaw: -0.61 }, { x: 14, z: -24, yaw: 2.53 }] },
+  mall: { bounds: { x: 57, z: 87 }, spawns: [{ x: -42, z: 72, yaw: -0.61 }, { x: 42, z: -72, yaw: 2.53 }] },
 } as const;
 type MapId = keyof typeof MAPS;
 const cleanMap = (v: unknown): MapId => (typeof v === 'string' && v in MAPS ? (v as MapId) : 'courtyard');
