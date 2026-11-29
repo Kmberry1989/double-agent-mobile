@@ -986,6 +986,202 @@ function loadPlayerCapsule() {
   const next = () => { if (i < chain.length) loadPlayerModel(chain[i++], next); else loadPlayerCapsule(); };
   next();
 })();
+
+// ---- WorldGen environment packs (bookstore / lobby / roof) ----
+// Three Hyper3D WorldGen packs, assembled from their per-object GLBs
+// and Draco-compressed (Kyle, 2026-11-29). Each shipped as one GLB,
+// recentered so its floor sits at local Y=0 and its centre at X/Z=0.
+// The packs are environment only: collision is added below as circle
+// colliders, and the mission (bombs, terrorists, shoppers) is untouched.
+// Bookstore: 28.57 x 32.27 x 9.72 m at full scale — scaled 0.35 to fit
+// the upper-west book bay (12 m wide). Its shell (meshes "0010": walls
+// + glazed roof + its own escalator) is hidden so the store reads as
+// an open bay like the rest of the mall, and the upper-west bomb stays
+// reachable. Lobby: 17.12 x 34.03 x 7.90 m — rotated 90° and scaled
+// 0.59 to fit the south entrance hall. Roof: 13.33 x 16.09 x 4.11 m,
+// deck at local Y=0, placed on the roof walk; its skylight base hangs
+// 1.87 m below the deck (a skylight well inside the mall, like the
+// existing skylight strips).
+const BOOKSTORE_ZONE = { xMin: -19, xMax: -9, zMin: -13.6, zMax: -2.4 }; // upper floor, Rochelle's section
+function addPackColliders(group, floor, floorY) {
+  // Auto-colliders from the pack's own geometry: a mesh becomes a
+  // circle collider when it is a solid obstacle the player should walk
+  // around (tall enough, not flat, not hanging above head height).
+  // Skips anything within 1.5 m of a bomb spot so the bombs stay
+  // reachable, and dedupes overlapping circles.
+  group.updateMatrixWorld(true);
+  const bb = new THREE.Box3();
+  const added = [];
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    bb.setFromObject(o);
+    const size = new THREE.Vector3(); bb.getSize(size);
+    const c = new THREE.Vector3(); bb.getCenter(c);
+    const bottomRel = bb.min.y - floorY;
+    if (bottomRel > 1.8) return; // hanging decor (garlands, lights, signs)
+    if (size.y < 0.5) return; // flat (rug, floor slab, thin panel)
+    if (Math.min(size.x, size.z) < 0.3) return; // too thin to block
+    const r = Math.max(0.4, Math.min(2.0, 0.5 * Math.max(size.x, size.z)));
+    for (const b of BOMB_SPOTS) {
+      if ((b.y || 0) !== floorY) continue;
+      if (Math.hypot(c.x - b.x, c.z - b.z) < 1.5 + r) return;
+    }
+    for (const a of added) {
+      if (Math.hypot(c.x - a.x, c.z - a.z) < 0.8) return;
+    }
+    added.push({ x: c.x, z: c.z, r });
+    colliders.push({ x: c.x, z: c.z, r, floor });
+  });
+}
+function loadEnvPack(path, opts) {
+  gltfLoader.load(path, (gltf) => {
+    const g = new THREE.Group();
+    g.add(gltf.scene);
+    if (opts.hidePrefix) {
+      gltf.scene.traverse((o) => {
+        if (o.isMesh && o.name.indexOf(opts.hidePrefix) === 0) o.visible = false;
+      });
+    }
+    g.scale.setScalar(opts.scale || 1);
+    if (opts.rotY) g.rotation.y = opts.rotY;
+    g.position.set(opts.x, opts.y, opts.z);
+    scene.add(g);
+    if (opts.colliderFloor !== undefined) addPackColliders(g, opts.colliderFloor, opts.floorY);
+  }, undefined, () => {});
+}
+// Bookstore (upper-west bay, upper floor). Floor slab top is 0.11 m
+// above the pack origin, so the group sits 0.04 m low to put the floor
+// flush with the upper floor at y=4.5.
+loadEnvPack('assets/env/mall/bookstore.glb', { scale: 0.35, x: -14, y: UPPER_Y - 0.04, z: -8, hidePrefix: '0010', colliderFloor: 1, floorY: UPPER_Y });
+// Lobby (south entrance hall, ground floor). Floor slab top is 0.16 m
+// above the pack origin; scaled 0.59 that is 0.09 m, so the group sits
+// 0.09 m low to put the floor flush with y=0.
+loadEnvPack('assets/env/mall/lobby.glb', { scale: 0.59, rotY: Math.PI / 2, x: 0, y: -0.09, z: 24, colliderFloor: 0, floorY: 0 });
+// Roof terrace (north/central roof, clear of the intro descent path on
+// the south edge). Deck at local Y=0, so it sits on the roof walk.
+loadEnvPack('assets/env/mall/roof.glb', { x: 0, y: ROOF_Y, z: -10 });
+
+// ---- Combat Rochelle: playable in the bookstore, ally elsewhere ----
+// Single-player only (deathmatch keeps the lobby pick). Rochelle_combat
+// is preloaded hidden alongside Kyle; entering the bookstore swaps the
+// visible model (same 1.8 m fit, same gun system — the mall is
+// gun-based, no katanas here), leaving swaps back to Kyle. The ally is
+// a separate Rochelle NPC who follows Kyle on the ground floor and the
+// roof, holds in the lobby while the player is Rochelle, and fires
+// visual tracers at terrorists when the player is in combat. She is
+// never registered as a hit mesh, so she cannot be shot and can never
+// fail the mission.
+let rochelleModel = null, rochelleMixer = null;
+let kyleModel = null, kyleMixer = null;
+let playerIsRochelle = false;
+let allyCombatUntil = 0;
+if (!dmAnyMode) {
+  fbxLoader.load('assets/characters/Rochelle_combat.fbx', (obj) => {
+    fitCharacter(obj, 1.8);
+    obj.rotation.y = Math.PI;
+    obj.visible = false;
+    player.add(obj);
+    rochelleModel = obj;
+    rochelleMixer = new THREE.AnimationMixer(obj);
+  }, undefined, () => {});
+}
+function swapPlayerModel(toRochelle) {
+  if (toRochelle === playerIsRochelle) return;
+  if (toRochelle && !rochelleModel) return;
+  if (!toRochelle && !kyleModel) return;
+  if (toRochelle) {
+    kyleModel = playerModel; kyleMixer = mixer;
+    if (kyleModel) kyleModel.visible = false;
+    rochelleModel.visible = true;
+    playerModel = rochelleModel;
+    playerChar.model = rochelleModel;
+    playerChar.mixer = rochelleMixer;
+    playerChar.isTripo = false;
+    playerChar._cur = null; playerChar._tripoClips = {};
+    mixer = rochelleMixer;
+    playerIsRochelle = true;
+  } else {
+    if (rochelleModel) rochelleModel.visible = false;
+    if (kyleModel) kyleModel.visible = true;
+    playerModel = kyleModel;
+    playerChar.model = kyleModel;
+    playerChar.mixer = kyleMixer;
+    playerChar.isTripo = false;
+    playerChar._cur = null; playerChar._tripoClips = {};
+    mixer = kyleMixer;
+    playerIsRochelle = false;
+  }
+  playPlayerClip('idle');
+}
+const allyRochelle = { outer: null, inner: null, model: null, mixer: null, _cur: null, _tripoClips: {}, lastShotAt: 0 };
+if (!dmAnyMode) {
+  const outer = new THREE.Group();
+  outer.position.set(2, CHAR_LIFT, 26);
+  scene.add(outer);
+  const inner = new THREE.Group(); outer.add(inner);
+  allyRochelle.outer = outer; allyRochelle.inner = inner;
+  fbxLoader.load('assets/characters/Rochelle_combat.fbx', (obj) => {
+    fitCharacter(obj, 1.8);
+    obj.rotation.y = Math.PI;
+    inner.add(obj);
+    allyRochelle.model = obj;
+    allyRochelle.mixer = new THREE.AnimationMixer(obj);
+  }, undefined, () => {});
+}
+function playAllyClip(key) {
+  if (!allyRochelle.mixer || !mxClips[key]) return;
+  const act = allyRochelle.mixer.clipAction(mxClips[key]);
+  if (allyRochelle._cur === act && act.isRunning()) return;
+  if (allyRochelle._cur && allyRochelle._cur !== act) allyRochelle._cur.fadeOut(0.15);
+  act.reset().fadeIn(0.15).play(); allyRochelle._cur = act;
+}
+function updateAlly(dt) {
+  if (dmAnyMode || !allyRochelle.outer || !allyRochelle.model) return;
+  if (allyRochelle.mixer) allyRochelle.mixer.update(dt);
+  // She follows Kyle on the ground floor; while the player is Rochelle
+  // (bookstore, upper floor) or on the roof she holds in the lobby.
+  const follow = !playerIsRochelle && playerFloor === 0 && !introActive;
+  const o = allyRochelle.outer;
+  if (follow) {
+    const fx = player.position.x - Math.sin(yaw) * 2;
+    const fz = player.position.z - Math.cos(yaw) * 2;
+    const dx = fx - o.position.x, dz = fz - o.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 0.4) {
+      const sp = Math.min(3.2 * dt, d);
+      o.position.x += dx / d * sp;
+      o.position.z += dz / d * sp;
+      o.rotation.y = Math.atan2(dx, dz);
+      playAllyClip('walk');
+    } else {
+      playAllyClip('idle');
+    }
+  }
+  // Combat: while the player is fighting, she fires visual tracers at
+  // the nearest live terrorist in range. Her shots never deal damage —
+  // the player does the takedowns.
+  const now = performance.now();
+  if (now < allyCombatUntil && follow) {
+    let best = null, bestD = 25;
+    for (const n of npcs) {
+      if (n.kind !== 'terrorist' || n.stopped) continue;
+      if (Math.abs(n.outer.position.y - o.position.y) > 2) continue;
+      const d = Math.hypot(n.outer.position.x - o.position.x, n.outer.position.z - o.position.z);
+      if (d < bestD) { bestD = d; best = n; }
+    }
+    if (best) {
+      const dx = best.outer.position.x - o.position.x, dz = best.outer.position.z - o.position.z;
+      o.rotation.y = Math.atan2(dx, dz);
+      playAllyClip('aimPistol');
+      if (now - allyRochelle.lastShotAt > 1200) {
+        allyRochelle.lastShotAt = now;
+        const m = new THREE.Vector3(o.position.x + Math.sin(o.rotation.y) * 0.5, o.position.y + 1.45, o.position.z + Math.cos(o.rotation.y) * 0.5);
+        const t = new THREE.Vector3(best.outer.position.x, best.outer.position.y + 1.2, best.outer.position.z);
+        spawnTracer(m, t);
+      }
+    }
+  }
+}
 function playPlayerClip(key) {
   if (!playerChar.mixer) return;
   playCharClip(playerChar, key); mixer = playerChar.mixer;
@@ -2326,6 +2522,7 @@ function doShoot(ndcX, ndcY) {
   const nx = ndcX === undefined ? 0 : ndcX;
   const ny = ndcY === undefined ? 0 : ndcY;
   bulletTimeT = 1.0; // slow-mo on every shot
+  allyCombatUntil = performance.now() + 3000; // the ally joins the fight
   const hit = raycastNpc(nx, ny);
   const target = hit ? hit.npc : nearestInFront();
   if (target) {
@@ -2736,6 +2933,15 @@ function animate() {
     mixer.update(dt);
   }
   if (dmAnyMode) { updateDmRemoteAnim(dt); updateDmBots(dt); }
+  if (!dmAnyMode && started && !won && !failed) {
+    // Bookstore character swap: entering the bookstore (upper floor)
+    // switches the player to combat Rochelle; leaving switches back.
+    const inBookstore = playerFloor === 1 &&
+      player.position.x > BOOKSTORE_ZONE.xMin && player.position.x < BOOKSTORE_ZONE.xMax &&
+      player.position.z > BOOKSTORE_ZONE.zMin && player.position.z < BOOKSTORE_ZONE.zMax;
+    swapPlayerModel(inBookstore);
+    updateAlly(dt);
+  }
   const back = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   // The look-down beat: the camera swings to the side and looks down at
   // the night city far below (suspense hold while the player hangs).
@@ -2777,6 +2983,7 @@ if (new URLSearchParams(location.search).has('test')) {
     startIntro, endIntro,
     get defuseProgress() { return defuseProgress; }, get bulletTimeT() { return bulletTimeT; }, tracers,
     doShoot, defuseBomb, showWin, failMission, nearestLiveBomb, nearestInFront, updateBombCount,
+    get playerIsRochelle() { return playerIsRochelle; }, swapPlayerModel, allyRochelle, updateAlly, BOOKSTORE_ZONE,
   };
 }
 animate();
