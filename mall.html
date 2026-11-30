@@ -2771,17 +2771,17 @@ const glassShards = [];
 // night city below (suspense hold). glass = shatter the canopy on the
 // way down (triggered when the player drops through y=4).
 const DESCENT = [
-  { clip: 'walk', from: [0, ROOF_Y_W + CHAR_LIFT, 0], to: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], dur: 30, yaw: Math.PI },
-  { clip: 'idle', from: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], to: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], dur: 2.0, yaw: Math.PI },
-  { clip: 'hang', from: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], to: [-6, 34.20, 91.8], dur: 6.0, yaw: 0, arc: 1.8 },
-  { clip: 'shimmy', from: [-6, 34.20, 91.8], to: [0, 34.20, 91.8], dur: 7.5, yaw: 0 },
-  { clip: 'hang', from: [0, 34.20, 91.8], to: [0, 32.40, 91.8], dur: 1.8, yaw: 0, slip: true },
-  { clip: 'hang', from: [0, 32.40, 91.8], to: [0, 32.40, 91.8], dur: 2.5, yaw: 0, lookDown: true },
-  { clip: 'hang', from: [0, 32.40, 91.8], to: [0, 34.20, 91.8], dur: 3.0, yaw: 0 },
-  { clip: 'dropHang', from: [0, 34.20, 91.8], to: [0, 27.15, 91.8], dur: 3.6, yaw: 0 },
-  { clip: 'climbDown', from: [0, 27.15, 91.8], to: [0, 18.15, 91.8], dur: 10.5, yaw: 0 },
-  { clip: 'wallJump', from: [0, 18.15, 91.8], to: [0, CHAR_LIFT, 97.5], dur: 5.4, yaw: 0, arc: 1.5, glass: true },
-  { clip: 'land', from: [0, CHAR_LIFT, 97.5], to: [0, CHAR_LIFT, 97.5], dur: 1.5, yaw: 0 },
+  { clip: 'walk', from: [0, ROOF_Y_W + CHAR_LIFT, 0], to: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], dur: 14, yaw: Math.PI },
+  { clip: 'idle', from: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], to: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], dur: 1.0, yaw: Math.PI },
+  { clip: 'hang', from: [-6, ROOF_Y_W + CHAR_LIFT, 86.4], to: [-6, 34.20, 91.8], dur: 3.0, yaw: 0, arc: 1.8 },
+  { clip: 'shimmy', from: [-6, 34.20, 91.8], to: [0, 34.20, 91.8], dur: 4.0, yaw: 0 },
+  { clip: 'hang', from: [0, 34.20, 91.8], to: [0, 32.40, 91.8], dur: 1.2, yaw: 0, slip: true },
+  { clip: 'hang', from: [0, 32.40, 91.8], to: [0, 32.40, 91.8], dur: 2.0, yaw: 0, lookDown: true },
+  { clip: 'hang', from: [0, 32.40, 91.8], to: [0, 34.20, 91.8], dur: 1.5, yaw: 0 },
+  { clip: 'dropHang', from: [0, 34.20, 91.8], to: [0, 27.15, 91.8], dur: 2.0, yaw: 0 },
+  { clip: 'climbDown', from: [0, 27.15, 91.8], to: [0, 18.15, 91.8], dur: 5.0, yaw: 0 },
+  { clip: 'wallJump', from: [0, 18.15, 91.8], to: [0, CHAR_LIFT, 97.5], dur: 3.0, yaw: 0, arc: 1.5, glass: true },
+  { clip: 'land', from: [0, CHAR_LIFT, 97.5], to: [0, CHAR_LIFT, 97.5], dur: 1.0, yaw: 0 },
 ];
 function startIntro() {
   introActive = true; glassShattered = false;
