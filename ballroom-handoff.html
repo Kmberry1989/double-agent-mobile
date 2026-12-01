@@ -665,6 +665,84 @@ colliders.push({ x: -4.0, z: 10.85, r: 0.8, yMin: 5.5 }); // bathroom vanity
 colliders.push({ x: -3.0, z: 13.4, r: 0.7, yMin: 5.5 }); // toilet
 colliders.push({ x: -3.7, z: 13.6, r: 0.5, yMin: 5.5 }); // toilet-paper holder (towel rack is covered by the east-wall collider)
 
+// ---- WorldGen ballroom environment pack (pack 5, 2026-12-01) ----
+// Single Draco GLB (assets/env/ballroom/ballroom.glb, 9.8 MB, 146 meshes)
+// merged from the WorldGen pack: parquet floor, drapes, chandeliers,
+// walnut moulding, columns, 10 chairs, 3 bistro tables, grand piano.
+// Placed at (0, 0.02, 0), scale 1.0 — the pack is 25.1 x 28.5 m, centered
+// in the 40 x 28 m room; its floor sits 2 cm above the room floor so it
+// never z-fights. Omitted from the pack: the spiral stair (the room keeps
+// its straight NE staircase; the pack stair rose only ~2.3 m to nowhere)
+// and the pressed-tin ceiling (4.5 m up, below the y=6 balconies — it
+// would block balcony sightlines). The room keeps its own ceiling (y=11.95),
+// balconies, staircase, bar, windows, and paintings. The piano was shifted
+// north in the pack (game Z -6.8 -> -10.3): it landed on Mabel's start
+// (-1,-7) and would have hidden her inside it.
+// This block is byte-identical in all three ballroom pages — the room is
+// one room, only mission/player logic differs.
+function addPackColliders(group, floorY) {
+  // Auto-colliders from the pack's own geometry, adapted from the mall's
+  // addPackColliders for this pack's makeup. The mall rule (tall + wide)
+  // would turn the room-spanning drapes and walnut moulding (up to 17 m
+  // across) into 6 m blockers over the whole dance floor, and would miss
+  // the low bistro tables and chairs entirely. So: a mesh becomes a
+  // ground-floor circle collider only when it starts at the floor, is at
+  // least 0.35 m tall, and is at most 4 m across (real furniture, not
+  // architectural trim). Dark Iron is skipped by name — it is a large open
+  // framework the chairs and piano sit inside, not a solid blocker.
+  // Hanging decor (chandeliers, drops) starts above the floor and is
+  // skipped; flat rugs/floor slabs are too short. Colliders within 0.5 m
+  // of a mission-critical spot (cats' waypoints, guests, bar, stair entry,
+  // door, player start) are skipped so the photo mission stays reachable,
+  // and overlapping circles dedupe within 0.8 m (the chair parts of one
+  // chair merge into a single collider).
+  group.updateMatrixWorld(true);
+  const bb = new THREE.Box3();
+  const added = [];
+  const KEEP_CLEAR = [
+    [-17, 11], [0, 14], [16, -2.45], [17.5, 6], [0, 8], // Margo, door, stair entry, bar, player start
+    [-12, 8], [6, -10], [-8, -3], // guests Vickie, Eric, Kristen
+    [4, 8], [7, 9], [5, 5], [-5, 9], [10, 2], [-3, 10], // Moxie waypoints
+    [-1, -7], [2, -6], [-2, -4], [-8, -8], [6, -3], [-6, 2], // Mabel waypoints
+  ];
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    if (/dark iron/i.test(o.name)) return;
+    bb.setFromObject(o);
+    const size = new THREE.Vector3(); bb.getSize(size);
+    const c = new THREE.Vector3(); bb.getCenter(c);
+    const bottomRel = bb.min.y - floorY;
+    if (bottomRel > 0.5) return; // hanging decor
+    if (size.y < 0.35) return; // flat (rug, floor slab, thin panel)
+    if (Math.min(size.x, size.z) < 0.25) return; // too thin to block
+    if (Math.max(size.x, size.z) > 4.0) return; // architectural trim / drapes spanning the room
+    const r = Math.max(0.5, Math.min(2.0, 0.5 * Math.max(size.x, size.z)));
+    for (const [kx, kz] of KEEP_CLEAR) {
+      if (Math.hypot(c.x - kx, c.z - kz) < r + 0.5) return;
+    }
+    for (const a of added) {
+      if (Math.hypot(c.x - a.x, c.z - a.z) < 0.8) return;
+    }
+    added.push({ x: c.x, z: c.z, r });
+    colliders.push({ x: c.x, z: c.z, r, y: 0 }); // ground floor only — the balcony player at y=6 walks over the pack furniture
+  });
+}
+function loadEnvPack(path, opts) {
+  gltfLoader.load(path, (gltf) => {
+    const g = new THREE.Group();
+    g.add(gltf.scene);
+    g.scale.setScalar(opts.scale || 1);
+    if (opts.rotY) g.rotation.y = opts.rotY;
+    g.position.set(opts.x, opts.y, opts.z);
+    scene.add(g);
+    if (opts.colliderFloorY !== undefined) addPackColliders(g, opts.colliderFloorY);
+  }, undefined, () => {});
+}
+// Ballroom pack (ground floor). Pack floor at local y=0, so the group sits
+// 0.02 m up to put the parquet just above the room floor (no z-fighting).
+// 6 auto-colliders: piano, 3 bistro tables, wrought filigree, small cabinet.
+loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.02, z: 0, colliderFloorY: 0 });
+
 // ---- Ballroom visual upgrades (2026-11-17) ----
 // Dance-floor centerpiece, west-wall buffet, balcony guests + tables,
 // gold arch over the north exit door, and candles. Procedural geometry
