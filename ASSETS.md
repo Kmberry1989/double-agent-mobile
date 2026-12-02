@@ -219,7 +219,7 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 269 files, 207.8 MB
 | `animations/Taking_Cover_Idle.fbx` | 432.8 KB |  |
 | `animations/Turning.fbx` | 545.9 KB |  |
 | `animations/Vault_Over_Box.fbx` | 613.0 KB |  |
-| `animations/Walking.fbx` | 357.5 KB |  |
+| `animations/Walk_Carry_Heavy_Front.fbx` | 512.9 KB |  |
 
 ## Animations — combat (22 files, 10.0 MB)
 

@@ -4,6 +4,7 @@
     "aimPistol": "Pistol_Aim.fbx",
     "aimWalk": "Walking_While_Aiming_Rifle.fbx",
     "carryHold": "Carrying.fbx",
+    "carryWalk": "Walk_Carry_Heavy_Front.fbx",
     "climb": "Climbing_Ladder.fbx",
     "cover": "Taking_Cover_Idle.fbx",
     "crawl": "Low_Crawl.fbx",
@@ -46,7 +47,7 @@
     "toRun": "Idle_To_Running.fbx",
     "turn": "Turning.fbx",
     "vault": "Vault_Over_Box.fbx",
-    "walk": "Walking.fbx",
+    "walk": "Walk_Carry_Heavy_Front.fbx",
     "wave": "Waving.fbx"
   },
   "extraClips": {
@@ -70,6 +71,7 @@
     "rifleRun": "Rifle_Run.fbx",
     "rifleSprint": "Sprint_Forward.fbx",
     "rifleWalk": "Rifle_Walk.fbx",
+    "rifleWalkForward": "Walk_Rifle_Forward.fbx",
     "shakingHeadNo": "Shaking_Head_No.fbx",
     "shrugging": "Shrugging.fbx",
     "sittingIdle": "Sitting_Idle.fbx",
@@ -142,7 +144,8 @@
     "Turning.fbx",
     "Typing.fbx",
     "Vault_Over_Box.fbx",
-    "Walking.fbx",
+    "Walk_Carry_Heavy_Front.fbx",
+    "Walk_Rifle_Forward.fbx",
     "Walking_While_Aiming_Rifle.fbx",
     "Waving.fbx",
     "Low_Crawl.fbx",
@@ -158,20 +161,22 @@
   "source": "Mixamo, downloaded for Kyle's double-agent prototype. Original Mixamo clips only; no game code in this file.",
   "substitutionsAndGaps": {
     "carryHold": "Mixamo Carrying hold pose, fixed to the repo clip convention (Hips track ~(0, 0.5, 0) at the seam) and transferred onto Agent_Kyle's armature; the Drive walk_carry_loop fit was not used (its arms swing wide/front-back, not a front carry hold). Held while a body is carried, released on drop.",
+    "carryWalk": "Walk_Carry_Heavy_Front.fbx \u2014 walking while carrying one heavy large item or character in both hands in front. Formerly Walking.fbx (renamed 2026-12-01; it was misfiled as the plain walk). No game page calls carryWalk yet \u2014 it is the slot for the heavy-carry use.",
     "firePistol": "Pistol_Fire_Recoil.fbx is built from the Pistol_Aim pose plus a short recoil jolt (arms kick up, torso back, 0.3 s); it does not turn the character. The old Shooting_Pistol.fbx is kept as Shooting_Pistol_Corner.fbx for shooting around corners (lean/peek is now a procedural hold-Q/E-while-aiming lean, 2026-11-14 movement stream).",
     "missing": [
       "Pistol Crouch Walk \u2014 no Mixamo result",
       "Pistol Crouch Fire \u2014 no Mixamo result",
       "Checking Watch \u2014 no Mixamo result",
       "Driving Turn (distinct file) \u2014 no Mixamo result",
-      "Motorcycle Riding / Driving \u2014 no Mixamo result"
+      "Motorcycle Riding / Driving \u2014 no Mixamo result",
+      "Unarmed relaxed walk (Walk_Unarmed_Forward.fbx) \u2014 plain walk, arms swinging, weapon lowered; no clip in the library"
     ],
-    "reloadPistol": "No pistol-specific reload was found on Mixamo; Reloading_Walking.fbx (generic gun reload while walking) is the closest available clip."
+    "reloadPistol": "No pistol-specific reload was found on Mixamo; Reloading_Walking.fbx (generic gun reload while walking) is the closest available clip.",
+    "walk": "TEMPORARY STAND-IN \u2014 Walk_Carry_Heavy_Front.fbx is the old Walking.fbx standing in so the game keeps walking. It depicts a two-hand front carry, not a relaxed unarmed walk. No true unarmed walk exists in the library (verified 2026-12-01). Needed: Walk_Unarmed_Forward.fbx \u2014 see assets/animation-names.json missing list."
   },
   "categories": {
     "Shared locomotion": [
-      "Standing_Idle.fbx",
-      "Walking.fbx"
+      "Standing_Idle.fbx"
     ],
     "Kyle movement & stealth": [
       "Carrying.fbx",
@@ -446,7 +451,7 @@
       "Throw_Object.fbx",
       "Tripping.fbx",
       "Tripping_2.fbx",
-      "Walk_Forward.fbx",
+      "Walk_Rifle_Forward.fbx",
       "Walk_Strafe_Right.fbx",
       "Walk_To_Stop.fbx",
       "Walking_Turn_180.fbx"
@@ -541,7 +546,8 @@
       "Lifting_Object.fbx",
       "Pull_Heavy_Object.fbx",
       "Pull_Heavy_Object_Start.fbx",
-      "Pulling_A_Rope.fbx"
+      "Pulling_A_Rope.fbx",
+      "Walk_Carry_Heavy_Front.fbx"
     ]
   },
   "categoriesNote": "All 338 clips in assets/animations/, filed under the character/system that uses them in-game (Kyle, 2026-11-26). 'Unwired' clips are on disk and in the viewer but no game page loads them yet. The rear chokehold is no longer missing \u2014 Strangling_Choke (attacker) + Being_Strangled_Choked (victim) were found 2026-11-26 and filed under Kyle combat; the takedown wiring (which clip the F takedown plays) is still Kyle's call."

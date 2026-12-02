@@ -1,0 +1,3308 @@
+{
+  "version": 1,
+  "convention": "assets/animations/NAMING.md",
+  "generated": "2026-12-01",
+  "naming": "<Action>_<Equip>_[<Modifier>_]<Direction|Position>[_<Variant>].fbx \u2014 see NAMING.md",
+  "missing": [
+    {
+      "slot": "walk",
+      "wanted": "Walk_Unarmed_Forward.fbx",
+      "note": "Plain unarmed relaxed walk (arms swinging at the sides, weapon lowered). No such clip exists in the 338-clip library \u2014 verified by pose inspection 2026-12-01: the only forward-walk-shaped clips are the carry walk (Walk_Carry_Heavy_Front), the rifle walk (Walk_Rifle_Forward), the pistol walks, sneak / crouch / drunk variants, and walk-to-stop transitions. Kyle needs to supply a Mixamo unarmed walk or pick one."
+    }
+  ],
+  "slots": {
+    "aimIdle": {
+      "file": "Rifle_Aiming_Idle.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "aimPistol": {
+      "file": "Pistol_Aim.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "aimWalk": {
+      "file": "Walking_While_Aiming_Rifle.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "carryHold": {
+      "file": "Carrying.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "carryWalk": {
+      "file": "Walk_Carry_Heavy_Front.fbx",
+      "status": "filled",
+      "note": "Walking while carrying one heavy large item or character in both hands in front. Formerly Walking.fbx. No game page calls carryWalk yet \u2014 it is the slot for the heavy-carry use Kyle described."
+    },
+    "climb": {
+      "file": "Climbing_Ladder.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "cover": {
+      "file": "Taking_Cover_Idle.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "crawl": {
+      "file": "Low_Crawl.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "crawlBack": {
+      "file": "Moving_Backward_In_Crawl_Position.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "crawlIdle": {
+      "file": "Prone_Firing_Rifle.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "crouchIdle": {
+      "file": "Crouch_Idle.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "crouchWalk": {
+      "file": "Crouched_Walking.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "death": {
+      "file": "Death.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "deathBack": {
+      "file": "Dying_Backwards.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "deathCrouch": {
+      "file": "Crouch_Death.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "deathFallBack": {
+      "file": "Falling_Back_Death.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "deathForward": {
+      "file": "Standing_React_Death_Forward.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "deathHeadshot": {
+      "file": "Death_From_Front_Headshot.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "deathRifle": {
+      "file": "Rifle_Death.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "drive": {
+      "file": "Driving.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "enterCar": {
+      "file": "Entering_Car.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "exitCar": {
+      "file": "Exiting_Car.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "fall": {
+      "file": "Falling.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "femaleCrouchPose": {
+      "file": "Female_Crouch_Pose.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "firePistol": {
+      "file": "Pistol_Fire_Recoil.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "fireRifle": {
+      "file": "Firing_Rifle.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "fireRifleCrouch": {
+      "file": "Firing_Rifle_Crouch_Walking.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "hitReaction": {
+      "file": "Hit_Reaction.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "idle": {
+      "file": "Standing_Idle.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "jump": {
+      "file": "Jump.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "kick": {
+      "file": "Side_Kick.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "knockedOut": {
+      "file": "Knocked_Out.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "land": {
+      "file": "Landing.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "maleCrouchPose": {
+      "file": "Male_Crouch_Pose.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "pickingUp": {
+      "file": "Picking_Up_Object.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "punch": {
+      "file": "Punching.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "reloadPistol": {
+      "file": "Reloading_Walking.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "reloadRifle": {
+      "file": "Reloading_Rifle.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "roll": {
+      "file": "Run_To_Rolling.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "run": {
+      "file": "Running.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "sneak": {
+      "file": "Sneaking_Forward.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "sprint": {
+      "file": "Standing_Sprint_Forward.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "talk": {
+      "file": "Talking.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "talkPhone": {
+      "file": "Talking_On_A_Cell_Phone.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "toRun": {
+      "file": "Idle_To_Running.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "turn": {
+      "file": "Turning.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "vault": {
+      "file": "Vault_Over_Box.fbx",
+      "status": "filled",
+      "note": ""
+    },
+    "walk": {
+      "file": "Walk_Carry_Heavy_Front.fbx",
+      "status": "temporary-standin",
+      "note": "UNFILLED \u2014 no true unarmed walk exists in the 338-clip library (verified by pose inspection 2026-12-01). Walk_Carry_Heavy_Front.fbx (the old Walking.fbx) stands in so the game keeps walking; it depicts a two-hand front carry, not a relaxed walk. Replace with Walk_Unarmed_Forward.fbx when Kyle supplies or picks one."
+    },
+    "wave": {
+      "file": "Waving.fbx",
+      "status": "filled",
+      "note": ""
+    }
+  },
+  "clips": {
+    "Aim_Pistol": {
+      "file": "Aim_Pistol.fbx",
+      "category": "Mall terrorists",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Aiming_Gun": {
+      "file": "Aiming_Gun.fbx",
+      "category": "Mall terrorists",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Being_Carried": {
+      "file": "Being_Carried.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Being_Carried_2": {
+      "file": "Being_Carried_2.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Being_Carried_3": {
+      "file": "Being_Carried_3.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Being_Cocky": {
+      "file": "Being_Cocky.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Being_Electrocuted": {
+      "file": "Being_Electrocuted.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Being_Strangled_Choked": {
+      "file": "Being_Strangled_Choked.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Big_Jump": {
+      "file": "Big_Jump.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Big_Kidney_Hit": {
+      "file": "Big_Kidney_Hit.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Body_Jab_Cross": {
+      "file": "Body_Jab_Cross.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Bow_1046932": {
+      "file": "Bow_1046932.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Box_Idle": {
+      "file": "Box_Idle.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Box_Turn": {
+      "file": "Box_Turn.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Box_Turn_2": {
+      "file": "Box_Turn_2.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Box_Walk_Arc": {
+      "file": "Box_Walk_Arc.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Braced_Hang_Drop": {
+      "file": "Braced_Hang_Drop.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Braced_To_Free_Hang": {
+      "file": "Braced_To_Free_Hang.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Butterfly_Twirl": {
+      "file": "Butterfly_Twirl.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Carrying": {
+      "file": "Carrying.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "carryHold",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Carrying_Turn": {
+      "file": "Carrying_Turn.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Cautious_Backward_Walk": {
+      "file": "Cautious_Backward_Walk.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Climbing": {
+      "file": "Climbing.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Climbing_2": {
+      "file": "Climbing_2.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Climbing_Down": {
+      "file": "Climbing_Down.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Climbing_Down_Wall": {
+      "file": "Climbing_Down_Wall.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Climbing_Ladder": {
+      "file": "Climbing_Ladder.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "climb",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Climbing_Ladder_2": {
+      "file": "Climbing_Ladder_2.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Climbing_To_Top": {
+      "file": "Climbing_To_Top.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Climbing_Up_Wall": {
+      "file": "Climbing_Up_Wall.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Convulsing": {
+      "file": "Convulsing.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Cover_To_Stand": {
+      "file": "Cover_To_Stand.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Cover_To_Stand_2": {
+      "file": "Cover_To_Stand_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Cover_To_Stand_3": {
+      "file": "Cover_To_Stand_3.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crawling": {
+      "file": "Crawling.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouch_Cover_To_Cover": {
+      "file": "Crouch_Cover_To_Cover.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouch_Cover_Turn": {
+      "file": "Crouch_Cover_Turn.fbx",
+      "category": "Unwired stealth & peek",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouch_Cover_Turn_2": {
+      "file": "Crouch_Cover_Turn_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouch_Death": {
+      "file": "Crouch_Death.fbx",
+      "category": "Death & hit",
+      "slot": "deathCrouch",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouch_Idle": {
+      "file": "Crouch_Idle.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "crouchIdle",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouch_Rapid_Fire": {
+      "file": "Crouch_Rapid_Fire.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouch_To_Prone": {
+      "file": "Crouch_To_Prone.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouch_To_Stand": {
+      "file": "Crouch_To_Stand.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouch_Walk": {
+      "file": "Crouch_Walk.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouch_Walk_Strafe_Left": {
+      "file": "Crouch_Walk_Strafe_Left.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouched_Sneaking_Left": {
+      "file": "Crouched_Sneaking_Left.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouched_Sneaking_Left_2": {
+      "file": "Crouched_Sneaking_Left_2.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouched_Sneaking_Right": {
+      "file": "Crouched_Sneaking_Right.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouched_Sneaking_Right_2": {
+      "file": "Crouched_Sneaking_Right_2.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouched_Walking": {
+      "file": "Crouched_Walking.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "crouchWalk",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Crouching_Turn_90_Right": {
+      "file": "Crouching_Turn_90_Right.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Death": {
+      "file": "Death.fbx",
+      "category": "Death & hit",
+      "slot": "death",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Death_From_Front_Headshot": {
+      "file": "Death_From_Front_Headshot.fbx",
+      "category": "Death & hit",
+      "slot": "deathHeadshot",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Diagonal_Wall_Run": {
+      "file": "Diagonal_Wall_Run.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Disarmed": {
+      "file": "Disarmed.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Dodging": {
+      "file": "Dodging.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Driving": {
+      "file": "Driving.fbx",
+      "category": "Vehicle",
+      "slot": "drive",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Driving_Short": {
+      "file": "Driving_Short.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Drop_To_Freehang": {
+      "file": "Drop_To_Freehang.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Drunk_Idle": {
+      "file": "Drunk_Idle.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Drunk_Stumbling_Walking": {
+      "file": "Drunk_Stumbling_Walking.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Drunk_Walk": {
+      "file": "Drunk_Walk.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Dying_Backwards": {
+      "file": "Dying_Backwards.fbx",
+      "category": "Death & hit",
+      "slot": "deathBack",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Emerge_From_Cover": {
+      "file": "Emerge_From_Cover.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Entering_Car": {
+      "file": "Entering_Car.fbx",
+      "category": "Vehicle",
+      "slot": "enterCar",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Entering_Code": {
+      "file": "Entering_Code.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Exiting_Car": {
+      "file": "Exiting_Car.fbx",
+      "category": "Vehicle",
+      "slot": "exitCar",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Fall_Flat": {
+      "file": "Fall_Flat.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Falling": {
+      "file": "Falling.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "fall",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Falling_Back_Death": {
+      "file": "Falling_Back_Death.fbx",
+      "category": "Death & hit",
+      "slot": "deathFallBack",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Falling_Down": {
+      "file": "Falling_Down.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Female_Crouch_Pose": {
+      "file": "Female_Crouch_Pose.fbx",
+      "category": "Mall shoppers",
+      "slot": "femaleCrouchPose",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Female_Crouch_Pose_2": {
+      "file": "Female_Crouch_Pose_2.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Female_Crouch_Pose_3": {
+      "file": "Female_Crouch_Pose_3.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Female_Laying_Pose": {
+      "file": "Female_Laying_Pose.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Female_Peek_And_Aim": {
+      "file": "Female_Peek_And_Aim.fbx",
+      "category": "Unwired stealth & peek",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Female_Sitting_Pose": {
+      "file": "Female_Sitting_Pose.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Female_Standing_Pose": {
+      "file": "Female_Standing_Pose.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Female_Standing_Pose_2": {
+      "file": "Female_Standing_Pose_2.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Femme_Peek_Around_Corner": {
+      "file": "Femme_Peek_Around_Corner.fbx",
+      "category": "Unwired stealth & peek",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Firing_Rifle": {
+      "file": "Firing_Rifle.fbx",
+      "category": "Kyle combat",
+      "slot": "fireRifle",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Firing_Rifle_Advancing": {
+      "file": "Firing_Rifle_Advancing.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Firing_Rifle_Crouch_Walking": {
+      "file": "Firing_Rifle_Crouch_Walking.fbx",
+      "category": "Kyle combat",
+      "slot": "fireRifleCrouch",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Firing_Rifle_Standing_Fire": {
+      "file": "Firing_Rifle_Standing_Fire.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Flip_Kick": {
+      "file": "Flip_Kick.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Flip_Kick_Front": {
+      "file": "Flip_Kick_Front.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Flying_Shoulder_Throw": {
+      "file": "Flying_Shoulder_Throw.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Free_Hang_To_Braced": {
+      "file": "Free_Hang_To_Braced.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Getting_Up": {
+      "file": "Getting_Up.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Goofy_Running": {
+      "file": "Goofy_Running.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Grabbing_Pistol": {
+      "file": "Grabbing_Pistol.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "grabPistol",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Grabbing_Pistol_2": {
+      "file": "Grabbing_Pistol_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Gunplay_Crouch_Hold": {
+      "file": "Gunplay_Crouch_Hold.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Gunplay_Crouch_Right_Sweep": {
+      "file": "Gunplay_Crouch_Right_Sweep.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Gunplay_Crouch_Sweep": {
+      "file": "Gunplay_Crouch_Sweep.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Gunplay_Crouch_Sweep_Long": {
+      "file": "Gunplay_Crouch_Sweep_Long.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Gunplay_Stand_Hold": {
+      "file": "Gunplay_Stand_Hold.fbx",
+      "category": "Mall terrorists",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Gunplay_Stand_Hold_Short": {
+      "file": "Gunplay_Stand_Hold_Short.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Gunplay_Stand_Left_Lead": {
+      "file": "Gunplay_Stand_Left_Lead.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Gunplay_Stand_Right_Sweep": {
+      "file": "Gunplay_Stand_Right_Sweep.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Head_Nod_Yes": {
+      "file": "Head_Nod_Yes.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": "headNodYes",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Hit_By_Car": {
+      "file": "Hit_By_Car.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Hit_Reaction": {
+      "file": "Hit_Reaction.fbx",
+      "category": "Death & hit",
+      "slot": "hitReaction",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Hit_Reaction_2": {
+      "file": "Hit_Reaction_2.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Holding_Down": {
+      "file": "Holding_Down.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Holding_Turn_Left": {
+      "file": "Holding_Turn_Left.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Holding_Turn_Right": {
+      "file": "Holding_Turn_Right.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Holding_Walk": {
+      "file": "Holding_Walk.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Honking_Horn": {
+      "file": "Honking_Horn.fbx",
+      "category": "Vehicle",
+      "slot": "honkingHorn",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Hook": {
+      "file": "Hook.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Hook_Long": {
+      "file": "Hook_Long.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Hostage_Situation_Idle_Hostage": {
+      "file": "Hostage_Situation_Idle_Hostage.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Idle_Crouching": {
+      "file": "Idle_Crouching.fbx",
+      "category": "Kyle combat",
+      "slot": "idleCrouchingRifle",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Idle_Crouching_2": {
+      "file": "Idle_Crouching_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Idle_To_Braced_Hang": {
+      "file": "Idle_To_Braced_Hang.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Idle_To_Running": {
+      "file": "Idle_To_Running.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "toRun",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Idle_To_Sprint": {
+      "file": "Idle_To_Sprint.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Inverted_Double_Kick_To_Kip_Up": {
+      "file": "Inverted_Double_Kick_To_Kip_Up.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jab_Cross": {
+      "file": "Jab_Cross.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jog_Strafe_Left": {
+      "file": "Jog_Strafe_Left.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jog_Strafe_Right": {
+      "file": "Jog_Strafe_Right.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jogging_With_Box": {
+      "file": "Jogging_With_Box.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jump": {
+      "file": "Jump.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "jump",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jump_From_Wall": {
+      "file": "Jump_From_Wall.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jump_Over": {
+      "file": "Jump_Over.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jump_To_Freehang": {
+      "file": "Jump_To_Freehang.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jump_To_Hang": {
+      "file": "Jump_To_Hang.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jumping": {
+      "file": "Jumping.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jumping_Down": {
+      "file": "Jumping_Down.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jumping_Out_Of_A_Plane": {
+      "file": "Jumping_Out_Of_A_Plane.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jumping_Spin": {
+      "file": "Jumping_Spin.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Jumping_To_Hanging": {
+      "file": "Jumping_To_Hanging.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Kiss": {
+      "file": "Kiss.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Kiss_Long": {
+      "file": "Kiss_Long.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Kiss_Wide_Arms": {
+      "file": "Kiss_Wide_Arms.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Kneeling_Idle": {
+      "file": "Kneeling_Idle.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Knocked_Out": {
+      "file": "Knocked_Out.fbx",
+      "category": "Death & hit",
+      "slot": "knockedOut",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Knocked_Unconscious": {
+      "file": "Knocked_Unconscious.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Landing": {
+      "file": "Landing.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "land",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Lead_Jab": {
+      "file": "Lead_Jab.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Lead_Jab_Quick": {
+      "file": "Lead_Jab_Quick.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Left_Cover_Sneak": {
+      "file": "Left_Cover_Sneak.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Left_Cover_Sneak_2": {
+      "file": "Left_Cover_Sneak_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Left_Cover_Sneak_W_Rifle": {
+      "file": "Left_Cover_Sneak_W_Rifle.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Left_Strafe": {
+      "file": "Left_Strafe.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Leg_Sweep": {
+      "file": "Leg_Sweep.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Leg_Sweep_2": {
+      "file": "Leg_Sweep_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Lifting_Object": {
+      "file": "Lifting_Object.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Light_Hit_To_Head": {
+      "file": "Light_Hit_To_Head.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Looking_Around": {
+      "file": "Looking_Around.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": "lookingAround",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Looking_Around_2": {
+      "file": "Looking_Around_2.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Looking_Through_Files_Low": {
+      "file": "Looking_Through_Files_Low.fbx",
+      "category": "Unwired search",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Low_Crawl": {
+      "file": "Low_Crawl.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "crawl",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Low_Crawl_2": {
+      "file": "Low_Crawl_2.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Lower_Pistol": {
+      "file": "Lower_Pistol.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Male_Crouch_Pose": {
+      "file": "Male_Crouch_Pose.fbx",
+      "category": "Mall shoppers",
+      "slot": "maleCrouchPose",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Male_Crouch_Pose_2": {
+      "file": "Male_Crouch_Pose_2.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Male_Crouch_Pose_3": {
+      "file": "Male_Crouch_Pose_3.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Male_Crouch_Pose_4": {
+      "file": "Male_Crouch_Pose_4.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Male_Sitting_Pose": {
+      "file": "Male_Sitting_Pose.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Medium_Hit_To_Head": {
+      "file": "Medium_Hit_To_Head.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Melee_Hook": {
+      "file": "Melee_Hook.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Moving_Backward_In_Crawl_Position": {
+      "file": "Moving_Backward_In_Crawl_Position.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "crawlBack",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Moving_While_Hanging": {
+      "file": "Moving_While_Hanging.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Ninja_Idle": {
+      "file": "Ninja_Idle.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Open_Door_Outwards": {
+      "file": "Open_Door_Outwards.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Opening_A_Filing_Cabinet": {
+      "file": "Opening_A_Filing_Cabinet.fbx",
+      "category": "Unwired search",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Opening_Door_Inwards": {
+      "file": "Opening_Door_Inwards.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": "openingDoor",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Pacing_And_Talking_On_A_Phone": {
+      "file": "Pacing_And_Talking_On_A_Phone.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Picking_Up_Object": {
+      "file": "Picking_Up_Object.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "pickingUp",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Aim": {
+      "file": "Pistol_Aim.fbx",
+      "category": "Kyle combat",
+      "slot": "aimPistol",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Aim_2": {
+      "file": "Pistol_Aim_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Fire_Recoil": {
+      "file": "Pistol_Fire_Recoil.fbx",
+      "category": "Kyle combat",
+      "slot": "firePistol",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Idle": {
+      "file": "Pistol_Idle.fbx",
+      "category": "Kyle combat",
+      "slot": "pistolIdle",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Idle_2": {
+      "file": "Pistol_Idle_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Idle_3": {
+      "file": "Pistol_Idle_3.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Idle_4": {
+      "file": "Pistol_Idle_4.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Jump": {
+      "file": "Pistol_Jump.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Jump_2": {
+      "file": "Pistol_Jump_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Kneel_To_Stand": {
+      "file": "Pistol_Kneel_To_Stand.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Kneeling_Idle": {
+      "file": "Pistol_Kneeling_Idle.fbx",
+      "category": "Kyle combat",
+      "slot": "pistolKneelingIdle",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Kneeling_Idle_2": {
+      "file": "Pistol_Kneeling_Idle_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Run": {
+      "file": "Pistol_Run.fbx",
+      "category": "Kyle combat",
+      "slot": "pistolRun",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Run_2": {
+      "file": "Pistol_Run_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Run_Arc": {
+      "file": "Pistol_Run_Arc.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Run_Arc_2": {
+      "file": "Pistol_Run_Arc_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Run_Backward": {
+      "file": "Pistol_Run_Backward.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Run_Backward_Arc": {
+      "file": "Pistol_Run_Backward_Arc.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Run_Backward_Arc_2": {
+      "file": "Pistol_Run_Backward_Arc_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Stand_To_Kneel": {
+      "file": "Pistol_Stand_To_Kneel.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Strafe": {
+      "file": "Pistol_Strafe.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Strafe_Left": {
+      "file": "Pistol_Strafe_Left.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Strafe_Right": {
+      "file": "Pistol_Strafe_Right.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Walk": {
+      "file": "Pistol_Walk.fbx",
+      "category": "Kyle combat",
+      "slot": "pistolWalk",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Walk_2": {
+      "file": "Pistol_Walk_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Walk_Arc": {
+      "file": "Pistol_Walk_Arc.fbx",
+      "category": "Kyle combat",
+      "slot": "pistolWalkArc",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Walk_Arc_2": {
+      "file": "Pistol_Walk_Arc_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Walk_Arc_3": {
+      "file": "Pistol_Walk_Arc_3.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Walk_Backward": {
+      "file": "Pistol_Walk_Backward.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Walk_Backward_Arc": {
+      "file": "Pistol_Walk_Backward_Arc.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Walk_Backward_Arc_2": {
+      "file": "Pistol_Walk_Backward_Arc_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pistol_Whip": {
+      "file": "Pistol_Whip.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Playing_The_Violin": {
+      "file": "Playing_The_Violin.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pointing_Forward": {
+      "file": "Pointing_Forward.fbx",
+      "category": "Poses & gestures",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Prone_Firing_Rifle": {
+      "file": "Prone_Firing_Rifle.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "crawlIdle",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Prone_Left_Turn": {
+      "file": "Prone_Left_Turn.fbx",
+      "category": "Unwired stealth & peek",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Prone_Right_Turn": {
+      "file": "Prone_Right_Turn.fbx",
+      "category": "Unwired stealth & peek",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pull_Heavy_Object": {
+      "file": "Pull_Heavy_Object.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pull_Heavy_Object_Start": {
+      "file": "Pull_Heavy_Object_Start.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Pulling_A_Rope": {
+      "file": "Pulling_A_Rope.fbx",
+      "category": "Unwired carrying",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Punching": {
+      "file": "Punching.fbx",
+      "category": "Kyle combat",
+      "slot": "punch",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Quick_180_Turn": {
+      "file": "Quick_180_Turn.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Reload": {
+      "file": "Reload.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Reloading_Rifle": {
+      "file": "Reloading_Rifle.fbx",
+      "category": "Kyle combat",
+      "slot": "reloadRifle",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Reloading_Walking": {
+      "file": "Reloading_Walking.fbx",
+      "category": "Kyle combat",
+      "slot": "reloadPistol",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Aiming_Idle": {
+      "file": "Rifle_Aiming_Idle.fbx",
+      "category": "Kyle combat",
+      "slot": "aimIdle",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Crouch_Turn": {
+      "file": "Rifle_Crouch_Turn.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Crouch_Walk": {
+      "file": "Rifle_Crouch_Walk.fbx",
+      "category": "Kyle combat",
+      "slot": "rifleCrouchWalk",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Crouch_Walk_2": {
+      "file": "Rifle_Crouch_Walk_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Crouch_Walk_3": {
+      "file": "Rifle_Crouch_Walk_3.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Death": {
+      "file": "Rifle_Death.fbx",
+      "category": "Death & hit",
+      "slot": "deathRifle",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Idle": {
+      "file": "Rifle_Idle.fbx",
+      "category": "Kyle combat",
+      "slot": "rifleIdle",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Jump_In_Place": {
+      "file": "Rifle_Jump_In_Place.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Kneel_Hit_To_Back": {
+      "file": "Rifle_Kneel_Hit_To_Back.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Kneel_To_Aim": {
+      "file": "Rifle_Kneel_To_Aim.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Run": {
+      "file": "Rifle_Run.fbx",
+      "category": "Kyle combat",
+      "slot": "rifleRun",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Shielding_Face": {
+      "file": "Rifle_Shielding_Face.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Turn": {
+      "file": "Rifle_Turn.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rifle_Walk": {
+      "file": "Rifle_Walk.fbx",
+      "category": "Kyle combat",
+      "slot": "rifleWalk",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Right_Cover_Sneak": {
+      "file": "Right_Cover_Sneak.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Right_Cover_Sneak_2": {
+      "file": "Right_Cover_Sneak_2.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Right_Cover_Sneak_W_Rifle": {
+      "file": "Right_Cover_Sneak_W_Rifle.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Right_Strafe": {
+      "file": "Right_Strafe.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Right_Turn": {
+      "file": "Right_Turn.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rope_Climb": {
+      "file": "Rope_Climb.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Rumba_Dancing": {
+      "file": "Rumba_Dancing.fbx",
+      "category": "Unwired gestures & dance",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Run_And_Throw_Grenade": {
+      "file": "Run_And_Throw_Grenade.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Run_To_Dive": {
+      "file": "Run_To_Dive.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Run_To_Flip": {
+      "file": "Run_To_Flip.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Run_To_Rolling": {
+      "file": "Run_To_Rolling.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "roll",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Running": {
+      "file": "Running.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "run",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Running_Jump": {
+      "file": "Running_Jump.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Running_Up_Stairs": {
+      "file": "Running_Up_Stairs.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Running_Up_Stairs_2": {
+      "file": "Running_Up_Stairs_2.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Salsa_Dancing_1": {
+      "file": "Salsa_Dancing_1.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Salsa_Dancing_4": {
+      "file": "Salsa_Dancing_4.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Salsa_Dancing_5": {
+      "file": "Salsa_Dancing_5.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Salsa_Dancing_6": {
+      "file": "Salsa_Dancing_6.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Salsa_Dancing_7": {
+      "file": "Salsa_Dancing_7.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Searching_Files_High": {
+      "file": "Searching_Files_High.fbx",
+      "category": "Unwired search",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Shaking_Head_No": {
+      "file": "Shaking_Head_No.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": "shakingHeadNo",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Shoot_Rifle": {
+      "file": "Shoot_Rifle.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Shooting": {
+      "file": "Shooting.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Shooting_Pistol": {
+      "file": "Shooting_Pistol.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Shooting_Pistol_Corner": {
+      "file": "Shooting_Pistol_Corner.fbx",
+      "category": "Kyle combat",
+      "slot": "firePistolCorner",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Shooting_Short": {
+      "file": "Shooting_Short.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Shoulder_Hit_And_Fall": {
+      "file": "Shoulder_Hit_And_Fall.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Shoulder_Throw_Aggressor": {
+      "file": "Shoulder_Throw_Aggressor.fbx",
+      "category": "Poses & gestures",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Shoulder_Throw_Victim": {
+      "file": "Shoulder_Throw_Victim.fbx",
+      "category": "Poses & gestures",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Shrugging": {
+      "file": "Shrugging.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": "shrugging",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Side_Kick": {
+      "file": "Side_Kick.fbx",
+      "category": "Kyle combat",
+      "slot": "kick",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Single_Step_Right": {
+      "file": "Single_Step_Right.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sit_To_Stand": {
+      "file": "Sit_To_Stand.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sitting": {
+      "file": "Sitting.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sitting_Idle": {
+      "file": "Sitting_Idle.fbx",
+      "category": "Poses & gestures",
+      "slot": "sittingIdle",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Sneak_Walk": {
+      "file": "Sneak_Walk.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sneak_Walk_2": {
+      "file": "Sneak_Walk_2.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sneaking_Forward": {
+      "file": "Sneaking_Forward.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "sneak",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sneaking_Forward_2": {
+      "file": "Sneaking_Forward_2.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Spat_In_Face": {
+      "file": "Spat_In_Face.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sprint_Forward": {
+      "file": "Sprint_Forward.fbx",
+      "category": "Kyle combat",
+      "slot": "rifleSprint",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Sprint_To_Wall_Climb": {
+      "file": "Sprint_To_Wall_Climb.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Stand_To_Cover": {
+      "file": "Stand_To_Cover.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Stand_To_Freehang": {
+      "file": "Stand_To_Freehang.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Stand_To_Roll": {
+      "file": "Stand_To_Roll.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Stand_To_Sit": {
+      "file": "Stand_To_Sit.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Standard_Run": {
+      "file": "Standard_Run.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Standing_Cover_To_Cover": {
+      "file": "Standing_Cover_To_Cover.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Standing_Cover_Turn": {
+      "file": "Standing_Cover_Turn.fbx",
+      "category": "Unwired stealth & peek",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Standing_Disarm_Over_Shoulder": {
+      "file": "Standing_Disarm_Over_Shoulder.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Standing_Idle": {
+      "file": "Standing_Idle.fbx",
+      "category": "Shared locomotion",
+      "slot": "idle",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Standing_Melee_Attack_360_Low": {
+      "file": "Standing_Melee_Attack_360_Low.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Standing_React_Death_Forward": {
+      "file": "Standing_React_Death_Forward.fbx",
+      "category": "Death & hit",
+      "slot": "deathForward",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Standing_Sprint_Forward": {
+      "file": "Standing_Sprint_Forward.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "sprint",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Standing_Up": {
+      "file": "Standing_Up.fbx",
+      "category": "Poses & gestures",
+      "slot": "standingUp",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Step_Backward": {
+      "file": "Step_Backward.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Stomping": {
+      "file": "Stomping.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Stop_Walking": {
+      "file": "Stop_Walking.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Stop_Walking_With_Rifle": {
+      "file": "Stop_Walking_With_Rifle.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Strafe": {
+      "file": "Strafe.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Strafe_2": {
+      "file": "Strafe_2.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Strafe_3": {
+      "file": "Strafe_3.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Strafe_4": {
+      "file": "Strafe_4.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Strafe_Left": {
+      "file": "Strafe_Left.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Strafe_Right": {
+      "file": "Strafe_Right.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Strafing": {
+      "file": "Strafing.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Strangling_Choke": {
+      "file": "Strangling_Choke.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Stumble_Backwards": {
+      "file": "Stumble_Backwards.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Suspense_And_Step_Forward_Then_Strangling": {
+      "file": "Suspense_And_Step_Forward_Then_Strangling.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Suspense_Then_Being_Strangled": {
+      "file": "Suspense_Then_Being_Strangled.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Swing_To_Land": {
+      "file": "Swing_To_Land.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Swinging": {
+      "file": "Swinging.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sword_And_Shield_Slash": {
+      "file": "Sword_And_Shield_Slash.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sword_And_Shield_Slash_Advancing": {
+      "file": "Sword_And_Shield_Slash_Advancing.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sword_And_Shield_Slash_Advancing_Combo": {
+      "file": "Sword_And_Shield_Slash_Advancing_Combo.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sword_And_Shield_Slash_Left_Hand": {
+      "file": "Sword_And_Shield_Slash_Left_Hand.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sword_And_Shield_Slash_Quick": {
+      "file": "Sword_And_Shield_Slash_Quick.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sword_And_Shield_Slash_Quick_Left_Hand": {
+      "file": "Sword_And_Shield_Slash_Quick_Left_Hand.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sword_And_Sword_Attack": {
+      "file": "Sword_And_Sword_Attack.fbx",
+      "category": "Rochelle sword & acrobatics",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sword_Attack": {
+      "file": "Sword_Attack.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Sword_Regular_Combo": {
+      "file": "Sword_Regular_Combo.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Takedown_Chokehold_Attacker": {
+      "file": "Takedown_Chokehold_Attacker.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Takedown_Chokehold_Victim": {
+      "file": "Takedown_Chokehold_Victim.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Taking_Cover_Idle": {
+      "file": "Taking_Cover_Idle.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "cover",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Talking": {
+      "file": "Talking.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": "talk",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Talking_On_A_Cell_Phone": {
+      "file": "Talking_On_A_Cell_Phone.fbx",
+      "category": "Poses & gestures",
+      "slot": "talkPhone",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Throw": {
+      "file": "Throw.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Throw_Object": {
+      "file": "Throw_Object.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Thrust_Slash": {
+      "file": "Thrust_Slash.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Tripping": {
+      "file": "Tripping.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Tripping_2": {
+      "file": "Tripping_2.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Turn_Left": {
+      "file": "Turn_Left.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Turn_Right": {
+      "file": "Turn_Right.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Turning": {
+      "file": "Turning.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "turn",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Typing": {
+      "file": "Typing.fbx",
+      "category": "Poses & gestures",
+      "slot": "typing",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "",
+      "previousNames": []
+    },
+    "Vault_Over_Box": {
+      "file": "Vault_Over_Box.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": "vault",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Walk_Carry_Heavy_Front": {
+      "file": "Walk_Carry_Heavy_Front.fbx",
+      "category": "Unwired carrying",
+      "slot": "carryWalk",
+      "slotType": "action",
+      "status": "wired",
+      "note": "Walking while carrying one heavy large item or character in both hands in front. Hands held steady in front at waist height, no arm swing (verified by pose inspection 2026-12-01). Formerly Walking.fbx, which was misfiled as the plain walk.",
+      "previousNames": [
+        "Walking"
+      ]
+    },
+    "Walk_Rifle_Forward": {
+      "file": "Walk_Rifle_Forward.fbx",
+      "category": "Unwired movement",
+      "slot": "rifleWalkForward",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "Walking forward with a rifle carried in both hands (left hand high on the foregrip). Formerly Walk_Forward.fbx. The rifleWalk slot is already filled by Rifle_Walk.fbx, so this is filed as the extra rifleWalkForward.",
+      "previousNames": [
+        "Walk_Forward"
+      ]
+    },
+    "Walk_Strafe_Right": {
+      "file": "Walk_Strafe_Right.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Walk_To_Stop": {
+      "file": "Walk_To_Stop.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Walk_With_Rifle": {
+      "file": "Walk_With_Rifle.fbx",
+      "category": "Unwired combat",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Walking_Turn_180": {
+      "file": "Walking_Turn_180.fbx",
+      "category": "Unwired movement",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Walking_While_Aiming_Rifle": {
+      "file": "Walking_While_Aiming_Rifle.fbx",
+      "category": "Kyle combat",
+      "slot": "aimWalk",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Wall_Crash": {
+      "file": "Wall_Crash.fbx",
+      "category": "Unwired hits",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Wall_Run": {
+      "file": "Wall_Run.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Wall_Run_2": {
+      "file": "Wall_Run_2.fbx",
+      "category": "Unwired traversal",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    },
+    "Waving": {
+      "file": "Waving.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": "wave",
+      "slotType": "action",
+      "status": "wired",
+      "note": "",
+      "previousNames": []
+    },
+    "Yawn": {
+      "file": "Yawn.fbx",
+      "category": "Poses & gestures",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "",
+      "previousNames": []
+    }
+  }
+}

@@ -42,6 +42,18 @@
   #levelsPanel[hidden]{display:none}
   #levelsPanel a{background:#222;color:#eee;border:1px solid #444;border-radius:6px;padding:8px 10px;font-size:13px;text-decoration:none}
   #levelsPanel a.cur{opacity:.45;pointer-events:none}
+  /* Names panel (2026-12-01): rename / reassign animations from the
+     registry. Same dark panel as Levels, wider, scrollable. */
+  #namesPanel{position:absolute;top:100%;right:8px;z-index:6;background:rgba(0,0,0,.92);border:1px solid #444;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;width:min(340px,calc(100vw - 16px));max-height:70vh;overflow:auto}
+  #namesPanel[hidden]{display:none}
+  #namesPanel .namesTitle{font-size:13px;font-weight:600;color:#ffd27a}
+  #namesPanel .namesInfo{font-size:12px;color:#ccc;white-space:pre-wrap}
+  #namesPanel .namesWarn{font-size:12px;color:#ffb74d;background:rgba(255,183,77,.12);border:1px solid #8d6e00;border-radius:6px;padding:6px 8px;white-space:pre-wrap}
+  #namesPanel label{font-size:12px;color:#bbb;display:flex;flex-direction:column;gap:3px}
+  #namesPanel input[type=text],#namesPanel select,#namesPanel textarea{font-size:13px;padding:6px 8px;background:#222;color:#eee;border:1px solid #444;border-radius:6px;width:100%;max-width:none}
+  #namesPanel textarea{resize:vertical;min-height:56px}
+  #namesPanel .namesHint{font-size:11px;color:#888}
+  #namesPanel a{font-size:12px;color:#8ab4f8}
   /* 16:9 landscape (2026-11-20): on a short landscape screen the top
      bar wraps to 3-4 rows and the bottom timeline eats a fifth of the
      height, squeezing the model. Compact the bar and the timeline so
@@ -105,7 +117,21 @@
   <button id="topBtn" type="button">Top</button>
   <button id="resetBtn" type="button">Reset view</button>
   <button id="levelsBtn" type="button">Levels</button>
+  <button id="namesBtn" type="button">Names</button>
   <nav id="levelsPanel" class="levels" hidden><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html" class="cur" aria-current="page">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="stage-editor.html">Stage Editor</a></nav>
+  <div id="namesPanel" hidden>
+    <div class="namesTitle">Animation names</div>
+    <div class="namesInfo" id="namesInfo">Loading…</div>
+    <div class="namesWarn" id="namesWalkWarn">Plain walk slot: UNFILLED — no true unarmed walk exists in the library. Walk_Carry_Heavy_Front.fbx stands in so the game keeps walking. Needed: Walk_Unarmed_Forward.fbx.</div>
+    <label>New name <input id="namesNew" type="text" autocomplete="off" spellcheck="false"></label>
+    <label>Game slot <select id="namesSlot"></select></label>
+    <label>Note — what it actually depicts <input id="namesNote" type="text" autocomplete="off" spellcheck="false"></label>
+    <button id="namesPlanBtn" type="button">Make rename plan</button>
+    <textarea id="namesCmd" readonly rows="3" aria-label="Rename command"></textarea>
+    <button id="namesCopyBtn" type="button">Copy command</button>
+    <a id="namesDownload" download="rename-plan.json" href="#">Download plan (.json)</a>
+    <div class="namesHint">A rename moves the .fbx file and every reference in the repo. Run the command, then commit — this page can't write the repo itself. Convention: assets/animations/NAMING.md</div>
+  </div>
 </div>
 <div id="movePad">
   <span></span><button data-mv="f" type="button">▲</button><span></span>
@@ -373,12 +399,12 @@ const WEAPONS = [
 // UnitScaleFactor 1.0 (centimetres); the repo clips declare 100, so their
 // Hips positions are ~100x too big as loaded and would fling the model
 // ~100 m up. They get the same /180 fix the theater applies.
-const ANIMS = ["Standing_Idle","Walking","Carrying","Climbing_Ladder","Crouch_Idle","Crouched_Walking","Falling","Grabbing_Pistol","Idle_To_Running","Jump","Landing","Low_Crawl","Moving_Backward_In_Crawl_Position","Picking_Up_Object","Prone_Firing_Rifle","Run_To_Rolling","Running","Sneaking_Forward","Standing_Sprint_Forward","Strafe_Left","Strafe_Right","Taking_Cover_Idle","Turn_Left","Turn_Right","Turning","Vault_Over_Box","Being_Strangled_Choked","Firing_Rifle","Firing_Rifle_Crouch_Walking","Hook","Idle_Crouching","Lead_Jab","Melee_Hook","Pistol_Aim","Pistol_Fire_Recoil","Pistol_Idle","Pistol_Kneeling_Idle","Pistol_Run","Pistol_Walk","Pistol_Walk_Arc","Punching","Reloading_Rifle","Reloading_Walking","Rifle_Aiming_Idle","Rifle_Crouch_Walk","Rifle_Idle","Rifle_Run","Rifle_Walk","Shooting_Pistol_Corner","Side_Kick","Sprint_Forward","Strangling_Choke","Suspense_And_Step_Forward_Then_Strangling","Suspense_Then_Being_Strangled","Takedown_Chokehold_Attacker","Takedown_Chokehold_Victim","Walking_While_Aiming_Rifle","Being_Cocky","Bow_1046932","Butterfly_Twirl","Flip_Kick","Flip_Kick_Front","Flying_Shoulder_Throw","Inverted_Double_Kick_To_Kip_Up","Jumping_Spin","Sword_And_Shield_Slash","Sword_And_Shield_Slash_Advancing","Sword_And_Shield_Slash_Advancing_Combo","Sword_And_Shield_Slash_Quick","Sword_And_Shield_Slash_Quick_Left_Hand","Sword_And_Sword_Attack","Aim_Pistol","Aiming_Gun","Gunplay_Stand_Hold","Drunk_Idle","Drunk_Stumbling_Walking","Drunk_Walk","Falling_Down","Head_Nod_Yes","Looking_Around","Opening_Door_Inwards","Salsa_Dancing_1","Salsa_Dancing_4","Salsa_Dancing_5","Salsa_Dancing_6","Salsa_Dancing_7","Shaking_Head_No","Shrugging","Talking","Waving","Female_Crouch_Pose","Male_Crouch_Pose","Crouch_Death","Death","Death_From_Front_Headshot","Dying_Backwards","Falling_Back_Death","Hit_Reaction","Knocked_Out","Rifle_Death","Standing_React_Death_Forward","Driving","Entering_Car","Exiting_Car","Honking_Horn","Pointing_Forward","Shoulder_Throw_Aggressor","Shoulder_Throw_Victim","Sitting_Idle","Standing_Up","Talking_On_A_Cell_Phone","Typing","Yawn","Big_Kidney_Hit","Body_Jab_Cross","Cover_To_Stand","Cover_To_Stand_2","Cover_To_Stand_3","Crouch_Cover_To_Cover","Crouch_Cover_Turn_2","Crouch_Rapid_Fire","Disarmed","Emerge_From_Cover","Firing_Rifle_Advancing","Firing_Rifle_Standing_Fire","Grabbing_Pistol_2","Gunplay_Crouch_Hold","Gunplay_Crouch_Right_Sweep","Gunplay_Crouch_Sweep","Gunplay_Crouch_Sweep_Long","Gunplay_Stand_Hold_Short","Gunplay_Stand_Left_Lead","Gunplay_Stand_Right_Sweep","Hook_Long","Idle_Crouching_2","Jab_Cross","Lead_Jab_Quick","Left_Cover_Sneak","Left_Cover_Sneak_2","Left_Cover_Sneak_W_Rifle","Leg_Sweep","Leg_Sweep_2","Lower_Pistol","Pistol_Aim_2","Pistol_Idle_2","Pistol_Idle_3","Pistol_Idle_4","Pistol_Jump","Pistol_Jump_2","Pistol_Kneel_To_Stand","Pistol_Kneeling_Idle_2","Pistol_Run_2","Pistol_Run_Arc","Pistol_Run_Arc_2","Pistol_Run_Backward","Pistol_Run_Backward_Arc","Pistol_Run_Backward_Arc_2","Pistol_Stand_To_Kneel","Pistol_Strafe","Pistol_Strafe_Left","Pistol_Strafe_Right","Pistol_Walk_2","Pistol_Walk_Arc_2","Pistol_Walk_Arc_3","Pistol_Walk_Backward","Pistol_Walk_Backward_Arc","Pistol_Walk_Backward_Arc_2","Pistol_Whip","Reload","Rifle_Crouch_Turn","Rifle_Crouch_Walk_2","Rifle_Crouch_Walk_3","Rifle_Jump_In_Place","Rifle_Kneel_To_Aim","Rifle_Shielding_Face","Rifle_Turn","Right_Cover_Sneak","Right_Cover_Sneak_2","Right_Cover_Sneak_W_Rifle","Shoot_Rifle","Shooting","Shooting_Pistol","Shooting_Short","Stand_To_Cover","Standing_Cover_To_Cover","Standing_Disarm_Over_Shoulder","Standing_Melee_Attack_360_Low","Stomping","Stop_Walking_With_Rifle","Sword_And_Shield_Slash_Left_Hand","Sword_Attack","Sword_Regular_Combo","Thrust_Slash","Walk_With_Rifle","Big_Jump","Cautious_Backward_Walk","Climbing","Crawling","Crouch_To_Prone","Crouch_To_Stand","Crouch_Walk","Crouch_Walk_Strafe_Left","Crouched_Sneaking_Left","Crouched_Sneaking_Left_2","Crouched_Sneaking_Right","Crouched_Sneaking_Right_2","Crouching_Turn_90_Right","Dodging","Driving_Short","Fall_Flat","Getting_Up","Goofy_Running","Idle_To_Sprint","Jog_Strafe_Left","Jog_Strafe_Right","Jump_Over","Jumping","Jumping_Down","Jumping_Out_Of_A_Plane","Kneeling_Idle","Left_Strafe","Low_Crawl_2","Quick_180_Turn","Right_Strafe","Right_Turn","Run_And_Throw_Grenade","Run_To_Dive","Run_To_Flip","Running_Jump","Running_Up_Stairs","Running_Up_Stairs_2","Single_Step_Right","Sit_To_Stand","Sitting","Sneak_Walk","Sneak_Walk_2","Sneaking_Forward_2","Stand_To_Roll","Stand_To_Sit","Standard_Run","Step_Backward","Stop_Walking","Strafe","Strafe_2","Strafe_3","Strafe_4","Strafing","Stumble_Backwards","Swing_To_Land","Swinging","Throw","Throw_Object","Tripping","Tripping_2","Walk_Forward","Walk_Strafe_Right","Walk_To_Stop","Walking_Turn_180","Being_Carried","Being_Carried_2","Being_Carried_3","Being_Electrocuted","Convulsing","Hit_By_Car","Hit_Reaction_2","Knocked_Unconscious","Light_Hit_To_Head","Medium_Hit_To_Head","Rifle_Kneel_Hit_To_Back","Shoulder_Hit_And_Fall","Spat_In_Face","Wall_Crash","Entering_Code","Female_Crouch_Pose_2","Female_Crouch_Pose_3","Female_Laying_Pose","Female_Sitting_Pose","Female_Standing_Pose","Female_Standing_Pose_2","Hostage_Situation_Idle_Hostage","Kiss","Kiss_Long","Kiss_Wide_Arms","Looking_Around_2","Male_Crouch_Pose_2","Male_Crouch_Pose_3","Male_Crouch_Pose_4","Male_Sitting_Pose","Ninja_Idle","Open_Door_Outwards","Pacing_And_Talking_On_A_Phone","Playing_The_Violin","Rumba_Dancing","Crouch_Cover_Turn","Female_Peek_And_Aim","Femme_Peek_Around_Corner","Prone_Left_Turn","Prone_Right_Turn","Standing_Cover_Turn","Looking_Through_Files_Low","Opening_A_Filing_Cabinet","Searching_Files_High","Braced_Hang_Drop","Braced_To_Free_Hang","Climbing_2","Climbing_Down","Climbing_Down_Wall","Climbing_Ladder_2","Climbing_To_Top","Climbing_Up_Wall","Diagonal_Wall_Run","Drop_To_Freehang","Free_Hang_To_Braced","Idle_To_Braced_Hang","Jump_From_Wall","Jump_To_Freehang","Jump_To_Hang","Jumping_To_Hanging","Moving_While_Hanging","Rope_Climb","Sprint_To_Wall_Climb","Stand_To_Freehang","Wall_Run","Wall_Run_2","Box_Idle","Box_Turn","Box_Turn_2","Box_Walk_Arc","Carrying_Turn","Holding_Down","Holding_Turn_Left","Holding_Turn_Right","Holding_Walk","Jogging_With_Box","Lifting_Object","Pull_Heavy_Object","Pull_Heavy_Object_Start","Pulling_A_Rope"];
+const ANIMS = ["Standing_Idle","Carrying","Climbing_Ladder","Crouch_Idle","Crouched_Walking","Falling","Grabbing_Pistol","Idle_To_Running","Jump","Landing","Low_Crawl","Moving_Backward_In_Crawl_Position","Picking_Up_Object","Prone_Firing_Rifle","Run_To_Rolling","Running","Sneaking_Forward","Standing_Sprint_Forward","Strafe_Left","Strafe_Right","Taking_Cover_Idle","Turn_Left","Turn_Right","Turning","Vault_Over_Box","Being_Strangled_Choked","Firing_Rifle","Firing_Rifle_Crouch_Walking","Hook","Idle_Crouching","Lead_Jab","Melee_Hook","Pistol_Aim","Pistol_Fire_Recoil","Pistol_Idle","Pistol_Kneeling_Idle","Pistol_Run","Pistol_Walk","Pistol_Walk_Arc","Punching","Reloading_Rifle","Reloading_Walking","Rifle_Aiming_Idle","Rifle_Crouch_Walk","Rifle_Idle","Rifle_Run","Rifle_Walk","Shooting_Pistol_Corner","Side_Kick","Sprint_Forward","Strangling_Choke","Suspense_And_Step_Forward_Then_Strangling","Suspense_Then_Being_Strangled","Takedown_Chokehold_Attacker","Takedown_Chokehold_Victim","Walking_While_Aiming_Rifle","Being_Cocky","Bow_1046932","Butterfly_Twirl","Flip_Kick","Flip_Kick_Front","Flying_Shoulder_Throw","Inverted_Double_Kick_To_Kip_Up","Jumping_Spin","Sword_And_Shield_Slash","Sword_And_Shield_Slash_Advancing","Sword_And_Shield_Slash_Advancing_Combo","Sword_And_Shield_Slash_Quick","Sword_And_Shield_Slash_Quick_Left_Hand","Sword_And_Sword_Attack","Aim_Pistol","Aiming_Gun","Gunplay_Stand_Hold","Drunk_Idle","Drunk_Stumbling_Walking","Drunk_Walk","Falling_Down","Head_Nod_Yes","Looking_Around","Opening_Door_Inwards","Salsa_Dancing_1","Salsa_Dancing_4","Salsa_Dancing_5","Salsa_Dancing_6","Salsa_Dancing_7","Shaking_Head_No","Shrugging","Talking","Waving","Female_Crouch_Pose","Male_Crouch_Pose","Crouch_Death","Death","Death_From_Front_Headshot","Dying_Backwards","Falling_Back_Death","Hit_Reaction","Knocked_Out","Rifle_Death","Standing_React_Death_Forward","Driving","Entering_Car","Exiting_Car","Honking_Horn","Pointing_Forward","Shoulder_Throw_Aggressor","Shoulder_Throw_Victim","Sitting_Idle","Standing_Up","Talking_On_A_Cell_Phone","Typing","Yawn","Big_Kidney_Hit","Body_Jab_Cross","Cover_To_Stand","Cover_To_Stand_2","Cover_To_Stand_3","Crouch_Cover_To_Cover","Crouch_Cover_Turn_2","Crouch_Rapid_Fire","Disarmed","Emerge_From_Cover","Firing_Rifle_Advancing","Firing_Rifle_Standing_Fire","Grabbing_Pistol_2","Gunplay_Crouch_Hold","Gunplay_Crouch_Right_Sweep","Gunplay_Crouch_Sweep","Gunplay_Crouch_Sweep_Long","Gunplay_Stand_Hold_Short","Gunplay_Stand_Left_Lead","Gunplay_Stand_Right_Sweep","Hook_Long","Idle_Crouching_2","Jab_Cross","Lead_Jab_Quick","Left_Cover_Sneak","Left_Cover_Sneak_2","Left_Cover_Sneak_W_Rifle","Leg_Sweep","Leg_Sweep_2","Lower_Pistol","Pistol_Aim_2","Pistol_Idle_2","Pistol_Idle_3","Pistol_Idle_4","Pistol_Jump","Pistol_Jump_2","Pistol_Kneel_To_Stand","Pistol_Kneeling_Idle_2","Pistol_Run_2","Pistol_Run_Arc","Pistol_Run_Arc_2","Pistol_Run_Backward","Pistol_Run_Backward_Arc","Pistol_Run_Backward_Arc_2","Pistol_Stand_To_Kneel","Pistol_Strafe","Pistol_Strafe_Left","Pistol_Strafe_Right","Pistol_Walk_2","Pistol_Walk_Arc_2","Pistol_Walk_Arc_3","Pistol_Walk_Backward","Pistol_Walk_Backward_Arc","Pistol_Walk_Backward_Arc_2","Pistol_Whip","Reload","Rifle_Crouch_Turn","Rifle_Crouch_Walk_2","Rifle_Crouch_Walk_3","Rifle_Jump_In_Place","Rifle_Kneel_To_Aim","Rifle_Shielding_Face","Rifle_Turn","Right_Cover_Sneak","Right_Cover_Sneak_2","Right_Cover_Sneak_W_Rifle","Shoot_Rifle","Shooting","Shooting_Pistol","Shooting_Short","Stand_To_Cover","Standing_Cover_To_Cover","Standing_Disarm_Over_Shoulder","Standing_Melee_Attack_360_Low","Stomping","Stop_Walking_With_Rifle","Sword_And_Shield_Slash_Left_Hand","Sword_Attack","Sword_Regular_Combo","Thrust_Slash","Walk_With_Rifle","Big_Jump","Cautious_Backward_Walk","Climbing","Crawling","Crouch_To_Prone","Crouch_To_Stand","Crouch_Walk","Crouch_Walk_Strafe_Left","Crouched_Sneaking_Left","Crouched_Sneaking_Left_2","Crouched_Sneaking_Right","Crouched_Sneaking_Right_2","Crouching_Turn_90_Right","Dodging","Driving_Short","Fall_Flat","Getting_Up","Goofy_Running","Idle_To_Sprint","Jog_Strafe_Left","Jog_Strafe_Right","Jump_Over","Jumping","Jumping_Down","Jumping_Out_Of_A_Plane","Kneeling_Idle","Left_Strafe","Low_Crawl_2","Quick_180_Turn","Right_Strafe","Right_Turn","Run_And_Throw_Grenade","Run_To_Dive","Run_To_Flip","Running_Jump","Running_Up_Stairs","Running_Up_Stairs_2","Single_Step_Right","Sit_To_Stand","Sitting","Sneak_Walk","Sneak_Walk_2","Sneaking_Forward_2","Stand_To_Roll","Stand_To_Sit","Standard_Run","Step_Backward","Stop_Walking","Strafe","Strafe_2","Strafe_3","Strafe_4","Strafing","Stumble_Backwards","Swing_To_Land","Swinging","Throw","Throw_Object","Tripping","Tripping_2","Walk_Rifle_Forward","Walk_Strafe_Right","Walk_To_Stop","Walking_Turn_180","Being_Carried","Being_Carried_2","Being_Carried_3","Being_Electrocuted","Convulsing","Hit_By_Car","Hit_Reaction_2","Knocked_Unconscious","Light_Hit_To_Head","Medium_Hit_To_Head","Rifle_Kneel_Hit_To_Back","Shoulder_Hit_And_Fall","Spat_In_Face","Wall_Crash","Entering_Code","Female_Crouch_Pose_2","Female_Crouch_Pose_3","Female_Laying_Pose","Female_Sitting_Pose","Female_Standing_Pose","Female_Standing_Pose_2","Hostage_Situation_Idle_Hostage","Kiss","Kiss_Long","Kiss_Wide_Arms","Looking_Around_2","Male_Crouch_Pose_2","Male_Crouch_Pose_3","Male_Crouch_Pose_4","Male_Sitting_Pose","Ninja_Idle","Open_Door_Outwards","Pacing_And_Talking_On_A_Phone","Playing_The_Violin","Rumba_Dancing","Crouch_Cover_Turn","Female_Peek_And_Aim","Femme_Peek_Around_Corner","Prone_Left_Turn","Prone_Right_Turn","Standing_Cover_Turn","Looking_Through_Files_Low","Opening_A_Filing_Cabinet","Searching_Files_High","Braced_Hang_Drop","Braced_To_Free_Hang","Climbing_2","Climbing_Down","Climbing_Down_Wall","Climbing_Ladder_2","Climbing_To_Top","Climbing_Up_Wall","Diagonal_Wall_Run","Drop_To_Freehang","Free_Hang_To_Braced","Idle_To_Braced_Hang","Jump_From_Wall","Jump_To_Freehang","Jump_To_Hang","Jumping_To_Hanging","Moving_While_Hanging","Rope_Climb","Sprint_To_Wall_Climb","Stand_To_Freehang","Wall_Run","Wall_Run_2","Box_Idle","Box_Turn","Box_Turn_2","Box_Walk_Arc","Carrying_Turn","Holding_Down","Holding_Turn_Left","Holding_Turn_Right","Holding_Walk","Jogging_With_Box","Lifting_Object","Pull_Heavy_Object","Pull_Heavy_Object_Start","Pulling_A_Rope","Walk_Carry_Heavy_Front"];
 // Animation categories (Kyle, 2026-11-26): every clip in ANIMS, filed under the
 // character/system that uses it in-game. Same categories as assets/animation-manifest.json.
 // 'Unwired' clips are on disk and in the viewer but no game page loads them yet.
 const ANIM_CATEGORIES = {
-  'Shared locomotion': ['Standing_Idle', 'Walking'],
+  'Shared locomotion': ['Standing_Idle'],
   'Kyle movement & stealth': ['Carrying', 'Climbing_Ladder', 'Crouch_Idle', 'Crouched_Walking', 'Falling', 'Grabbing_Pistol', 'Idle_To_Running', 'Jump', 'Landing', 'Low_Crawl', 'Moving_Backward_In_Crawl_Position', 'Picking_Up_Object', 'Prone_Firing_Rifle', 'Run_To_Rolling', 'Running', 'Sneaking_Forward', 'Standing_Sprint_Forward', 'Strafe_Left', 'Strafe_Right', 'Taking_Cover_Idle', 'Turn_Left', 'Turn_Right', 'Turning', 'Vault_Over_Box'],
   'Kyle combat': ['Being_Strangled_Choked', 'Firing_Rifle', 'Firing_Rifle_Crouch_Walking', 'Hook', 'Idle_Crouching', 'Lead_Jab', 'Melee_Hook', 'Pistol_Aim', 'Pistol_Fire_Recoil', 'Pistol_Idle', 'Pistol_Kneeling_Idle', 'Pistol_Run', 'Pistol_Walk', 'Pistol_Walk_Arc', 'Punching', 'Reloading_Rifle', 'Reloading_Walking', 'Rifle_Aiming_Idle', 'Rifle_Crouch_Walk', 'Rifle_Idle', 'Rifle_Run', 'Rifle_Walk', 'Shooting_Pistol_Corner', 'Side_Kick', 'Sprint_Forward', 'Strangling_Choke', 'Suspense_And_Step_Forward_Then_Strangling', 'Suspense_Then_Being_Strangled', 'Takedown_Chokehold_Attacker', 'Takedown_Chokehold_Victim', 'Walking_While_Aiming_Rifle'],
   'Rochelle sword & acrobatics': ['Being_Cocky', 'Bow_1046932', 'Butterfly_Twirl', 'Flip_Kick', 'Flip_Kick_Front', 'Flying_Shoulder_Throw', 'Inverted_Double_Kick_To_Kip_Up', 'Jumping_Spin', 'Sword_And_Shield_Slash', 'Sword_And_Shield_Slash_Advancing', 'Sword_And_Shield_Slash_Advancing_Combo', 'Sword_And_Shield_Slash_Quick', 'Sword_And_Shield_Slash_Quick_Left_Hand', 'Sword_And_Sword_Attack'],
@@ -389,13 +415,13 @@ const ANIM_CATEGORIES = {
   'Vehicle': ['Driving', 'Entering_Car', 'Exiting_Car', 'Honking_Horn'],
   'Poses & gestures': ['Pointing_Forward', 'Shoulder_Throw_Aggressor', 'Shoulder_Throw_Victim', 'Sitting_Idle', 'Standing_Up', 'Talking_On_A_Cell_Phone', 'Typing', 'Yawn'],
   'Unwired combat': ['Big_Kidney_Hit', 'Body_Jab_Cross', 'Cover_To_Stand', 'Cover_To_Stand_2', 'Cover_To_Stand_3', 'Crouch_Cover_To_Cover', 'Crouch_Cover_Turn_2', 'Crouch_Rapid_Fire', 'Disarmed', 'Emerge_From_Cover', 'Firing_Rifle_Advancing', 'Firing_Rifle_Standing_Fire', 'Grabbing_Pistol_2', 'Gunplay_Crouch_Hold', 'Gunplay_Crouch_Right_Sweep', 'Gunplay_Crouch_Sweep', 'Gunplay_Crouch_Sweep_Long', 'Gunplay_Stand_Hold_Short', 'Gunplay_Stand_Left_Lead', 'Gunplay_Stand_Right_Sweep', 'Hook_Long', 'Idle_Crouching_2', 'Jab_Cross', 'Lead_Jab_Quick', 'Left_Cover_Sneak', 'Left_Cover_Sneak_2', 'Left_Cover_Sneak_W_Rifle', 'Leg_Sweep', 'Leg_Sweep_2', 'Lower_Pistol', 'Pistol_Aim_2', 'Pistol_Idle_2', 'Pistol_Idle_3', 'Pistol_Idle_4', 'Pistol_Jump', 'Pistol_Jump_2', 'Pistol_Kneel_To_Stand', 'Pistol_Kneeling_Idle_2', 'Pistol_Run_2', 'Pistol_Run_Arc', 'Pistol_Run_Arc_2', 'Pistol_Run_Backward', 'Pistol_Run_Backward_Arc', 'Pistol_Run_Backward_Arc_2', 'Pistol_Stand_To_Kneel', 'Pistol_Strafe', 'Pistol_Strafe_Left', 'Pistol_Strafe_Right', 'Pistol_Walk_2', 'Pistol_Walk_Arc_2', 'Pistol_Walk_Arc_3', 'Pistol_Walk_Backward', 'Pistol_Walk_Backward_Arc', 'Pistol_Walk_Backward_Arc_2', 'Pistol_Whip', 'Reload', 'Rifle_Crouch_Turn', 'Rifle_Crouch_Walk_2', 'Rifle_Crouch_Walk_3', 'Rifle_Jump_In_Place', 'Rifle_Kneel_To_Aim', 'Rifle_Shielding_Face', 'Rifle_Turn', 'Right_Cover_Sneak', 'Right_Cover_Sneak_2', 'Right_Cover_Sneak_W_Rifle', 'Shoot_Rifle', 'Shooting', 'Shooting_Pistol', 'Shooting_Short', 'Stand_To_Cover', 'Standing_Cover_To_Cover', 'Standing_Disarm_Over_Shoulder', 'Standing_Melee_Attack_360_Low', 'Stomping', 'Stop_Walking_With_Rifle', 'Sword_And_Shield_Slash_Left_Hand', 'Sword_Attack', 'Sword_Regular_Combo', 'Thrust_Slash', 'Walk_With_Rifle'],
-  'Unwired movement': ['Big_Jump', 'Cautious_Backward_Walk', 'Climbing', 'Crawling', 'Crouch_To_Prone', 'Crouch_To_Stand', 'Crouch_Walk', 'Crouch_Walk_Strafe_Left', 'Crouched_Sneaking_Left', 'Crouched_Sneaking_Left_2', 'Crouched_Sneaking_Right', 'Crouched_Sneaking_Right_2', 'Crouching_Turn_90_Right', 'Dodging', 'Driving_Short', 'Fall_Flat', 'Getting_Up', 'Goofy_Running', 'Idle_To_Sprint', 'Jog_Strafe_Left', 'Jog_Strafe_Right', 'Jump_Over', 'Jumping', 'Jumping_Down', 'Jumping_Out_Of_A_Plane', 'Kneeling_Idle', 'Left_Strafe', 'Low_Crawl_2', 'Quick_180_Turn', 'Right_Strafe', 'Right_Turn', 'Run_And_Throw_Grenade', 'Run_To_Dive', 'Run_To_Flip', 'Running_Jump', 'Running_Up_Stairs', 'Running_Up_Stairs_2', 'Single_Step_Right', 'Sit_To_Stand', 'Sitting', 'Sneak_Walk', 'Sneak_Walk_2', 'Sneaking_Forward_2', 'Stand_To_Roll', 'Stand_To_Sit', 'Standard_Run', 'Step_Backward', 'Stop_Walking', 'Strafe', 'Strafe_2', 'Strafe_3', 'Strafe_4', 'Strafing', 'Stumble_Backwards', 'Swing_To_Land', 'Swinging', 'Throw', 'Throw_Object', 'Tripping', 'Tripping_2', 'Walk_Forward', 'Walk_Strafe_Right', 'Walk_To_Stop', 'Walking_Turn_180'],
+  'Unwired movement': ['Big_Jump', 'Cautious_Backward_Walk', 'Climbing', 'Crawling', 'Crouch_To_Prone', 'Crouch_To_Stand', 'Crouch_Walk', 'Crouch_Walk_Strafe_Left', 'Crouched_Sneaking_Left', 'Crouched_Sneaking_Left_2', 'Crouched_Sneaking_Right', 'Crouched_Sneaking_Right_2', 'Crouching_Turn_90_Right', 'Dodging', 'Driving_Short', 'Fall_Flat', 'Getting_Up', 'Goofy_Running', 'Idle_To_Sprint', 'Jog_Strafe_Left', 'Jog_Strafe_Right', 'Jump_Over', 'Jumping', 'Jumping_Down', 'Jumping_Out_Of_A_Plane', 'Kneeling_Idle', 'Left_Strafe', 'Low_Crawl_2', 'Quick_180_Turn', 'Right_Strafe', 'Right_Turn', 'Run_And_Throw_Grenade', 'Run_To_Dive', 'Run_To_Flip', 'Running_Jump', 'Running_Up_Stairs', 'Running_Up_Stairs_2', 'Single_Step_Right', 'Sit_To_Stand', 'Sitting', 'Sneak_Walk', 'Sneak_Walk_2', 'Sneaking_Forward_2', 'Stand_To_Roll', 'Stand_To_Sit', 'Standard_Run', 'Step_Backward', 'Stop_Walking', 'Strafe', 'Strafe_2', 'Strafe_3', 'Strafe_4', 'Strafing', 'Stumble_Backwards', 'Swing_To_Land', 'Swinging', 'Throw', 'Throw_Object', 'Tripping', 'Tripping_2', 'Walk_Rifle_Forward', 'Walk_Strafe_Right', 'Walk_To_Stop', 'Walking_Turn_180'],
   'Unwired hits': ['Being_Carried', 'Being_Carried_2', 'Being_Carried_3', 'Being_Electrocuted', 'Convulsing', 'Hit_By_Car', 'Hit_Reaction_2', 'Knocked_Unconscious', 'Light_Hit_To_Head', 'Medium_Hit_To_Head', 'Rifle_Kneel_Hit_To_Back', 'Shoulder_Hit_And_Fall', 'Spat_In_Face', 'Wall_Crash'],
   'Unwired gestures & dance': ['Entering_Code', 'Female_Crouch_Pose_2', 'Female_Crouch_Pose_3', 'Female_Laying_Pose', 'Female_Sitting_Pose', 'Female_Standing_Pose', 'Female_Standing_Pose_2', 'Hostage_Situation_Idle_Hostage', 'Kiss', 'Kiss_Long', 'Kiss_Wide_Arms', 'Looking_Around_2', 'Male_Crouch_Pose_2', 'Male_Crouch_Pose_3', 'Male_Crouch_Pose_4', 'Male_Sitting_Pose', 'Ninja_Idle', 'Open_Door_Outwards', 'Pacing_And_Talking_On_A_Phone', 'Playing_The_Violin', 'Rumba_Dancing'],
   'Unwired stealth & peek': ['Crouch_Cover_Turn', 'Female_Peek_And_Aim', 'Femme_Peek_Around_Corner', 'Prone_Left_Turn', 'Prone_Right_Turn', 'Standing_Cover_Turn'],
   'Unwired search': ['Looking_Through_Files_Low', 'Opening_A_Filing_Cabinet', 'Searching_Files_High'],
   'Unwired traversal': ['Braced_Hang_Drop', 'Braced_To_Free_Hang', 'Climbing_2', 'Climbing_Down', 'Climbing_Down_Wall', 'Climbing_Ladder_2', 'Climbing_To_Top', 'Climbing_Up_Wall', 'Diagonal_Wall_Run', 'Drop_To_Freehang', 'Free_Hang_To_Braced', 'Idle_To_Braced_Hang', 'Jump_From_Wall', 'Jump_To_Freehang', 'Jump_To_Hang', 'Jumping_To_Hanging', 'Moving_While_Hanging', 'Rope_Climb', 'Sprint_To_Wall_Climb', 'Stand_To_Freehang', 'Wall_Run', 'Wall_Run_2'],
-  'Unwired carrying': ['Box_Idle', 'Box_Turn', 'Box_Turn_2', 'Box_Walk_Arc', 'Carrying_Turn', 'Holding_Down', 'Holding_Turn_Left', 'Holding_Turn_Right', 'Holding_Walk', 'Jogging_With_Box', 'Lifting_Object', 'Pull_Heavy_Object', 'Pull_Heavy_Object_Start', 'Pulling_A_Rope'],
+  'Unwired carrying': ['Box_Idle', 'Box_Turn', 'Box_Turn_2', 'Box_Walk_Arc', 'Carrying_Turn', 'Holding_Down', 'Holding_Turn_Left', 'Holding_Turn_Right', 'Holding_Walk', 'Jogging_With_Box', 'Lifting_Object', 'Pull_Heavy_Object', 'Pull_Heavy_Object_Start', 'Pulling_A_Rope', 'Walk_Carry_Heavy_Front'],
 };
 // The three Drive clips (bow + both sword attacks) declare FBX
 // UnitScaleFactor 1.0 (centimetres); the repo clips declare 100, so their
@@ -435,7 +461,7 @@ const texLoader = new THREE.TextureLoader();
 // Bump this whenever a model, texture, or animation file is replaced in the
 // repo — asset URLs carry it, so browsers never serve a stale cached FBX/GLB
 // under the same filename (that's how the rigged Kyle_combat looked static).
-const ASSET_V = '20261122c';
+const ASSET_V = '20261201a';
 const modelSel = document.getElementById('modelSel');
 const animSel = document.getElementById('animSel');
 const statusEl = document.getElementById('status');
@@ -475,6 +501,111 @@ animCatSel.addEventListener('change', () => setAnimCategory(animCatSel.value));
 function showAnimInList(name) {
   if (![...animSel.options].some(o => o.value === name)) { animCatSel.value = ''; setAnimOptions(ANIMS); }
 }
+// ---- Animation names (rename + naming registry, 2026-12-01) ----
+// The registry (assets/animation-names.json) is the single source of
+// truth for clip names, game slots, and intended-use notes. The viewer
+// reads it for display; the hardcoded ANIMS / ANIM_CATEGORIES arrays
+// stay as the offline fallback. A rename is composed here and applied
+// by tools/rename-animation.mjs — a static page cannot write the repo.
+const NAME_RE = /^[A-Z][A-Za-z0-9]*(_[A-Z][A-Za-z0-9]*)*$/;
+let NAME_REGISTRY = null;
+const FALLBACK_NAMES = {
+  Walk_Carry_Heavy_Front: { file: 'Walk_Carry_Heavy_Front.fbx', category: 'Unwired carrying', slot: 'carryWalk', slotType: 'action', status: 'wired', note: 'Walking while carrying one heavy large item or character in both hands in front. Formerly Walking.fbx.', previousNames: ['Walking'] },
+  Walk_Rifle_Forward: { file: 'Walk_Rifle_Forward.fbx', category: 'Unwired movement', slot: 'rifleWalkForward', slotType: 'extra', status: 'extra', note: 'Walking forward with a rifle carried in both hands. Formerly Walk_Forward.fbx.', previousNames: ['Walk_Forward'] },
+};
+const FALLBACK_SLOTS = { walk: { file: 'Walk_Carry_Heavy_Front.fbx', status: 'temporary-standin' }, carryWalk: { file: 'Walk_Carry_Heavy_Front.fbx', status: 'filled' }, rifleWalkForward: { file: 'Walk_Rifle_Forward.fbx', status: 'extra' } };
+const FALLBACK_MISSING = [{ slot: 'walk', wanted: 'Walk_Unarmed_Forward.fbx' }];
+let namesSlotOptionsBuilt = false;
+fetch('assets/animation-names.json?v=' + ASSET_V).then(r => r.ok ? r.json() : null).then(j => { if (j) { NAME_REGISTRY = j; namesSlotOptionsBuilt = false; } renderNamesPanel(); }).catch(() => renderNamesPanel());
+function namesEntry(name) {
+  if (NAME_REGISTRY && NAME_REGISTRY.clips && NAME_REGISTRY.clips[name]) return NAME_REGISTRY.clips[name];
+  if (FALLBACK_NAMES[name]) return FALLBACK_NAMES[name];
+  return { file: name + '.fbx', category: '', slot: null, slotType: null, status: 'unwired', note: '', previousNames: [] };
+}
+function namesSlots() {
+  if (NAME_REGISTRY && NAME_REGISTRY.slots) return NAME_REGISTRY.slots;
+  return FALLBACK_SLOTS;
+}
+function renderNamesPanel() {
+  const name = animSel.value; if (!name) return;
+  const e = namesEntry(name);
+  const slotLabel = e.slot ? e.slot + (e.slotType === 'extra' ? ' (extra)' : '') : '— unassigned —';
+  const prev = e.previousNames && e.previousNames.length ? '\nPreviously: ' + e.previousNames.map(n => n + '.fbx').join(', ') : '';
+  const info = document.getElementById('namesInfo');
+  if (info) info.textContent = 'File: ' + e.file + '\nCategory: ' + (e.category || '—') + '\nGame slot: ' + slotLabel + '\nStatus: ' + e.status + (e.note ? '\nNote: ' + e.note : '') + prev;
+  const nn = document.getElementById('namesNew');
+  if (nn && !nn.dataset.touched) nn.value = name;
+  const nt = document.getElementById('namesNote');
+  if (nt && !nt.dataset.touched) nt.value = e.note || '';
+  const sel = document.getElementById('namesSlot');
+  if (sel) {
+    if (!namesSlotOptionsBuilt) {
+      sel.innerHTML = '';
+      const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '— unassigned —'; sel.appendChild(o0);
+      const slots = namesSlots();
+      Object.keys(slots).sort((a, b) => alphaBy(a, b)).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k + (slots[k].status === 'temporary-standin' ? ' (stand-in)' : ''); sel.appendChild(o); });
+      const extra = new Set();
+      const clips = (NAME_REGISTRY && NAME_REGISTRY.clips) || FALLBACK_NAMES;
+      Object.values(clips).forEach(c => { if (c.slotType === 'extra' && c.slot) extra.add(c.slot); });
+      [...extra].sort((a, b) => alphaBy(a, b)).forEach(k => { if (!slots[k]) { const o = document.createElement('option'); o.value = k; o.textContent = k + ' (extra)'; sel.appendChild(o); } });
+      namesSlotOptionsBuilt = true;
+    }
+    if (!sel.dataset.touched) sel.value = [...sel.options].some(o => o.value === (e.slot || '')) ? (e.slot || '') : '';
+  }
+  const warn = document.getElementById('namesWalkWarn');
+  if (warn) {
+    const w = (NAME_REGISTRY && NAME_REGISTRY.slots && NAME_REGISTRY.slots.walk) || FALLBACK_SLOTS.walk;
+    const miss = (NAME_REGISTRY && NAME_REGISTRY.missing && NAME_REGISTRY.missing.find(m => m.slot === 'walk')) || FALLBACK_MISSING[0];
+    if (w && w.status === 'temporary-standin') {
+      warn.textContent = 'Plain walk slot: UNFILLED — no true unarmed walk exists in the library. ' + w.file + ' stands in so the game keeps walking. Needed: ' + (miss ? miss.wanted : 'Walk_Unarmed_Forward.fbx') + '.';
+    } else if (w) warn.textContent = 'Plain walk slot: ' + w.file + ' (' + w.status + ').';
+  }
+}
+function namesMakePlan() {
+  const oldName = animSel.value;
+  const newName = document.getElementById('namesNew').value.trim();
+  const slot = document.getElementById('namesSlot').value;
+  const note = document.getElementById('namesNote').value.trim();
+  const cmdEl = document.getElementById('namesCmd');
+  if (!oldName) { cmdEl.value = 'Pick an animation first.'; return; }
+  if (!NAME_RE.test(newName)) { cmdEl.value = 'New name must follow the convention: PascalCase segments separated by underscores (e.g. Walk_Rifle_Forward). See assets/animations/NAMING.md'; return; }
+  if (newName === oldName && !slot && !note) { cmdEl.value = 'Nothing to rename — change the name, the slot, or the note first.'; return; }
+  const slotType = slot ? (namesSlots()[slot] ? 'actions' : 'extra') : '';
+  let cmd = 'node tools/rename-animation.mjs ' + oldName + ' ' + newName;
+  if (slot) cmd += ' --slot ' + slot + ' --slot-type ' + slotType;
+  if (note) cmd += ' --note ' + JSON.stringify(note);
+  cmdEl.value = cmd;
+  const plan = { old: oldName, new: newName, slot: slot || null, slotType: slotType || null, note: note || null, command: cmd };
+  const dl = document.getElementById('namesDownload');
+  if (dl) {
+    const blob = new Blob([JSON.stringify(plan, null, 2) + '\n'], { type: 'application/json' });
+    dl.href = URL.createObjectURL(blob);
+    dl.download = 'rename-' + oldName + '-to-' + newName + '.json';
+  }
+  setStatus('Rename plan ready for ' + oldName + ' → ' + newName + '. Run the command, then commit.');
+}
+document.getElementById('namesBtn').addEventListener('click', () => {
+  const panel = document.getElementById('namesPanel');
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) renderNamesPanel();
+});
+animSel.addEventListener('change', () => {
+  ['namesNew', 'namesNote', 'namesSlot'].forEach(id => { delete document.getElementById(id).dataset.touched; });
+  const cmdEl = document.getElementById('namesCmd'); if (cmdEl) cmdEl.value = '';
+  renderNamesPanel();
+});
+['namesNew', 'namesNote'].forEach(id => {
+  document.getElementById(id).addEventListener('input', (ev) => { ev.target.dataset.touched = '1'; });
+});
+document.getElementById('namesSlot').addEventListener('change', (ev) => { ev.target.dataset.touched = '1'; });
+document.getElementById('namesPlanBtn').addEventListener('click', namesMakePlan);
+document.getElementById('namesCopyBtn').addEventListener('click', () => {
+  const cmdEl = document.getElementById('namesCmd');
+  if (!cmdEl.value) return;
+  const done = () => setStatus('Rename command copied.');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cmdEl.value).then(done).catch(() => { cmdEl.select(); document.execCommand('copy'); done(); });
+  else { cmdEl.select(); document.execCommand('copy'); done(); }
+});
 const weaponSel = document.getElementById('weaponSel');
 { const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'No weapon'; weaponSel.appendChild(o0);
   [...WEAPONS].sort((a, b) => alphaBy(a.name, b.name)).forEach(w => { const o = document.createElement('option'); o.value = w.name; o.textContent = w.name; weaponSel.appendChild(o); }); }

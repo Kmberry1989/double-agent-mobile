@@ -165,7 +165,7 @@ upload shown on Mixamo as "KYLE".
 file, for example:
 
 - idle → Standing_Idle.fbx
-- walk → Walking.fbx, run → Running.fbx, sprint → Standing_Sprint_Forward.fbx
+- walk → Walk_Carry_Heavy_Front.fbx, run → Running.fbx, sprint → Standing_Sprint_Forward.fbx
 - crouchIdle → Crouch_Idle.fbx, crouchWalk → Crouched_Walking.fbx
 - aimIdle → Rifle_Aiming_Idle.fbx, aimWalk → Walking_While_Aiming_Rifle.fbx
 - fireRifle → Firing_Rifle.fbx, reloadRifle → Reloading_Rifle.fbx
@@ -192,7 +192,7 @@ FBX rig is playing, and it never squashes the real model
 (`player.scale.y` is left at 1 while FBX is playing).
 
 **Preloaded first (core locomotion, on model load):**
-idle → Standing_Idle.fbx, walk → Walking.fbx, run → Running.fbx,
+idle → Standing_Idle.fbx, walk → Walk_Carry_Heavy_Front.fbx, run → Running.fbx,
 sprint → Standing_Sprint_Forward.fbx, crouchIdle → Crouch_Idle.fbx,
 crouchWalk → Crouched_Walking.fbx, sneak → Sneaking_Forward.fbx.
 The capsule stays visible until idle is ready, so there is no
@@ -458,4 +458,4 @@ Open `ballroom.html` — a separate mission in this repo. The courtyard game in 
 - **NPCs (5 human guests, friendly):** Rochelle (the contact, by the bar), plus Vickie, Eric, and Kristen (flavour guests who may hint at the cats or at Rochelle by the bar), plus Donald — always with a drink in hand, stumbling around with his own wobbly walk, falling down at times, and babbling nonsense, including that a cat tried to steal his drink and that he fell and spilled a drink (that spill is the puddle on the floor). Guests wander between waypoints, pause, and sway; talk to them with E / USE when nearby.
 - **Cats (3, clue sources, friendly, never fightable):** Margo (tortoiseshell gray, mottled gray coat — velvet), Moxie (black and white, black ears, black nose — midnight), Mabel (black and white, white ears, pink nose — waltz). Each cat wears a collar with a glowing electronic ID tag. Moxie and Mabel are easy to find but run from point to point away from you: at each stop, press E / USE once to give the cat a treat (it stays put for about 12 seconds, with a treat shown at its feet), then press E / USE again to scan its tag. Wait too long after the treat and it runs to the next point, and you have to give it another treat to try again. Treats are unlimited, with no pickup or inventory. Margo follows the same treat rule once she appears. Margo does not appear at all until both Moxie and Mabel are caught; she then appears at one of a few hiding places (behind the bar, the north-west corner, or the south-west corner), with a trail of wet paw marks on the floor leading to her from Donald's spill puddle — follow the prints. Talking to or scanning a cat can never fail the mission.
 - **Goal, in order:** (1) Scan the collar ID tags of Margo, Moxie, and Mabel to collect 3 clue words — velvet, midnight, waltz (tracker: Clues 0/3). (2) Talk to Rochelle with all 3 clues to gain her trust (Contact: found). (3) Walk to the north exit door and press E / USE to leave. Win screen on completion, with a Play-again restart. The north door stays locked (red) until Rochelle trusts you.
-- **Movement/animation:** same WASD + mouse look / touch joystick + drag-look as the courtyard game, reusing Standing_Idle, Walking, Talking, and Waving clips when they load, with a capsule fallback. Player is unarmed throughout.
+- **Movement/animation:** same WASD + mouse look / touch joystick + drag-look as the courtyard game, reusing Standing_Idle, Walk_Carry_Heavy_Front (the walk stand-in — see assets/animations/NAMING.md), Talking, and Waving clips when they load, with a capsule fallback. Player is unarmed throughout.
