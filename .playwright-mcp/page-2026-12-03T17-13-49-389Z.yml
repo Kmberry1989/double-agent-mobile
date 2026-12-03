@@ -1,0 +1,67 @@
+- generic [ref=f67e1]:
+  - button "Visual Lab" [expanded] [active] [ref=f67e2] [cursor=pointer]
+  - complementary "Menu visual effects" [ref=f67e36]:
+    - generic [ref=f67e37]:
+      - heading "Visual Lab" [level=2] [ref=f67e38]
+      - button "Close visual lab" [ref=f67e39]: Close
+    - generic [ref=f67e40]:
+      - text: 2D shader effect
+      - combobox "2D shader effect" [ref=f67e41]:
+        - option "Clean menu"
+        - option "CRT scanlines"
+        - option "Film grain"
+        - option "Night-vision" [selected]
+        - option "Thermal wash"
+    - generic [ref=f67e42]:
+      - text: 3D weapon model
+      - combobox "3D weapon model" [ref=f67e43]:
+        - option "Black revolver"
+        - option "White revolver" [selected]
+        - option "Black shotgun"
+        - option "White shotgun"
+    - generic "Rotating three-dimensional weapon preview" [ref=f67e44]
+    - paragraph [ref=f67e45]: Shader effects overlay the menu in real time. The 3D preview renders the weapon assets in a softly lit studio.
+  - main [ref=f67e3]:
+    - 'heading "Undercover: Double Agent" [level=1] [ref=f67e4]':
+      - generic [ref=f67e5]: "Undercover:"
+      - generic [ref=f67e6]: Double Agent
+    - navigation "Missions" [ref=f67e7]:
+      - link [ref=f67e8] [cursor=pointer]:
+        - /url: index.html
+        - heading "Courtyard" [level=2] [ref=f67e9]
+        - paragraph [ref=f67e10]: Collect 3 intel, stay unseen, reach the EXFIL.
+      - link [ref=f67e11] [cursor=pointer]:
+        - /url: ballroom.html
+        - heading "Ballroom" [level=2] [ref=f67e12]
+        - paragraph [ref=f67e13]: Photograph Moxie, Mabel and Margo as their photo windows open; then leave by the north door.
+      - link [ref=f67e14] [cursor=pointer]:
+        - /url: ballroom-rochelle.html
+        - heading "Rochelle" [level=2] [ref=f67e15]
+        - paragraph [ref=f67e16]: Feed and photograph moon, note, rose in order. Reach the north exit after the third photo.
+      - link [ref=f67e17] [cursor=pointer]:
+        - /url: ballroom-handoff.html
+        - heading "Handoff" [level=2] [ref=f67e18]
+        - paragraph [ref=f67e19]: Meet your contact first, then photograph the three collars in order and escape.
+      - link [ref=f67e20] [cursor=pointer]:
+        - /url: theater.html
+        - heading "Theater" [level=2] [ref=f67e21]
+        - paragraph [ref=f67e22]: Fight 8 enemies, chain combat.
+      - link [ref=f67e23] [cursor=pointer]:
+        - /url: halloween.html
+        - heading "Halloween" [level=2] [ref=f67e24]
+        - paragraph [ref=f67e25]: Stop 5 terrorists and avoid civilian casualties.
+      - link [ref=f67e26] [cursor=pointer]:
+        - /url: deathmatch.html
+        - heading "Deathmatch" [level=2] [ref=f67e27]
+        - paragraph [ref=f67e28]: Choose a private match, solo or co-op bots, or a Katana Duel.
+      - link [ref=f67e29] [cursor=pointer]:
+        - /url: mall.html
+        - heading "Mall" [level=2] [ref=f67e30]
+        - paragraph [ref=f67e31]: Reach the mall and defuse all 4 bombs.
+    - navigation "More" [ref=f67e32]:
+      - link "Viewer" [ref=f67e33] [cursor=pointer]:
+        - /url: viewer.html
+      - link "Wishlist" [ref=f67e34] [cursor=pointer]:
+        - /url: wishlist.html
+      - link "Stage Editor" [ref=f67e35] [cursor=pointer]:
+        - /url: stage-editor.html

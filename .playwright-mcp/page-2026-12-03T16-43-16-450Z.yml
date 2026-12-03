@@ -1,0 +1,107 @@
+- main [ref=f41e2]:
+  - link "← Main menu" [ref=f41e3] [cursor=pointer]:
+    - /url: menu.html
+  - heading "Deathmatch" [level=1] [ref=f41e4]
+  - paragraph [ref=f41e5]: Private 1v1, solo vs AI, or co-op vs bots — first to 10 takedowns. Pick your character, loadout, and arena — any of the 8 weapons, in black or white — and the game’s desktop, controller, or touch controls.
+  - group "Mode" [ref=f41e6]:
+    - generic [ref=f41e8]:
+      - radio "1v1 Private match" [checked] [ref=f41e9]
+      - text: 1v1 Private match
+    - generic [ref=f41e10]:
+      - radio "Solo vs AI" [ref=f41e11]
+      - text: Solo vs AI
+    - generic [ref=f41e12]:
+      - radio "Co-op vs Bots" [ref=f41e13]
+      - text: Co-op vs Bots
+    - generic [ref=f41e14]:
+      - radio "Katana Duel (1v1)" [ref=f41e15]
+      - text: Katana Duel (1v1)
+    - generic [ref=f41e16]:
+      - radio "Katana Duel (Solo vs AI)" [ref=f41e17]
+      - text: Katana Duel (Solo vs AI)
+  - generic [ref=f41e18]: Agent name
+  - textbox "Agent name" [ref=f41e19]: Agent
+  - generic [ref=f41e20]: Character
+  - combobox "Character" [ref=f41e21]:
+    - option "Kyle (tux)"
+    - option "Kyle (combat)" [selected]
+    - option "Rochelle (undercover)"
+    - option "Rochelle (combat)"
+    - option "Donald"
+    - option "Eric"
+    - option "Kristen"
+    - option "Vickie"
+    - option "Trick-or-treater Frankenstein"
+    - option "Trick-or-treater Ghost"
+    - option "Trick-or-treater Hero"
+    - option "Trick-or-treater Mummy"
+    - option "Trick-or-treater Pirate"
+    - option "Trick-or-treater Pumpkin"
+    - option "Trick-or-treater Vampire"
+    - option "Trick-or-treater Werewolf"
+    - option "Trick-or-treater Witch"
+    - option "Trick-or-treater Princess"
+    - option "Trick-or-treater Skeleton"
+    - option "Terror 1"
+    - option "Terror 2"
+    - option "Terror 3"
+    - option "Terror 4"
+    - option "Terror 5"
+    - option "Hostage 1"
+    - option "Hostage 2"
+    - option "Hostage 3"
+    - option "Hostage 4"
+    - option "Hostage 5"
+    - option "Hostage 6"
+    - option "Hostage 7"
+    - option "Frankenstein"
+    - option "Ghost"
+    - option "Pumpkin"
+    - option "Skeleton"
+    - option "Witch"
+    - option "Santa"
+    - option "Elf"
+    - option "Reindeer"
+    - option "Xmas Sweater"
+    - option "Lights"
+    - option "Masquerade Man Black"
+    - option "Masquerade Woman Blue"
+    - option "Masquerade Red Black"
+    - option "Masquerade Man Navy"
+  - group "Loadout" [ref=f41e24]:
+    - generic [ref=f41e26]:
+      - radio "Black" [ref=f41e27]
+      - text: Black
+    - generic [ref=f41e28]:
+      - radio "White" [checked] [active] [ref=f41e29]
+      - text: White
+  - generic [ref=f41e30]: Starting weapon
+  - combobox "Starting weapon" [ref=f41e31]:
+    - option "Glock · pistol · 12" [selected]
+    - option "Walther · pistol · 12"
+    - option "Makarov · pistol · 12"
+    - option "Revolver · pistol · 6"
+    - option "MP5K · rifle · 30"
+    - option "AKS74U · rifle · 30"
+    - option "Shotgun · 5 shells"
+    - option "RPG7 · rifle · 30"
+    - option "Knife · melee · ∞"
+    - option "Pen · thrown · 2"
+    - option "Grenade · thrown · 1"
+    - option "Claymore · mine · 1"
+    - option "Sniper rifle · rifle · 5"
+  - group "Arena" [ref=f41e32]:
+    - generic [ref=f41e34]:
+      - radio "Courtyard" [checked] [ref=f41e35]
+      - text: Courtyard
+    - generic [ref=f41e36]:
+      - radio "Mall" [ref=f41e37]
+      - text: Mall
+  - generic [ref=f41e38]:
+    - button "Create private room" [ref=f41e39] [cursor=pointer]
+    - button "Join with code" [ref=f41e40] [cursor=pointer]
+  - status [ref=f41e41]
+  - paragraph [ref=f41e42]:
+    - text: "Modes: 1v1 Private match — first to 10 takedowns against one other player, via a room code. Solo vs AI — you vs 1–4 bots, first to 10 takedowns (your takedowns vs the bots’ takedowns); needs no relay and no code, and works even before the relay is configured. Co-op vs Bots — you and a friend as a team vs the bots, first team to 10; create a room and share the code, the room plays on the creator’s arena, and the joiner’s arena pick is ignored. Katana Duel — a melee duel with Rochelle’s dual katanas on the Theater stage, first to 3 hits; 1v1 is a private room over the relay, Solo is you vs one BOT. No loadout, no starting weapon, no arena pick — katanas only, Theater only. Bots are computer opponents, always labeled BOT — never real people. The relay pauses the match during a disconnect and allows 30 seconds to reconnect. Leaving longer forfeits the match. Loadout: pick a black or white finish and a starting weapon above — 13 weapons now: the 8 guns plus Knife (melee, silent, never runs out), Pen (2, thrown, sticks where it lands), Grenade (1, 2-second fuse, blast hurts anyone close — including you), Claymore (1, place it and it fires when an enemy crosses its front arc), and Sniper rifle (5, one-shot, scope on aim). In the match, Tab cycles weapons and 1–9, 0 select one directly (9 Knife, 0 Sniper rifle; throwing knife, grenade and claymore are Tab-only) on the courtyard. Ballroom needs a gun system before it can host a deathmatch. Deathmatch multiplayer needs the project’s Cloudflare Worker deployed and its URL set in"
+    - code [ref=f41e43]: assets/js/deathmatch-config.js
+    - text: — solo vs AI does not.

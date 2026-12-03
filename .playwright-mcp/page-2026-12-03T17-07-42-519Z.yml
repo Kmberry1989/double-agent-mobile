@@ -1,0 +1,33 @@
+- generic [active] [ref=f54e1]:
+  - navigation "Mission shortcuts":
+    - link "Main Menu":
+      - /url: menu.html
+    - link "Courtyard":
+      - /url: index.html
+    - link "Ballroom":
+      - /url: ballroom.html
+    - link "Rochelle":
+      - /url: ballroom-rochelle.html
+    - link "Handoff":
+      - /url: ballroom-handoff.html
+    - link "Viewer":
+      - /url: viewer.html
+    - link "Wishlist":
+      - /url: wishlist.html
+    - link "Theater":
+      - /url: theater.html
+    - link "Halloween":
+      - /url: halloween.html
+    - link "Mall":
+      - /url: mall.html
+    - link "Deathmatch":
+      - /url: deathmatch.html
+    - link "Stage Editor":
+      - /url: stage-editor.html
+  - generic [ref=f54e2]: "Photos: — — —"
+  - generic [ref=f54e3]:
+    - heading "Rochelle's Photo Mission" [level=1] [ref=f54e4]
+    - paragraph [ref=f54e5]: Photographer first, agent second. Kyle is on your earpiece.
+    - button "Enter as Rochelle" [ref=f54e6] [cursor=pointer]
+    - paragraph [ref=f54e7]: PS4 controller — Left stick move · Right stick look · X Talk / advance
+  - button "Open mission shortcuts" [ref=f54e9] [cursor=pointer]: ☰

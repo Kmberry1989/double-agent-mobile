@@ -1,0 +1,1 @@
+[      82ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880

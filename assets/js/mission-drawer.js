@@ -1,0 +1,56 @@
+const nav = document.querySelector('nav.levels');
+if (nav && getComputedStyle(nav).position === 'fixed' && !nav.hidden) {
+  const style = document.createElement('style');
+  style.textContent = `
+    nav.levels.mission-drawer{position:fixed!important;inset:0 0 0 auto!important;z-index:99!important;
+      width:min(320px,86vw)!important;max-width:none!important;box-sizing:border-box!important;
+      display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;justify-content:flex-start!important;
+      align-items:stretch!important;gap:8px!important;padding:68px 14px 18px!important;overflow-y:auto!important;
+      background:rgba(7,12,21,.97)!important;border-left:1px solid rgba(255,210,122,.3)!important;
+      box-shadow:-20px 0 50px rgba(0,0,0,.48)!important;transform:translateX(calc(100% + 2px));
+      transition:transform .24s ease!important;opacity:1!important;pointer-events:none!important;}
+    nav.levels.mission-drawer.is-open{transform:translateX(0);pointer-events:auto!important}
+    nav.levels.mission-drawer a{display:flex!important;align-items:center!important;min-height:44px!important;
+      padding:10px 14px!important;border-radius:9px!important;background:rgba(255,255,255,.06)!important;
+      font-size:15px!important;text-align:left!important;}
+    nav.levels.mission-drawer a.cur{background:rgba(255,210,122,.14)!important;opacity:1!important}
+    #missionDrawerToggle{position:fixed;right:12px;top:12px;z-index:100;width:48px;height:48px;
+      display:grid;place-items:center;border:1px solid rgba(255,255,255,.35);border-radius:12px;
+      background:rgba(7,12,21,.82);color:#fff;font:700 22px/1 system-ui,sans-serif;cursor:pointer;
+      -webkit-tap-highlight-color:transparent;box-shadow:0 2px 12px rgba(0,0,0,.35);}
+    #missionDrawerToggle:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+    #missionDrawerBackdrop{position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.35);opacity:0;
+      pointer-events:none;transition:opacity .24s ease}
+    #missionDrawerBackdrop.is-open{opacity:1;pointer-events:auto}
+    @media (prefers-reduced-motion:reduce){nav.levels.mission-drawer,#missionDrawerBackdrop{transition:none!important}}
+  `;
+  document.head.append(style);
+  nav.classList.add('mission-drawer');
+  nav.id ||= 'missionDrawer';
+  nav.setAttribute('aria-label', 'Mission shortcuts');
+  const backdrop = document.createElement('div');
+  backdrop.id = 'missionDrawerBackdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
+  const toggle = document.createElement('button');
+  toggle.id = 'missionDrawerToggle';
+  toggle.type = 'button';
+  toggle.textContent = '☰';
+  toggle.setAttribute('aria-label', 'Open mission shortcuts');
+  toggle.setAttribute('aria-controls', nav.id);
+  toggle.setAttribute('aria-expanded', 'false');
+  const close = () => {
+    nav.classList.remove('is-open'); backdrop.classList.remove('is-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Open mission shortcuts');
+  };
+  const open = () => {
+    nav.classList.add('is-open'); backdrop.classList.add('is-open');
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-label', 'Close mission shortcuts');
+  };
+  toggle.addEventListener('click', () => nav.classList.contains('is-open') ? close() : open());
+  backdrop.addEventListener('click', close);
+  nav.addEventListener('click', (event) => { if (event.target.closest('a')) close(); });
+  addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+  document.body.append(backdrop, toggle);
+}

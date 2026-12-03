@@ -64,6 +64,7 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createGamepad, GP } from './assets/js/gamepad.js';
+import { enableSoftShadows, addSoftKeyLight } from './assets/js/visual-lighting.js';
 
 // Human characters stand 5 cm off the floor (feet less likely to clip
 // into / sink below it). Added to every human character's standing Y:
@@ -105,10 +106,12 @@ scene.background = new THREE.Color(0x201409);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 200);
 scene.add(new THREE.AmbientLight(0xffe6b0, 0.85));
 scene.add(new THREE.HemisphereLight(0xffe6b0, 0x3a2410, 0.6));
+addSoftKeyLight(THREE, scene, { color:0xffdca8, intensity:0.65, position:[-18,22,12], bounds:36, far:140 });
 // Ballroom textures (user uploads, assets/textures/): flat colour stays
 // until the texture arrives, and stays forever if it fails to load.
 const texLoader = new THREE.TextureLoader();
@@ -1919,5 +1922,6 @@ animate();
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 addEventListener('contextmenu', e=>e.preventDefault());
 </script>
+<script type="module" src="assets/js/mission-drawer.js"></script>
 </body>
 </html>

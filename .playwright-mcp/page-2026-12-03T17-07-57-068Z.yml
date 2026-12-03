@@ -1,0 +1,32 @@
+- generic [active] [ref=f56e1]:
+  - navigation "Mission shortcuts":
+    - link "Main Menu":
+      - /url: menu.html
+    - link "Courtyard":
+      - /url: index.html
+    - link "Ballroom":
+      - /url: ballroom.html
+    - link "Rochelle":
+      - /url: ballroom-rochelle.html
+    - link "Handoff":
+      - /url: ballroom-handoff.html
+    - link "Viewer":
+      - /url: viewer.html
+    - link "Wishlist":
+      - /url: wishlist.html
+    - link "Theater":
+      - /url: theater.html
+    - link "Halloween":
+      - /url: halloween.html
+    - link "Mall":
+      - /url: mall.html
+    - link "Deathmatch":
+      - /url: deathmatch.html
+    - link "Stage Editor":
+      - /url: stage-editor.html
+  - generic [ref=f56e2]: "Enemies: 0 / 8"
+  - generic [ref=f56e4]:
+    - heading "The Theater" [level=1] [ref=f56e5]
+    - button "Enter the theater" [ref=f56e6] [cursor=pointer]
+    - paragraph [ref=f56e7]: PS4 controller — Left stick move · Right stick look · X / Square / R1 / L1 Attack
+  - button "Open mission shortcuts" [ref=f56e9] [cursor=pointer]: ☰

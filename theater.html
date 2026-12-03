@@ -63,6 +63,7 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createGamepad, GP } from './assets/js/gamepad.js';
+import { enableSoftShadows, addSoftKeyLight } from './assets/js/visual-lighting.js';
 import { DeathmatchClient } from './assets/js/deathmatch-client.js';
 import { DEATHMATCH_RELAY_URL } from './assets/js/deathmatch-config.js';
 import { createBot, updateBot, cleanBotCount, cleanDifficulty } from './assets/js/dm-bot-brain.js';
@@ -124,11 +125,13 @@ scene.background = new THREE.Color(0x0d0605);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 200);
 const ambient = new THREE.AmbientLight(0xffe6b0, 0.25); // house dark until the cinematic
 scene.add(ambient);
 scene.add(new THREE.HemisphereLight(0xffe6b0, 0x2a1a10, 0.25));
+addSoftKeyLight(THREE, scene, { color:0xffd8a0, intensity:0.55, position:[-10,20,12], bounds:38, far:150 });
 const houseLight = new THREE.PointLight(0xffc94d, 40, 40); houseLight.position.set(0, 8, 18); scene.add(houseLight);
 
 function applyTex(mesh, path, rx, ry) {
@@ -2574,7 +2577,12 @@ document.getElementById('startBtn').onclick = () => {
   // spawns BOT 1 now; a 1v1 starts when the relay says both duelists
   // are in (duelStarted). The duel HUD shows from here on.
   if (duelAnyMode) {
-    if (soloDuelMode) spawnDuelBot();
+    if (soloDuelMode) {
+      const sp = DUEL_SPAWNS[0];
+      player.position.set(sp.x, groundHeight(sp.x, sp.z) + CHAR_LIFT, sp.z);
+      yaw = sp.yaw; player.rotation.y = yaw;
+      spawnDuelBot();
+    }
     document.getElementById('duelHud').style.display = 'flex';
   } else startCinematic();
   if (!isTouch) renderer.domElement.requestPointerLock();
@@ -2871,5 +2879,6 @@ animate();
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 addEventListener('contextmenu', e => e.preventDefault());
 </script>
+<script type="module" src="assets/js/mission-drawer.js"></script>
 </body>
 </html>

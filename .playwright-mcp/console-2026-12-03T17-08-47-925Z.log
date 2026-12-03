@@ -1,0 +1,105 @@
+[    1641ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    1941ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    2006ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    2142ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2183ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2425ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2464ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2756ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    2834ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    2882ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3619ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3655ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3656ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3656ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3656ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3656ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3656ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    3656ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandThumb1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandThumb2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandThumb3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5167ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandThumb1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandThumb2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandThumb3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5168ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[   18933ms] The root document of this element is not valid for pointer lock.

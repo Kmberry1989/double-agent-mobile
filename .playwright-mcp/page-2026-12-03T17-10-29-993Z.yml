@@ -1,0 +1,37 @@
+- generic [active] [ref=f61e1]:
+  - navigation "Mission shortcuts":
+    - link "Main Menu":
+      - /url: menu.html
+    - link "Courtyard":
+      - /url: index.html
+    - link "Ballroom":
+      - /url: ballroom.html
+    - link "Rochelle":
+      - /url: ballroom-rochelle.html
+    - link "Handoff":
+      - /url: ballroom-handoff.html
+    - link "Viewer":
+      - /url: viewer.html
+    - link "Wishlist":
+      - /url: wishlist.html
+    - link "Theater":
+      - /url: theater.html
+    - link "Halloween":
+      - /url: halloween.html
+    - link "Mall":
+      - /url: mall.html
+    - link "Deathmatch":
+      - /url: deathmatch.html
+    - link "Stage Editor":
+      - /url: stage-editor.html
+  - generic:
+    - strong: You 0 — 0 BOTs
+    - generic: BOTs active · first to 10 takedowns
+    - generic: Revolver · 6 / 6
+  - generic [ref=f61e2]:
+    - heading "MALL SOLO VS AI" [level=1] [ref=f61e3]
+    - paragraph [ref=f61e4]: Fight bots in the mall arena. No bombs, civilians, or mission objectives.
+    - button "Start match" [ref=f61e5] [cursor=pointer]
+    - paragraph [ref=f61e6]: WASD / left stick move · Mouse / right stick look · Fire to shoot · Revolver · First to 10 takedowns
+    - paragraph [ref=f61e7]: You vs 2 BOTs (normal) · no bombs, terrorists or shoppers
+  - button "Open mission shortcuts" [ref=f61e9] [cursor=pointer]: ☰

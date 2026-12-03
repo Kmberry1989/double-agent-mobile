@@ -1,0 +1,10 @@
+[
+  {
+    "type": "console.error",
+    "text": "Failed to load resource: the server responded with a status of 404 (File not found)"
+  },
+  {
+    "type": "pageerror",
+    "text": "WrongDocumentError: The root document of this element is not valid for pointer lock."
+  }
+]

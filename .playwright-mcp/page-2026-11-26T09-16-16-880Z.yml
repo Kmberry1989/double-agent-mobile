@@ -1,0 +1,26 @@
+- generic [active] [ref=f8e1]:
+  - navigation [ref=f8e2]:
+    - link "Main Menu" [ref=f8e3] [cursor=pointer]:
+      - /url: menu.html
+    - link "Courtyard" [ref=f8e4] [cursor=pointer]:
+      - /url: index.html
+    - link "Ballroom" [ref=f8e5] [cursor=pointer]:
+      - /url: ballroom.html
+    - link "Rochelle":
+      - /url: ballroom-rochelle.html
+    - link "Handoff" [ref=f8e6] [cursor=pointer]:
+      - /url: ballroom-handoff.html
+    - link "Viewer" [ref=f8e7] [cursor=pointer]:
+      - /url: viewer.html
+    - link "Wishlist" [ref=f8e8] [cursor=pointer]:
+      - /url: wishlist.html
+    - link "Theater" [ref=f8e9] [cursor=pointer]:
+      - /url: theater.html
+    - link "Halloween" [ref=f8e10] [cursor=pointer]:
+      - /url: halloween.html
+  - generic [ref=f8e11]: "Photos: — — —"
+  - generic [ref=f8e12]:
+    - heading "Rochelle's Photo Mission" [level=1] [ref=f8e13]
+    - paragraph [ref=f8e14]: Photographer first, agent second. Kyle is on your earpiece.
+    - button "Enter as Rochelle" [ref=f8e15] [cursor=pointer]
+    - paragraph [ref=f8e16]: PS4 controller — Left stick move · Right stick look · X Talk / advance

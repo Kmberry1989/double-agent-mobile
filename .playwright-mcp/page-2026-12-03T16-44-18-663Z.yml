@@ -1,0 +1,30 @@
+- generic [active] [ref=f42e1]:
+  - navigation [ref=f42e2]:
+    - link "Main Menu" [ref=f42e3] [cursor=pointer]:
+      - /url: menu.html
+    - link "Courtyard" [ref=f42e4] [cursor=pointer]:
+      - /url: index.html
+    - link "Ballroom" [ref=f42e5] [cursor=pointer]:
+      - /url: ballroom.html
+    - link "Rochelle" [ref=f42e6] [cursor=pointer]:
+      - /url: ballroom-rochelle.html
+    - link "Handoff" [ref=f42e7] [cursor=pointer]:
+      - /url: ballroom-handoff.html
+    - link "Viewer" [ref=f42e8] [cursor=pointer]:
+      - /url: viewer.html
+    - link "Wishlist" [ref=f42e9] [cursor=pointer]:
+      - /url: wishlist.html
+    - link "Theater" [ref=f42e10] [cursor=pointer]:
+      - /url: theater.html
+    - link "Halloween" [ref=f42e11] [cursor=pointer]:
+      - /url: halloween.html
+    - link "Mall":
+      - /url: mall.html
+    - link "Deathmatch" [ref=f42e12] [cursor=pointer]:
+      - /url: deathmatch.html
+    - link "Stage Editor" [ref=f42e13] [cursor=pointer]:
+      - /url: stage-editor.html
+  - generic:
+    - strong: You 0 — 0 BOTs
+    - generic: BOTs active · first to 10 takedowns
+    - generic: Shotgun · 5 / 5

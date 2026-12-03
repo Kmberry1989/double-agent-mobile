@@ -24,6 +24,19 @@
     z-index: 0;
     background: #05070d;
   }
+  #fxCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s}
+  body[data-effect]:not([data-effect="none"]) #fxCanvas{opacity:1}
+  body[data-effect="night"] main{filter:saturate(.35) hue-rotate(75deg) contrast(1.12)}
+  body[data-effect="thermal"] main{filter:saturate(1.35) sepia(.3) contrast(1.08)}
+  #effectsToggle{position:fixed;right:14px;bottom:14px;z-index:5;border:1px solid rgba(255,210,122,.55);border-radius:999px;padding:11px 16px;background:rgba(7,12,22,.9);color:#ffd27a;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 20px #0008}
+  #effectsPanel{position:fixed;right:14px;bottom:70px;z-index:6;width:min(370px,calc(100vw - 28px));max-height:min(78vh,680px);overflow:auto;padding:16px;border:1px solid rgba(255,210,122,.4);border-radius:16px;background:rgba(7,11,20,.96);box-shadow:0 18px 55px #000b;backdrop-filter:blur(16px)}
+  #effectsPanel[hidden]{display:none}
+  .effectsHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .effectsHead h2{margin:0;font-size:1.15rem;color:#ffd27a}
+  .effectsHead button,.effectsControl select{min-height:40px;border:1px solid #536179;border-radius:8px;background:#121a29;color:#f3f5fa;padding:8px 10px;font:inherit}
+  .effectsControl{display:grid;gap:6px;margin:10px 0;color:#d9deea;font-size:.9rem}
+  #modelPreview{display:block;width:100%;height:210px;border:1px solid #344055;border-radius:10px;background:radial-gradient(ellipse at 50% 40%,#202d43,#0b101b 72%)}
+  .effectHint{margin:8px 0 0;color:#aeb8cb;font-size:.78rem;line-height:1.45}
   .shade {
     position: fixed;
     inset: 0;
@@ -118,9 +131,29 @@
     a.mission { padding: 14px 14px 12px; }
   }
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
   <div class="shade" aria-hidden="true"></div>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+  <button id="effectsToggle" type="button" aria-controls="effectsPanel" aria-expanded="false">Visual Lab</button>
+  <aside id="effectsPanel" aria-label="Menu visual effects" hidden>
+    <div class="effectsHead"><h2>Visual Lab</h2><button id="effectsClose" type="button" aria-label="Close visual lab">Close</button></div>
+    <label class="effectsControl">2D shader effect
+      <select id="fxMode" aria-label="2D shader effect">
+        <option value="none">Clean menu</option><option value="crt">CRT scanlines</option>
+        <option value="film">Film grain</option><option value="night">Night-vision</option><option value="thermal">Thermal wash</option>
+      </select>
+    </label>
+    <label class="effectsControl">3D weapon model
+      <select id="modelSelect" aria-label="3D weapon model">
+        <option value="black_revolver.glb">Black revolver</option><option value="white_revolver.glb">White revolver</option>
+        <option value="black_shotgun.glb">Black shotgun</option><option value="white_shotgun.glb">White shotgun</option>
+      </select>
+    </label>
+    <canvas id="modelPreview" aria-label="Rotating three-dimensional weapon preview"></canvas>
+    <p class="effectHint">Shader effects overlay the menu in real time. The 3D preview renders the weapon assets in a softly lit studio.</p>
+  </aside>
   <main>
     <h1 class="title"><span>Undercover:</span><span class="line2">Double Agent</span></h1>
 
@@ -147,15 +180,15 @@
       </a>
       <a class="mission" href="halloween.html">
         <h2>Halloween</h2>
-        <p>Identify each person with TAG before firing; stop 5 terrorists and avoid civilians.</p>
+        <p>Stop 5 terrorists and avoid civilian casualties.</p>
       </a>
       <a class="mission" href="deathmatch.html">
         <h2>Deathmatch</h2>
-        <p>Private 1v1 in the Courtyard. First to 10 takedowns wins.</p>
+        <p>Choose a private match, solo or co-op bots, or a Katana Duel.</p>
       </a>
       <a class="mission" href="mall.html">
         <h2>Mall</h2>
-        <p>Defuse 4 bombs before the timer runs out.</p>
+        <p>Reach the mall and defuse all 4 bombs.</p>
       </a>
     </nav>
 
@@ -165,6 +198,6 @@
       <a href="stage-editor.html">Stage Editor</a>
     </nav>
   </main>
-
+  <script type="module" src="assets/js/menu-effects.js"></script>
 </body>
 </html>

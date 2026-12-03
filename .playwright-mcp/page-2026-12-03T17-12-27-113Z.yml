@@ -1,0 +1,36 @@
+- generic [active] [ref=f63e1]:
+  - generic: +
+  - generic:
+    - strong: You 0 — 0 BOTs
+    - generic: BOTs active · first to 10 takedowns
+    - generic: Shotgun · 5 / 5
+  - generic [ref=f63e4]:
+    - heading "COURTYARD SOLO VS AI" [level=1] [ref=f63e5]
+    - button "Start match" [ref=f63e6] [cursor=pointer]
+    - paragraph [ref=f63e7]: WASD / left stick move · Mouse / right stick look · Fire to shoot · Tab cycle weapon · 1–9, 0 select weapon · F / wheel zoom (sniper) · First to 10 takedowns
+    - paragraph [ref=f63e8]: You vs 2 BOTs (normal) · no guards, cameras or mission objectives
+    - navigation [ref=f63e9]:
+      - link "Main Menu" [ref=f63e10] [cursor=pointer]:
+        - /url: menu.html
+      - link "Courtyard":
+        - /url: index.html
+      - link "Ballroom" [ref=f63e11] [cursor=pointer]:
+        - /url: ballroom.html
+      - link "Rochelle" [ref=f63e12] [cursor=pointer]:
+        - /url: ballroom-rochelle.html
+      - link "Handoff" [ref=f63e13] [cursor=pointer]:
+        - /url: ballroom-handoff.html
+      - link "Viewer" [ref=f63e14] [cursor=pointer]:
+        - /url: viewer.html
+      - link "Wishlist" [ref=f63e15] [cursor=pointer]:
+        - /url: wishlist.html
+      - link "Theater" [ref=f63e16] [cursor=pointer]:
+        - /url: theater.html
+      - link "Halloween" [ref=f63e17] [cursor=pointer]:
+        - /url: halloween.html
+      - link "Mall" [ref=f63e18] [cursor=pointer]:
+        - /url: mall.html
+      - link "Deathmatch" [ref=f63e19] [cursor=pointer]:
+        - /url: deathmatch.html
+      - link "Stage Editor" [ref=f63e20] [cursor=pointer]:
+        - /url: stage-editor.html

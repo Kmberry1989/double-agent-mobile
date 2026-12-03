@@ -1,0 +1,15 @@
+- main [ref=f13e2]:
+  - link "← Main menu" [ref=f13e3] [cursor=pointer]:
+    - /url: menu.html
+  - heading "Courtyard Deathmatch" [level=1] [ref=f13e4]
+  - paragraph [ref=f13e5]: Private 1v1, first to 10 takedowns. Both players use the Courtyard, pistol and rifle loadout, and the game’s desktop, controller, or touch controls.
+  - text: Agent name
+  - textbox "Agent name" [ref=f13e6]: Agent
+  - generic [ref=f13e7]:
+    - button "Create private room" [ref=f13e8] [cursor=pointer]
+    - button "Join with code" [ref=f13e9] [cursor=pointer]
+  - status [ref=f13e10]
+  - paragraph [ref=f13e11]:
+    - text: The relay pauses the match during a disconnect and allows 30 seconds to reconnect. Leaving longer forfeits the match. Deathmatch needs the project’s Cloudflare Worker deployed and its URL set in
+    - code [ref=f13e12]: assets/js/deathmatch-config.js
+    - text: .

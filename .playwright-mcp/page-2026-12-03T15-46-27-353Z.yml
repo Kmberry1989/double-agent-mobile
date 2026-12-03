@@ -1,0 +1,27 @@
+- generic [active] [ref=f20e1]:
+  - navigation [ref=f20e2]:
+    - link "Main Menu" [ref=f20e3] [cursor=pointer]:
+      - /url: menu.html
+    - link "Courtyard" [ref=f20e4] [cursor=pointer]:
+      - /url: index.html
+    - link "Ballroom" [ref=f20e5] [cursor=pointer]:
+      - /url: ballroom.html
+    - link "Rochelle" [ref=f20e6] [cursor=pointer]:
+      - /url: ballroom-rochelle.html
+    - link "Handoff" [ref=f20e7] [cursor=pointer]:
+      - /url: ballroom-handoff.html
+    - link "Viewer" [ref=f20e8] [cursor=pointer]:
+      - /url: viewer.html
+    - link "Wishlist" [ref=f20e9] [cursor=pointer]:
+      - /url: wishlist.html
+    - link "Theater" [ref=f20e10] [cursor=pointer]:
+      - /url: theater.html
+    - link "Halloween":
+      - /url: halloween.html
+    - link "Mall" [ref=f20e11] [cursor=pointer]:
+      - /url: mall.html
+    - link "Deathmatch" [ref=f20e12] [cursor=pointer]:
+      - /url: deathmatch.html
+    - link "Stage Editor" [ref=f20e13] [cursor=pointer]:
+      - /url: stage-editor.html
+  - generic [ref=f20e14]: "Terrorists stopped: 0 / 5"

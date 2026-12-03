@@ -1,0 +1,34 @@
+- generic [active] [ref=f58e1]:
+  - navigation "Mission shortcuts":
+    - link "Main Menu":
+      - /url: menu.html
+    - link "Courtyard":
+      - /url: index.html
+    - link "Ballroom":
+      - /url: ballroom.html
+    - link "Rochelle":
+      - /url: ballroom-rochelle.html
+    - link "Handoff":
+      - /url: ballroom-handoff.html
+    - link "Viewer":
+      - /url: viewer.html
+    - link "Wishlist":
+      - /url: wishlist.html
+    - link "Theater":
+      - /url: theater.html
+    - link "Halloween":
+      - /url: halloween.html
+    - link "Mall":
+      - /url: mall.html
+    - link "Deathmatch":
+      - /url: deathmatch.html
+    - link "Stage Editor":
+      - /url: stage-editor.html
+  - generic [ref=f58e2]: "Bombs defused: 0 / 4"
+  - generic [ref=f58e4]:
+    - heading "The Mall" [level=1] [ref=f58e5]
+    - paragraph [ref=f58e6]: On the roof at sunset. Climb down the south wall and slip in.Four bombs. Rochelle is on the radio.
+    - button "Enter the mall" [ref=f58e7] [cursor=pointer]
+    - paragraph [ref=f58e8]: PS4 controller — Left stick move · Right stick look · X / R2 Shoot · Square hold Defuse
+    - paragraph [ref=f58e9]: Mouse — look · Click Shoot · E hold Defuse · F Shoot · Touch — joystick · FIRE / DEFUSE
+  - button "Open mission shortcuts" [ref=f58e11] [cursor=pointer]: ☰

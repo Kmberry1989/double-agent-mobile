@@ -1,0 +1,25 @@
+- generic [active] [ref=f18e1]:
+  - generic: +
+  - generic [ref=f18e5]:
+    - heading "DOUBLE AGENT" [level=1] [ref=f18e6]
+    - button "Click to infiltrate" [ref=f18e7] [cursor=pointer]
+    - paragraph [ref=f18e8]: PS4 controller — Left stick move · Right stick look · X Use · Square Melee · Circle Roll · Triangle Loadout · R1 Fire (hold) · R2 Aim + fire · L1 Melee · L2 Sneak · L3 Sprint · D-pad Wave / Kick / Lean
+    - navigation [ref=f18e9]:
+      - link "Main Menu" [ref=f18e10] [cursor=pointer]:
+        - /url: menu.html
+      - link "Courtyard":
+        - /url: index.html
+      - link "Ballroom" [ref=f18e11] [cursor=pointer]:
+        - /url: ballroom.html
+      - link "Rochelle" [ref=f18e12] [cursor=pointer]:
+        - /url: ballroom-rochelle.html
+      - link "Handoff" [ref=f18e13] [cursor=pointer]:
+        - /url: ballroom-handoff.html
+      - link "Viewer" [ref=f18e14] [cursor=pointer]:
+        - /url: viewer.html
+      - link "Wishlist" [ref=f18e15] [cursor=pointer]:
+        - /url: wishlist.html
+      - link "Theater" [ref=f18e16] [cursor=pointer]:
+        - /url: theater.html
+      - link "Halloween" [ref=f18e17] [cursor=pointer]:
+        - /url: halloween.html

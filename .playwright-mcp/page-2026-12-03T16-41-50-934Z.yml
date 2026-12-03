@@ -1,0 +1,32 @@
+- generic [active] [ref=f37e1]:
+  - navigation [ref=f37e2]:
+    - link "Main Menu" [ref=f37e3] [cursor=pointer]:
+      - /url: menu.html
+    - link "Courtyard" [ref=f37e4] [cursor=pointer]:
+      - /url: index.html
+    - link "Ballroom" [ref=f37e5] [cursor=pointer]:
+      - /url: ballroom.html
+    - link "Rochelle" [ref=f37e6] [cursor=pointer]:
+      - /url: ballroom-rochelle.html
+    - link "Handoff":
+      - /url: ballroom-handoff.html
+    - link "Viewer" [ref=f37e7] [cursor=pointer]:
+      - /url: viewer.html
+    - link "Wishlist" [ref=f37e8] [cursor=pointer]:
+      - /url: wishlist.html
+    - link "Theater" [ref=f37e9] [cursor=pointer]:
+      - /url: theater.html
+    - link "Halloween" [ref=f37e10] [cursor=pointer]:
+      - /url: halloween.html
+    - link "Mall" [ref=f37e11] [cursor=pointer]:
+      - /url: mall.html
+    - link "Deathmatch" [ref=f37e12] [cursor=pointer]:
+      - /url: deathmatch.html
+    - link "Stage Editor" [ref=f37e13] [cursor=pointer]:
+      - /url: stage-editor.html
+  - generic [ref=f37e14]: "Photos: — — —"
+  - generic [ref=f37e15]:
+    - heading "Undercover Ballroom — Handoff" [level=1] [ref=f37e16]
+    - paragraph [ref=f37e17]: Kyle arrives at the mansion in the white Lamborghini. Walk up the drive, up the steps, through the double doors, then rendezvous with Rochelle inside.
+    - button "Enter as Kyle" [ref=f37e18] [cursor=pointer]
+    - paragraph [ref=f37e19]: PS4 controller — Left stick move · Right stick look · X Talk / advance

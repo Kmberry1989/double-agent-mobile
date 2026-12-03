@@ -1,0 +1,114 @@
+[     568ms] [INFO] [double-agent] manifest loaded, 49 actions @ http://127.0.0.1:8000/index.html:555
+[     611ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[     645ms] [INFO] [double-agent] player hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2292
+[     645ms] [INFO] [double-agent] Player model loaded: Kyle_combat.fbx @ http://127.0.0.1:8000/index.html:2295
+[     666ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[     701ms] [INFO] [double-agent] guard 2 model loaded: enemy-terror3.fbx @ http://127.0.0.1:8000/index.html:2605
+[    3677ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    3716ms] [INFO] [double-agent] guard 3 model loaded: enemy-terror4.fbx @ http://127.0.0.1:8000/index.html:2605
+[    5014ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    5047ms] [INFO] [double-agent] guard 0 model loaded: enemy-terror1.fbx @ http://127.0.0.1:8000/index.html:2605
+[    5071ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    5105ms] [INFO] [double-agent] guard 4 model loaded: enemy-terror1.fbx @ http://127.0.0.1:8000/index.html:2605
+[    5251ms] [WARNING] THREE.FBXLoader: Vertex has more than 4 skinning weights assigned to vertex. Deleting additional weights. @ https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js:1880
+[    5283ms] [INFO] [double-agent] guard 1 model loaded: enemy-terror2.fbx @ http://127.0.0.1:8000/index.html:2605
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5371ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigLeftHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandMiddle3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandRing3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky1.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky2.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    5372ms] [WARNING] THREE.PropertyBinding: No target node found for track: mixamorigRightHandPinky3.quaternion. @ https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js:48627
+[    6359ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6359ms] [INFO] [double-agent] player weapon loaded: black Walther black_walther.glb @ http://127.0.0.1:8000/index.html:2409
+[    6361ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6361ms] [INFO] [double-agent] player weapon loaded: white Glock white_glock.glb @ http://127.0.0.1:8000/index.html:2409
+[    6361ms] [INFO] [double-agent] white_lambo.glb loaded @ http://127.0.0.1:8000/index.html:1517
+[    6364ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6364ms] [INFO] [double-agent] player weapon loaded: white Revolver white_revolver.glb @ http://127.0.0.1:8000/index.html:2409
+[    6365ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6365ms] [INFO] [double-agent] player weapon loaded: black Glock black_glock_threaded.glb @ http://127.0.0.1:8000/index.html:2409
+[    6366ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6366ms] [INFO] [double-agent] player weapon loaded: white Walther white_walther.glb @ http://127.0.0.1:8000/index.html:2409
+[    6367ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6367ms] [INFO] [double-agent] player weapon loaded: white Makarov white_makarov.glb @ http://127.0.0.1:8000/index.html:2409
+[    6367ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6367ms] [INFO] [double-agent] player weapon loaded: black Makarov black_makarov.glb @ http://127.0.0.1:8000/index.html:2409
+[    6368ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6368ms] [INFO] [double-agent] player weapon loaded: black Revolver black_revolver.glb @ http://127.0.0.1:8000/index.html:2409
+[    6369ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6369ms] [INFO] [double-agent] player weapon loaded: white MP5K white_mp5k.glb @ http://127.0.0.1:8000/index.html:2409
+[    6370ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6370ms] [INFO] [double-agent] player weapon loaded: black AKS74U black_aks74u.glb @ http://127.0.0.1:8000/index.html:2409
+[    6370ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6370ms] [INFO] [double-agent] player weapon loaded: black MP5K black_mp5k.glb @ http://127.0.0.1:8000/index.html:2409
+[    6371ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6371ms] [INFO] [double-agent] player weapon loaded: white Shotgun white_shotgun.glb @ http://127.0.0.1:8000/index.html:2409
+[    6372ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6372ms] [INFO] [double-agent] player weapon loaded: white AKS74U white_aks74u.glb @ http://127.0.0.1:8000/index.html:2409
+[    6373ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6373ms] [INFO] [double-agent] player weapon loaded: black Knife black_knife.glb @ http://127.0.0.1:8000/index.html:2409
+[    6374ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6374ms] [INFO] [double-agent] player weapon loaded: black RPG7 black_rpg.glb @ http://127.0.0.1:8000/index.html:2409
+[    6375ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6375ms] [INFO] [double-agent] player weapon loaded: black Shotgun black_shotgun.glb @ http://127.0.0.1:8000/index.html:2409
+[    6375ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6375ms] [INFO] [double-agent] player weapon loaded: white ThrowingKnife white_pen.glb @ http://127.0.0.1:8000/index.html:2409
+[    6376ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6376ms] [INFO] [double-agent] player weapon loaded: white RPG7 white_RPG7.glb @ http://127.0.0.1:8000/index.html:2409
+[    6377ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6377ms] [INFO] [double-agent] player weapon loaded: black ThrowingKnife black_pen.glb @ http://127.0.0.1:8000/index.html:2409
+[    6377ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6377ms] [INFO] [double-agent] player weapon loaded: white Knife white_knife.glb @ http://127.0.0.1:8000/index.html:2409
+[    6378ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6378ms] [INFO] [double-agent] player weapon loaded: white Claymore white_claymore.glb @ http://127.0.0.1:8000/index.html:2409
+[    6379ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6379ms] [INFO] [double-agent] player weapon loaded: white Grenade white_grenade.glb @ http://127.0.0.1:8000/index.html:2409
+[    6379ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6379ms] [INFO] [double-agent] player weapon loaded: black Claymore black_claymore.glb @ http://127.0.0.1:8000/index.html:2409
+[    6380ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6380ms] [INFO] [double-agent] player weapon loaded: black Grenade black_grenade.glb @ http://127.0.0.1:8000/index.html:2409
+[    6381ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6381ms] [INFO] [double-agent] player weapon loaded: white SniperRifle sniper_rifle.glb @ http://127.0.0.1:8000/index.html:2409
+[    6381ms] [INFO] [double-agent] player weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2266
+[    6381ms] [INFO] [double-agent] player weapon loaded: black SniperRifle sniper_rifle.glb @ http://127.0.0.1:8000/index.html:2409
+[    6382ms] [INFO] [double-agent] glasses loaded: black black_glasses.glb @ http://127.0.0.1:8000/index.html:2483
+[    6383ms] [INFO] [double-agent] suppressor loaded: black black_suppressor.glb @ http://127.0.0.1:8000/index.html:2475
+[    6383ms] [INFO] [double-agent] guard weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2274
+[    6384ms] [INFO] [double-agent] suppressor loaded: white white_suppressor.glb @ http://127.0.0.1:8000/index.html:2475
+[    6385ms] [INFO] [double-agent] glasses loaded: white white_open_glasses.glb @ http://127.0.0.1:8000/index.html:2483
+[    6385ms] [INFO] [double-agent] watch loaded: black_watch.glb @ http://127.0.0.1:8000/index.html:2491
+[    6386ms] [INFO] [double-agent] guard weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2274
+[    6387ms] [INFO] [double-agent] guard weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2274
+[    6388ms] [INFO] [double-agent] guard weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2274
+[    6389ms] [INFO] [double-agent] guard weapon attached to hand bone: mixamorigRightHand @ http://127.0.0.1:8000/index.html:2274
+[    7105ms] The root document of this element is not valid for pointer lock.

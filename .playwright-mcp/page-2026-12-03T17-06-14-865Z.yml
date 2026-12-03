@@ -1,0 +1,37 @@
+- generic [ref=f52e1]:
+  - navigation "Mission shortcuts":
+    - link "Main Menu":
+      - /url: menu.html
+    - link "Courtyard":
+      - /url: index.html
+    - link "Ballroom":
+      - /url: ballroom.html
+    - link "Rochelle":
+      - /url: ballroom-rochelle.html
+    - link "Handoff":
+      - /url: ballroom-handoff.html
+    - link "Viewer":
+      - /url: viewer.html
+    - link "Wishlist":
+      - /url: wishlist.html
+    - link "Theater":
+      - /url: theater.html
+    - link "Halloween":
+      - /url: halloween.html
+    - link "Mall":
+      - /url: mall.html
+    - link "Deathmatch":
+      - /url: deathmatch.html
+    - link "Stage Editor":
+      - /url: stage-editor.html
+  - generic [ref=f52e2]: "Terrorists stopped: 0 / 5"
+  - generic:
+    - strong: FIVE INTRUDERS. ONE STREET.
+    - generic: Keep the neighbors safe.
+  - generic [ref=f52e4]:
+    - heading "Trick or Treat" [level=1] [ref=f52e5]
+    - paragraph [ref=f52e6]: Sniper nest — the street is yours to watch.
+    - button "Enter the nest" [ref=f52e7] [cursor=pointer]
+    - paragraph [ref=f52e8]: PS4 controller — Right stick look · L2 Scope · L3 Zoom 2x/4x · X / R1 / R2 Shoot
+    - paragraph [ref=f52e9]: Mouse — look · Right-mouse Scope · Click Shoot · Wheel Zoom · F Scope · Touch — drag look · SCOPE / FIRE / ZOOM
+  - button "Open mission shortcuts" [active] [ref=f52e26] [cursor=pointer]: ☰

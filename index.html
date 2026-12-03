@@ -16,7 +16,7 @@
   /* Movement cluster (left, with the joystick): crouch / sneak / sprint / roll. */
   #moveGrid{position:absolute;left:20px;bottom:172px;display:grid;grid-template-columns:repeat(4,52px);gap:8px;pointer-events:auto}
   /* Action cluster (right): melee / aim / fire / use / carry / reload. */
-  #actionGrid{position:absolute;right:16px;bottom:20px;display:grid;grid-template-columns:repeat(2,52px);grid-template-rows:repeat(3,52px);gap:8px;pointer-events:auto}
+  #actionGrid{position:absolute;right:16px;bottom:20px;display:grid;grid-template-columns:repeat(2,52px);grid-template-rows:repeat(4,52px);gap:8px;pointer-events:auto}
   .tbtn{width:52px;height:52px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:700;cursor:pointer;touch-action:none;padding:0}
   .tbtn:active,.tbtn.on{background:rgba(87,217,119,.55)}
   /* Button icons (2026-11-14): white transparent PNGs, no text labels. */
@@ -75,7 +75,7 @@
   #btnZoom{display:none}
   #dmStatus{font-size:12px;color:#ffd27a;margin-top:2px}
   body.deathmatch #moveGrid .tbtn:not(#btnSprint),body.deathmatch #btnMelee,body.deathmatch #btnInteract,body.deathmatch #btnCarry{display:none}
-  body.deathmatch #actionGrid{grid-template-columns:60px;grid-template-rows:60px}
+  body.deathmatch #actionGrid{grid-template-columns:60px;grid-template-rows:repeat(3,60px)}
   #objectives{position:fixed;left:16px;top:16px;z-index:5;background:rgba(0,0,0,.55);padding:10px 12px;border:1px solid #445;max-width:320px}
   #objectives p{margin:4px 0;font-size:14px}
   #objectives .done{color:#7dff9a;text-decoration:line-through}
@@ -124,6 +124,7 @@
     <button class="tbtn" id="btnInteract" type="button" aria-label="Use"><img src="assets/ui/icon-use.png" alt=""></button>
     <button class="tbtn" id="btnCarry" type="button" aria-label="Carry"><img src="assets/ui/icon-carry.png" alt=""></button>
     <button class="tbtn" id="btnReload" type="button" aria-label="Reload"><img src="assets/ui/icon-reload.png" alt=""></button>
+    <button class="tbtn" id="btnWeapon" type="button" aria-label="Switch weapon">WEAPON</button>
   </div>
 </div>
 <div id="overlay"><div class="box">
@@ -142,6 +143,8 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createGamepad, GP } from './assets/js/gamepad.js';
+import { createSkybox } from './assets/js/skybox.js';
+import { enableSoftShadows } from './assets/js/visual-lighting.js';
 import { DeathmatchClient } from './assets/js/deathmatch-client.js';
 import { DEATHMATCH_RELAY_URL } from './assets/js/deathmatch-config.js';
 import { createBot, updateBot, respawnBot, cleanBotCount, cleanDifficulty, BOT_DEFAULT_CHARACTERS, BOT_SCORE_TARGET } from './assets/js/dm-bot-brain.js';
@@ -671,12 +674,19 @@ const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
+enableSoftShadows(THREE, renderer);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87a5a0);
 scene.fog = new THREE.Fog(0x87a5a0, 60, 140);
+const skybox = createSkybox(THREE, 'courtyard');
+scene.add(skybox);
 const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 300);
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x334433, 0.9); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(30,50,20); sun.castShadow = true; scene.add(sun);
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -55; sun.shadow.camera.right = 55; sun.shadow.camera.top = 55; sun.shadow.camera.bottom = -55;
+sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 150; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02;
+sun.shadow.camera.updateProjectionMatrix();
 // Shadow camera must cover the whole 90 m courtyard — the default
 // ortho box is only ±5 m around the origin, so ground shadows were
 // invisible almost everywhere. 2048 map for crisp building/prop shadows.
@@ -1909,6 +1919,7 @@ function spawnDmBots(){
   }
   dmStarted = true; dmPaused = false;
   document.getElementById('dmScore').textContent = 'SOLO VS AI · first to 10';
+  document.getElementById('dmStatus').textContent = 'BOTs active · first to 10 takedowns';
   updateDmScoreHud();
 }
 function syncDmBots(botStates){
@@ -3580,6 +3591,7 @@ function kickHit(){
   bindBtn('btnInteract', tryInteract);
   bindBtn('btnCarry', toggleCarryDrop);
   bindBtn('btnReload', startReload); // RELOAD (2026-11-22): reload had no touch button — R / auto-reload only
+  bindBtn('btnWeapon', cycleWeapon);
   bindBtn('btnZoom', cycleDmZoom); // Sniper zoom (deathmatch, 2026-11-27): the button only shows while scoped
   bindBtn('btnCrouch', ()=>{ cycleStance(); document.getElementById('btnCrouch').classList.toggle('on', crouching); });
   bindBtn('btnSneak', ()=>{ sneaking = !sneaking; noteActivity(); document.getElementById('btnSneak').classList.toggle('on', sneaking); });
@@ -5185,6 +5197,7 @@ function animate(){
   // smooth); the moment the player moves or shoots, the over-shoulder
   // camera returns.
   const back = new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  skybox.position.copy(camera.position);
   const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const overlayHidden = document.getElementById('overlay').style.display === 'none';
   const orbiting = idleOrbitActive(rawDt, !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden);

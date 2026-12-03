@@ -56,6 +56,8 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createGamepad, GP } from './assets/js/gamepad.js';
+import { createSkybox } from './assets/js/skybox.js';
+import { enableSoftShadows, addSoftKeyLight } from './assets/js/visual-lighting.js';
 import { DeathmatchClient } from './assets/js/deathmatch-client.js';
 import { DEATHMATCH_RELAY_URL } from './assets/js/deathmatch-config.js';
 import { createBot, updateBot, respawnBot, cleanBotCount, cleanDifficulty, BOT_DEFAULT_CHARACTERS, BOT_SCORE_TARGET, BOT_WEAPONS } from './assets/js/dm-bot-brain.js';
@@ -112,6 +114,7 @@ function updateDmAmmoHud(){ const ammoEl = document.getElementById('dmAmmo'); if
 let dmSoloMines = [];
 function dmWeapon(){ const w = dmParams.get('weapon'); return (dmAnyMode && w && DM_WEAPON_STATS[w]) ? w : 'Glock'; }
 if(dmAnyMode){document.body.classList.add('deathmatch');document.title=(soloAiMode?'Mall Solo vs AI — ':(coopMode?'Mall Co-op vs Bots — ':'Mall Deathmatch — '))+'Undercover: Double Agent';document.querySelector('#overlay h1').textContent=soloAiMode?'MALL SOLO VS AI':(coopMode?'MALL CO-OP VS BOTS':'MALL DEATHMATCH');document.getElementById('startBtn').textContent=soloAiMode?'Start match':'Join match';document.querySelectorAll('.padControls')[0].textContent='WASD / left stick move · Mouse / right stick look · Fire to shoot · '+dmWeapon()+' · First to 10 takedowns';document.querySelectorAll('.padControls')[1].textContent=soloAiMode?('You vs '+dmBotCount+' BOT'+(dmBotCount>1?'s':'')+' ('+dmBotDifficulty+') · no bombs, terrorists or shoppers'):(coopMode?('Humans vs '+dmBotCount+' BOT'+(dmBotCount>1?'s':'')+' ('+dmBotDifficulty+') · first team to 10 · 30 second reconnect window'):'Two agents · private room · no bombs, terrorists or shoppers · 30 second reconnect window');}
+if(dmAnyMode){const desc=document.querySelector('#overlay > p:not(.padControls)');if(desc)desc.textContent=soloAiMode?'Fight bots in the mall arena. No bombs, civilians, or mission objectives.':'Private arena match in the mall. No bombs, civilians, or mission objectives.';}
 const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
@@ -212,9 +215,12 @@ function playMallExplosion(){ try { mallExplosion.currentTime = 0; mallExplosion
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1a120c);
+const skybox = createSkybox(THREE, 'mall');
+scene.add(skybox);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 900); // FOV 70, same as the courtyard — FOV 60 made the 1.8 m characters read huge indoors (Bug 3). Far 900: the 3x mall's night-city ring reaches ~390 m.
 // ---- Level scale (3x) ----
@@ -239,6 +245,7 @@ const ROOF_Y_W = ROOF_Y * LEVEL_SCALE;   // 36.15
 // south entrance, and above the tree. Warm festive tone kept throughout.
 scene.add(new THREE.AmbientLight(0xfff2dd, 1.8));
 scene.add(new THREE.HemisphereLight(0xffe8c0, 0x3a2a1a, 1.4));
+addSoftKeyLight(THREE, scene, { color:0xffd6a0, intensity:0.45, position:[-140,170,90], bounds:250, mapSize:1024, far:700 });
 
 function flatPlane(x, y, z, w, d, color, path, rx, ry, rotX) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color }));
@@ -1933,6 +1940,7 @@ function updateDmRemoteAnim(dt) {
 // Bots are always named "BOT n" — never presented as real people.
 const dmBots = [];
 let dmHealth = 100, dmRespawnAt = 0, dmPlayerScore = 0, dmBotScore = 0, dmTeamScore = { humans: 0, bots: 0 }, dmReloadUntil = 0;
+if (dmAnyMode) { dmAmmo = DM_WEAPON_STATS[dmWeapon()].cap; updateDmAmmoHud(); }
 const DM_BOT_LOOP = [[-42,-60],[42,-60],[42,60],[-42,60]];
 function dmBotSpawn(i){
   // Bots start on the opposite side from the player (slot 0 spawns at
@@ -1999,6 +2007,7 @@ function spawnDmBots(){
   dmStarted = true; dmPaused = false;
   dmAmmo = DM_WEAPON_STATS[dmWeapon()].cap;
   document.getElementById('dmScore').textContent = 'SOLO VS AI · first to 10';
+  document.getElementById('dmStatus').textContent = 'BOTs active · first to 10 takedowns';
   updateDmScoreHud();
 }
 function syncDmBots(botStates){
@@ -2717,9 +2726,10 @@ if (soloAiMode) spawnDmBots();
 // the grenade / claymore for the player's finish) so a throw never
 // waits on a network load.
 if (dmAnyMode){
-  dmLoadThrownModel('throwingKnife', (playerLoadout === 'white' ? 'white_pen.glb' : 'black_pen.glb'));
-  const dmGrenadeFile = playerLoadout === 'white' ? 'white_grenade.glb' : 'black_grenade.glb';
-  const dmClaymoreFile = playerLoadout === 'white' ? 'white_claymore.glb' : 'black_claymore.glb';
+  const dmLoadout = dmParams.get('loadout') === 'white' ? 'white' : 'black';
+  dmLoadThrownModel('throwingKnife', (dmLoadout === 'white' ? 'white_pen.glb' : 'black_pen.glb'));
+  const dmGrenadeFile = dmLoadout === 'white' ? 'white_grenade.glb' : 'black_grenade.glb';
+  const dmClaymoreFile = dmLoadout === 'white' ? 'white_claymore.glb' : 'black_claymore.glb';
   dmLoadThrownModel('grenade', dmGrenadeFile);
   dmLoadThrownModel('claymore', dmClaymoreFile);
 }
@@ -3216,6 +3226,7 @@ function animate() {
     camera.position.y += (Math.random() - 0.5) * s;
     camera.position.z += (Math.random() - 0.5) * s;
   }
+  skybox.position.copy(camera.position);
   renderer.render(scene, camera);
 }
 updateBombCount();
@@ -3237,5 +3248,6 @@ animate();
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 addEventListener('contextmenu', e => e.preventDefault());
 </script>
+<script type="module" src="assets/js/mission-drawer.js"></script>
 </body>
 </html>

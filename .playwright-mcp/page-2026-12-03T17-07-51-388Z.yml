@@ -1,0 +1,33 @@
+- generic [active] [ref=f55e1]:
+  - navigation "Mission shortcuts":
+    - link "Main Menu":
+      - /url: menu.html
+    - link "Courtyard":
+      - /url: index.html
+    - link "Ballroom":
+      - /url: ballroom.html
+    - link "Rochelle":
+      - /url: ballroom-rochelle.html
+    - link "Handoff":
+      - /url: ballroom-handoff.html
+    - link "Viewer":
+      - /url: viewer.html
+    - link "Wishlist":
+      - /url: wishlist.html
+    - link "Theater":
+      - /url: theater.html
+    - link "Halloween":
+      - /url: halloween.html
+    - link "Mall":
+      - /url: mall.html
+    - link "Deathmatch":
+      - /url: deathmatch.html
+    - link "Stage Editor":
+      - /url: stage-editor.html
+  - generic [ref=f55e2]: "Photos: — — —"
+  - generic [ref=f55e3]:
+    - heading "Undercover Ballroom — Handoff" [level=1] [ref=f55e4]
+    - paragraph [ref=f55e5]: Kyle arrives at the mansion in the white Lamborghini. Walk up the drive, up the steps, through the double doors, then rendezvous with Rochelle inside.
+    - button "Enter as Kyle" [ref=f55e6] [cursor=pointer]
+    - paragraph [ref=f55e7]: PS4 controller — Left stick move · Right stick look · X Talk / advance
+  - button "Open mission shortcuts" [ref=f55e9] [cursor=pointer]: ☰

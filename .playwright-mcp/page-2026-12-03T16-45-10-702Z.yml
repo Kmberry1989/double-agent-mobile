@@ -1,0 +1,15 @@
+- generic [ref=f44e1]:
+  - generic: +
+  - generic "Touch controls":
+    - generic [ref=f44e24]:
+      - button "Crouch" [ref=f44e25] [cursor=pointer]
+      - button "Sneak" [ref=f44e26] [cursor=pointer]
+      - button "Sprint" [ref=f44e27] [cursor=pointer]
+      - button "Roll" [ref=f44e28] [cursor=pointer]
+    - generic [ref=f44e29]:
+      - button "Melee" [ref=f44e30] [cursor=pointer]
+      - button "Fire" [ref=f44e31] [cursor=pointer]
+      - button "Use" [ref=f44e32] [cursor=pointer]
+      - button "Carry" [ref=f44e33] [cursor=pointer]
+      - button "Reload" [ref=f44e34] [cursor=pointer]
+      - button "Switch weapon" [active] [ref=f44e35] [cursor=pointer]: WEAPON

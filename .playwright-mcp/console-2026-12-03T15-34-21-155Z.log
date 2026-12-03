@@ -1,0 +1,5 @@
+[     315ms] TypeError: Cannot read properties of null (reading 'classList')
+    at updateModeUI (http://localhost:8000/deathmatch.html?test:476:33)
+    at http://localhost:8000/deathmatch.html?test:529:1
+[    3111ms] TypeError: Cannot read properties of null (reading 'classList')
+    at HTMLInputElement.updateModeUI (http://localhost:8000/deathmatch.html?test:476:33)

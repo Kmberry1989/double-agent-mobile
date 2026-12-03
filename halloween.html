@@ -16,6 +16,9 @@
   .levels{position:fixed;top:10px;right:10px;z-index:11;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:46vw}
   .levels a{background:rgba(0,0,0,.55);border:1px solid #8a6b3a;color:#ffb45e;border-radius:8px;padding:6px 10px;font-size:13px;text-decoration:none}
   .levels a.cur{opacity:.45;pointer-events:none}
+  body.cinematic .levels,body.cinematic #mission{opacity:0;pointer-events:none;transition:opacity .3s}
+  body.cinematic nav.levels.mission-drawer{opacity:0!important;pointer-events:none!important}
+  body.cinematic #missionDrawerToggle{opacity:0;pointer-events:none}
   #mission{position:fixed;top:10px;left:10px;background:rgba(0,0,0,.55);padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.5;z-index:5;max-width:min(480px,92vw)}
   #mission b{color:#ffb45e}
   #tagStatus{color:#ffb45e;min-height:1.2em}
@@ -31,6 +34,10 @@
   #zoomLabel{margin-top:10px;font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 4px #000}
   #barTop,#barBottom{position:fixed;left:0;right:0;height:0;background:#000;z-index:4;pointer-events:none}
   #barTop{top:0} #barBottom{bottom:0}
+  #cineTitle{position:fixed;left:50%;bottom:11vh;transform:translateX(-50%);z-index:7;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 2px 10px #000;letter-spacing:.13em;font-weight:800;color:#f2d6a1}
+  #cineTitle strong{display:block;font-size:clamp(16px,3vw,28px)}
+  #cineTitle span{display:block;margin-top:6px;font-size:clamp(11px,1.8vw,15px);letter-spacing:.04em;font-weight:500;color:#e6e2ed}
+  #cineSkip{display:none;position:fixed;right:18px;bottom:20px;z-index:8;background:rgba(8,8,14,.72);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:9px 14px;font-size:13px;pointer-events:auto}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -42,6 +49,7 @@
 <button id="zoomBtn">ZOOM</button>
 <div id="scopeUI"><div id="scopeWrap"><div id="scopeRing"></div><img id="crosshairImg" src="assets/ui/crosshair-sniper.png" alt=""></div><div id="zoomLabel">2x</div></div>
 <div id="barTop"></div><div id="barBottom"></div>
+<div id="cineTitle"><strong>FIVE INTRUDERS. ONE STREET.</strong><span>Keep the neighbors safe.</span></div><button id="cineSkip" type="button">Skip intro · Space</button>
 <div id="overlay"><h1>Trick or Treat</h1><p>Sniper nest — the street is yours to watch.</p><button id="startBtn">Enter the nest</button><p class="padControls">PS4 controller — Right stick look · L2 Scope · L3 Zoom 2x/4x · X / R1 / R2 Shoot</p><p class="padControls">Mouse — look · Right-mouse Scope · Click Shoot · Wheel Zoom · F Scope · Touch — drag look · SCOPE / FIRE / ZOOM</p></div>
 <div id="win"><h1>Mission complete</h1><p id="winText"></p><button onclick="location.reload()">Play again</button></div>
 <div id="fail"><h1>Mission failed</h1><p id="failText"></p><button onclick="location.reload()">Try again</button></div>
@@ -51,6 +59,8 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createGamepad, GP } from './assets/js/gamepad.js';
+import { createSkybox } from './assets/js/skybox.js';
+import { enableSoftShadows } from './assets/js/visual-lighting.js';
 const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
@@ -76,7 +86,7 @@ const EXFIL = { x: 0, z: -56, r: 2.5 };
 // street length.
 const NEST_MODE = true;
 const NEST_SPAWN = { x: -3, z: 60.5 };
-const NEST_CAM_BACK = 2.2;
+const NEST_CAM_BACK = 3.0;
 const SHOOT_RANGE = 200;
 const MUZZLE = new THREE.Vector3(-3, 1.25, 57.5); // rifle muzzle on the sill, north
 const TERRORIST_COUNT = 5;
@@ -95,15 +105,25 @@ const DOORS_EAST = HOUSES.filter(h => h.x > 0).map(h => ({ x: 11, z: h.z }));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0f1e);
 scene.fog = new THREE.Fog(0x0a0f1e, 35, 130);
+const skybox = createSkybox(THREE, 'halloween');
+scene.add(skybox);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 300);
 scene.add(new THREE.AmbientLight(0x8a7ab0, 0.6));
 scene.add(new THREE.HemisphereLight(0x3a4a6a, 0x1a1210, 0.9));
 const moonLight = new THREE.DirectionalLight(0xbfd0ff, 1.4);
 moonLight.position.set(40, 60, -80);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(1024, 1024);
+moonLight.shadow.camera.left = -24; moonLight.shadow.camera.right = 24;
+moonLight.shadow.camera.top = 70; moonLight.shadow.camera.bottom = -70;
+moonLight.shadow.camera.near = 1; moonLight.shadow.camera.far = 180;
+moonLight.shadow.bias = -0.0003; moonLight.shadow.normalBias = 0.03;
+moonLight.shadow.camera.updateProjectionMatrix();
 scene.add(moonLight);
 
 function applyTex(mesh, path, rx, ry) {
@@ -339,8 +359,8 @@ flatPlane(0, 0.03, 61, 14, 6, 0x2a2a30);
 // Walls: dark slate. North wall is piers + sill + lintel around the window.
 box(-6.5, 1.75, 58, 1, 3.5, 0.4, 0x33303a); // west pier x -7..-6
 box(3.5, 1.75, 58, 7, 3.5, 0.4, 0x33303a); // east pier x 0..+7
-box(-3, 0.5, 58, 6, 1.0, 0.4, 0x33303a); // sill below the window, y 0..1.0
-box(-3, 3.05, 58, 6, 0.9, 0.4, 0x33303a); // lintel above the window, y 2.6..3.5
+box(-3, 0.2, 58, 6, 0.4, 0.4, 0x33303a); // low sill leaves a clear view from the nest
+box(-3, 3.375, 58, 6, 0.25, 0.4, 0x33303a); // high lintel opens most of the street view
 box(0, 1.75, 64, 14, 3.5, 0.4, 0x33303a); // south wall
 box(-7, 1.75, 61, 0.4, 3.5, 6, 0x33303a); // west wall
 box(7, 1.75, 61, 0.4, 3.5, 6, 0x33303a); // east wall
@@ -886,11 +906,32 @@ const keys = {};
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
 const clock = new THREE.Clock();
+let introCine = null;
+function finishIntroCine() {
+  introCine = null; started = true;
+  document.body.classList.remove('cinematic');
+  document.getElementById('barTop').style.height = '0';
+  document.getElementById('barBottom').style.height = '0';
+  document.getElementById('cineTitle').style.opacity = '0';
+  document.getElementById('cineSkip').style.display = 'none';
+  refreshScope();
+}
 document.getElementById('startBtn').onclick = () => {
-  document.getElementById('overlay').style.display = 'none'; started = true;
+  document.getElementById('overlay').style.display = 'none';
+  document.body.classList.add('cinematic');
+  introCine = { t:0, duration:4.2 };
+  document.getElementById('barTop').style.height = '7vh';
+  document.getElementById('barBottom').style.height = '7vh';
+  document.getElementById('cineTitle').style.opacity = '1';
+  document.getElementById('cineSkip').style.display = 'block';
   if (!isTouch) renderer.domElement.requestPointerLock();
 };
+document.getElementById('cineSkip').addEventListener('click', finishIntroCine);
 addEventListener('keydown', (e) => {
+  if (introCine) {
+    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); finishIntroCine(); }
+    return;
+  }
   keys[e.key.toLowerCase()] = true;
   if (e.key.toLowerCase() === 'e' && started && !e.repeat) { e.preventDefault(); doShoot(0, 0); }
   if (e.key.toLowerCase() === 'f' && started && !e.repeat) { e.preventDefault(); scopeSources.key = !scopeSources.key; refreshScope(); noteActivity(); }
@@ -1022,6 +1063,10 @@ function animate() {
   let dt = rawDt;
   if (bulletTimeT > 0) { bulletTimeT -= rawDt; dt = rawDt * 0.25; }
   pollGamepad(rawDt); // PS4 controller: look stays responsive in slow-mo
+  if (introCine) {
+    introCine.t += rawDt;
+    if (introCine.t >= introCine.duration) finishIntroCine();
+  }
   updateNpcs(dt);
   updateTracers(rawDt); // tracers fade in real time, even in slow-mo
   if (started && !won && !failed) {
@@ -1052,7 +1097,20 @@ function animate() {
     mixer.update(dt);
   }
   const back = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-  if (idleOrbitActive(dt, started && !won && !failed && !NEST_MODE)) {
+  if (introCine) {
+    const t=introCine.t, split=1.65, end=introCine.duration;
+    const ease=(v)=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+    if (t<split) {
+      const k=ease(t/split);
+      camera.position.set(-18+9*k,11-4*k,48+7*k);
+      camera.lookAt(-2,1.2,8);
+    } else {
+      const k=ease((t-split)/(end-split));
+      camera.position.set(-9+6*k,7.0-5.3*k,55+7.7*k);
+      camera.lookAt(-3,1.45,58-31*k);
+    }
+    player.visible=true;
+  } else if (idleOrbitActive(dt, started && !won && !failed && !NEST_MODE)) {
     const op = orbitCamPos(new THREE.Vector3());
     camera.position.lerp(op, Math.min(1, dt * 3));
     camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
@@ -1069,10 +1127,11 @@ function animate() {
     } else {
       player.visible = true;
       const camBack = NEST_MODE ? NEST_CAM_BACK : 5; // nest: camera stays inside the room
-      camera.position.set(player.position.x + back.x * camBack, player.position.y + 2.6, player.position.z + back.z * camBack);
+      camera.position.set(player.position.x + back.x * camBack, NEST_MODE ? 1.7 : player.position.y + 2.6, player.position.z + back.z * camBack);
     }
     camera.lookAt(camera.position.x + fwdX * 10, camera.position.y + fwdY * 10, camera.position.z + fwdZ * 10);
   }
+  skybox.position.copy(camera.position);
   renderer.render(scene, camera);
 }
 updateStopCount();
@@ -1081,6 +1140,7 @@ if (new URLSearchParams(location.search).has('test')) {
     player, npcs, colliders, EXFIL, camera,
     get stopped() { return stopped; }, get won() { return won; }, get failed() { return failed; },
     get started() { return started; },
+    get introCinematic() { return !!introCine; }, finishIntroCine,
     get scoped() { return scoped; }, get zoomLevel() { return zoomLevel; },
     get bulletTimeT() { return bulletTimeT; }, tracers,
     doShoot, cycleZoom, refreshScope, stopTerrorist, failMission, showWin, nearestInFront, updateStopCount,
@@ -1090,5 +1150,6 @@ animate();
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); updateScopeBars(); });
 addEventListener('contextmenu', e => e.preventDefault());
 </script>
+<script type="module" src="assets/js/mission-drawer.js"></script>
 </body>
 </html>

@@ -469,11 +469,13 @@ function updateModeUI(){
   $('weaponLabel').classList.toggle('hidden',isDuel);
   $('weapon').classList.toggle('hidden',isDuel);
   $('arenaBox').classList.toggle('hidden',isDuel);
-  if(isDuel&&$('character').value==='Agent_Kyle.fbx') $('character').value='Rochelle_combat.fbx';
+  if(isDuel&&($('character').value==='Agent_Kyle.fbx'||$('character').value==='Kyle_combat.fbx')) $('character').value='Rochelle_combat.fbx';
   $('botOptions').classList.toggle('hidden',mode==='1v1'||mode==='duel');
   // A solo duel is 1v1 vs one BOT — the bot count is always 1, so only
   // the difficulty shows.
-  $('botCount').closest('label').classList.toggle('hidden',mode==='solo-duel');
+  // The bot count label and select are siblings inside #botOptions, so
+  // closest('label') is null and breaks every mode switch.
+  $('botCount').previousElementSibling.classList.toggle('hidden',mode==='solo-duel');
   $('startSolo').classList.toggle('hidden',mode!=='solo'&&mode!=='solo-duel');
   $('create').classList.toggle('hidden',mode==='solo'||mode==='solo-duel');
   $('showJoin').classList.toggle('hidden',mode==='solo'||mode==='solo-duel');

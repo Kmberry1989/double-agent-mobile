@@ -1,0 +1,32 @@
+- generic [active] [ref=f57e1]:
+  - generic: +
+  - generic [ref=f57e5]:
+    - heading "DOUBLE AGENT" [level=1] [ref=f57e6]
+    - button "Click to infiltrate" [ref=f57e7] [cursor=pointer]
+    - paragraph [ref=f57e8]: PS4 controller — Left stick move · Right stick look · X Use · Square Melee · Circle Roll · Triangle Loadout · L2 Aim (hold) · R2 Fire (hold) · L1 Melee · R1 Sneak · R3 Reload · L3 Sprint · D-pad Wave / Kick / Lean
+    - paragraph [ref=f57e9]: Keyboard — WASD move · mouse look · E use · click fire · 1 Glock / 2 MP5K · Shift sprint · C stance · R reload. Touch — joystick move/look · action buttons.
+    - navigation [ref=f57e10]:
+      - link "Main Menu" [ref=f57e11] [cursor=pointer]:
+        - /url: menu.html
+      - link "Courtyard":
+        - /url: index.html
+      - link "Ballroom" [ref=f57e12] [cursor=pointer]:
+        - /url: ballroom.html
+      - link "Rochelle" [ref=f57e13] [cursor=pointer]:
+        - /url: ballroom-rochelle.html
+      - link "Handoff" [ref=f57e14] [cursor=pointer]:
+        - /url: ballroom-handoff.html
+      - link "Viewer" [ref=f57e15] [cursor=pointer]:
+        - /url: viewer.html
+      - link "Wishlist" [ref=f57e16] [cursor=pointer]:
+        - /url: wishlist.html
+      - link "Theater" [ref=f57e17] [cursor=pointer]:
+        - /url: theater.html
+      - link "Halloween" [ref=f57e18] [cursor=pointer]:
+        - /url: halloween.html
+      - link "Mall" [ref=f57e19] [cursor=pointer]:
+        - /url: mall.html
+      - link "Deathmatch" [ref=f57e20] [cursor=pointer]:
+        - /url: deathmatch.html
+      - link "Stage Editor" [ref=f57e21] [cursor=pointer]:
+        - /url: stage-editor.html

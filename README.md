@@ -45,6 +45,23 @@ Cloudflare relay and set its Worker origin in
 local test instructions are in `workers/deathmatch/README.md`. The relay
 uses Durable Objects and pauses for up to 30 seconds if a player disconnects.
 
+## Visual Lab and mission presentation
+
+Open **Visual Lab** from the main menu to preview CRT, film grain, night
+vision, and thermal color treatments, or rotate a 3D preview of the black and
+white revolver and shotgun models. The shader effects stay on the menu; the
+preview uses the same GLB files as the loadouts.
+
+The outdoor Courtyard, Mall, and Halloween missions use procedural skyboxes.
+The mission scenes use tuned ambient/key lighting and soft shadow maps, with
+warm ballroom lighting and a focused stage key for Theater. The top-right
+mission shortcuts are tucked into a slide-out drawer opened with the corner
+button. Halloween begins with a skippable camera intro; the other missions
+retain their existing story and combat camera sequences.
+
+The current visual and gameplay review, including screenshots and remaining
+playtest limits, is recorded in `playtest-report.md`.
+
 ## Touch controls (phones only)
 
 Touch controls appear automatically on touch devices. They use
@@ -57,21 +74,22 @@ iOS double-tap zoom and page scrolling while playing.
 |---|---|
 | Move (analog) | Left virtual joystick — push to the edge to sprint |
 | Look | Drag anywhere on the game view except the joystick / buttons |
-| Fire (hold to repeat) | FIRE button (large, bottom right) |
-| Aim (toggle, since phones have no right-mouse hold) | AIM button |
-| Crouch / sneak (toggle) | CROUCH button |
-| Jump | JUMP button |
+| Sprint | SPRINT button or push the joystick to its edge |
+| Crouch | CROUCH button cycles stance |
+| Sneak | SNEAK button toggles quiet movement |
+| Roll | ROLL button |
+| Fire and aim | Hold FIRE to aim and shoot; release to stop |
+| Melee / close takedown | MELEE button |
 | Reload | RELOAD button |
 | Interact / pick up intel / exfil | USE button |
-| Silent takedown | TAKE DOWN button, from behind an unaware guard |
-| Switch pistol / rifle | WEAPON button |
-| Toggle player loadout (white / black set) | SET button |
+| Carry or drop | CARRY button |
+| Switch weapon variant | WEAPON button |
+| Sniper zoom | ZOOM button appears while scoped in Deathmatch |
 
-Layout on phones: objectives top left (compact), minimap top right
-(110 px), health / detection HUD in a strip above the controls,
-joystick bottom left, and a 3×3 action-button grid bottom right —
-arranged so HUD, objectives, minimap, joystick, and buttons do not
-overlap.
+Phones show the joystick and movement buttons on the left and a 2×4
+action-button grid on the right. The health and detection bars sit above
+the controls. Deathmatch hides mission actions and shows its fire, reload,
+and weapon-switch controls.
 
 ## First mobile playtest fixes (2026-10-29, not yet pushed)
 
@@ -101,8 +119,9 @@ line of sight — use them.
 | Aim | Hold right-mouse |
 | Fire | Left click |
 | Reload | R |
-| Pistol | 1 |
-| Rifle | 2 |
+| Glock / MP5K (campaign) | 1 / 2 |
+| Cycle weapon variants | Tab (or the touch WEAPON button) |
+| Deathmatch quick select | 1–9 and 0; Tab cycles all weapons |
 | Interact / pick up intel / exfil | E |
 | Silent takedown | F, from behind an unaware guard, within ~2.8 m |
 | Toggle player loadout (white / black set) | L |
