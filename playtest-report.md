@@ -9,7 +9,7 @@
 | Route | Playtest result | Evidence |
 | --- | --- | --- |
 | Courtyard campaign | Started the live mission, checked movement/HUD and confirmed black and white revolver and shotgun models loaded and attached. Did not collect all three intel items or reach exfil. | [Gameplay](output/playwright/latest-index-play.png) · [Start](output/playwright/latest-index-start.png) |
-| Ballroom | Advanced the moon, note, and rose photo states to the car escape cinematic. The final escape interaction was not completed. | [Gameplay](output/playwright/ballroom-objectives-progress.png) · [Start](output/playwright/latest-ballroom-start.png) |
+| Ballroom | Advanced the moon, note, and rose photos, then let the 12-second Lambo escape cinematic finish; Mission Complete reached. | [Gameplay](output/playwright/ballroom-objectives-progress.png) · [Completion](output/playwright/final-ballroom-mission-complete.png) |
 | Rochelle photo mission | Advanced the three-photo objective and north exit; Mission Complete reached. | [Gameplay](output/playwright/latest-ballroom-rochelle-play.png) · [Completion](output/playwright/rochelle-mission-complete.png) |
 | Ballroom Handoff | Advanced the rendezvous and dialogue, handed control to Rochelle, completed the photos and north exit; Mission Complete reached. | [Gameplay](output/playwright/latest-ballroom-handoff-play.png) · [Completion](output/playwright/handoff-mission-complete.png) |
 | Theater | Started the intro, advanced eight enemy-defeat states with the mission test hook, and waited for the bow; Mission Complete reached. | [Gameplay](output/playwright/latest-theater-play.png) · [Completion](output/playwright/theater-mission-complete.png) |
@@ -17,7 +17,7 @@
 | Mall | Started the mission and advanced all four ground/upper-floor bomb defusals with the test hook; Mission Complete reached. Also launched Solo vs AI in the Mall with a white Shotgun and verified the correct BOT status and 5-round ammo HUD. | [Campaign gameplay](output/playwright/latest-mall-play.png) · [Solo AI Shotgun](output/playwright/fixed-mall-solo-ai-shotgun.png) · [Completion](output/playwright/mall-mission-complete.png) |
 | Deathmatch | Checked black/white Revolver and Shotgun selections in the lobby; started Solo vs AI in Courtyard and Mall; started the Theater solo Katana Duel. Both Courtyard and Mall ammo/status readouts matched the selected weapon. Relay-backed human matches were unavailable because the Worker URL is not configured. | [Lobby](output/playwright/final-deathmatch-white-revolver-lobby.png) · [Courtyard](output/playwright/final-deathmatch-courtyard-solo-play.png) · [Mall](output/playwright/final-deathmatch-mall-solo-white-revolver-play.png) · [Katana Duel](output/playwright/final-deathmatch-katana-duel-play.png) |
 
-The five hook-assisted wins verify completion-state transitions, not full manual navigation/combat. Courtyard exfil, Ballroom escape, and real two-client networking remain unverified. The automated browser also cannot verify physical touch/controller feel or audible output.
+The five hook-assisted wins verify completion-state transitions, not full manual navigation/combat. Courtyard exfil and real two-client networking remain unverified. The automated browser also cannot verify physical touch/controller feel or audible output.
 
 ## Visual and animation review
 

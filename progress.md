@@ -21,7 +21,7 @@ I launched all seven non-Deathmatch mission routes plus the Deathmatch lobby/sol
 | Route | Result | Screenshot |
 | --- | --- | --- |
 | Courtyard | Entered live mission and inspected weapon HUD/models. Did not reach exfil; no objective test hook exposed. | output/playwright/latest-index-play.png |
-| Ballroom | Advanced moon → note → rose photos to the car escape cinematic. Did not complete the car escape sequence. | output/playwright/ballroom-objectives-progress.png |
+| Ballroom | Advanced moon → note → rose photos and let the 12-second car escape cinematic finish; Mission Complete reached. | output/playwright/final-ballroom-mission-complete.png |
 | Rochelle | Advanced the three photos and north exit; Mission Complete reached. | output/playwright/rochelle-mission-complete.png |
 | Handoff | Advanced the rendezvous/dialogue, switched control to Rochelle, completed three photos, exited north; Mission Complete reached. | output/playwright/handoff-mission-complete.png |
 | Theater | Started the intro; forced eight enemy-defeat states through the test hook and waited for the bow; Mission Complete reached. | output/playwright/theater-mission-complete.png |
@@ -46,7 +46,7 @@ I launched all seven non-Deathmatch mission routes plus the Deathmatch lobby/sol
 - Several character loads emit Three.js warnings: FBX vertices with more than four skin weights are truncated and animation tracks for missing Mixamo finger bones are ignored. They did not stop these runs, but can affect deformation or animation fidelity.
 - The Deathmatch relay URL is unconfigured, so private-room create/join, real two-agent synchronization, reconnect, and relay scoring were not tested.
 - Browser automation emitted a pointer-lock WrongDocumentError when trying to enter pointer lock. I used ordinary page clicks and state hooks instead. It is a browser automation limitation but means free-look/aim and physical-device input were not fully validated.
-- Main Ballroom reached its escape cinematic but the remaining escape interaction was not completed; Courtyard was not won. These are playtest gaps, not assertions that those routes are broken.
+- Courtyard's three-intel exfil was not completed. Its interactions depend on live gameplay state and no test hook is exposed.
 
 ### Enhancement opportunities
 
