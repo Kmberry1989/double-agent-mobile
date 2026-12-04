@@ -659,17 +659,30 @@ colliders.push({ x: -3.7, z: 13.6, r: 0.5, yMin: 5.5 }); // toilet-paper holder 
 
 // ---- WorldGen ballroom environment pack (pack 5, 2026-12-01) ----
 // Single Draco GLB (assets/env/ballroom/ballroom.glb, 9.8 MB, 146 meshes)
-// merged from the WorldGen pack: parquet floor, drapes, chandeliers,
-// walnut moulding, columns, 10 chairs, 3 bistro tables, grand piano.
-// Placed at (0, 0.02, 0), scale 1.0 — the pack is 25.1 x 28.5 m, centered
-// in the 40 x 28 m room; its floor sits 2 cm above the room floor so it
-// never z-fights. Omitted from the pack: the spiral stair (the room keeps
-// its straight NE staircase; the pack stair rose only ~2.3 m to nowhere)
-// and the pressed-tin ceiling (4.5 m up, below the y=6 balconies — it
-// would block balcony sightlines). The room keeps its own ceiling (y=11.95),
-// balconies, staircase, bar, windows, and paintings. The piano was shifted
-// north in the pack (game Z -6.8 -> -10.3): it landed on Mabel's start
-// (-1,-7) and would have hidden her inside it.
+// merged from the WorldGen pack: parquet floor, drapes, 6 chandeliers,
+// 10 chairs, 3 bistro tables, grand piano (0000__Mesh at 2.46, 0.51),
+// sideboard (0004__Mesh at -0.28, -10.26).
+// MEASURED (Blender, 2026-12-04): the pack floor IS 25.1 x 28.5 m, but
+// its walls are NOT the room — they form a 17.1 x 12.7 m damask shell
+// (x -8.4..8.9, z -9.3..3.5), only 4.5 m tall, plus a 7.5 x 9.8 m west
+// aisle with a flat tin ceiling at y~4.3, and a railed walkway spanning
+// the shell at y~3.5 with the chandeliers hanging from it. At scale 1.0
+// that shell sat as a smaller room inside the 40 x 28 m room: its walls
+// cut across the dance floor, blocked the NE staircase, and (no wall
+// colliders — the pieces are >4 m across) NPCs clipped through them.
+// So the pack is used as furniture + dance floor, NOT as a room: the
+// shell, aisle, walkway, ceiling slabs, and pack windows are hidden by
+// name below (23 meshes); the room keeps its own walls, ceiling
+// (y=11.95), balconies, staircase, bar, windows, and paintings. The
+// chandeliers (4 named assemblies + 2 long-chain) stay at ~2 m; their
+// rods/chains end at ~4.5 m in open air — thin, high, reads as hanging
+// lamps. The parquet is plank strips with gaps, so the Oak Subfloor
+// stays as its backing (hiding it stripes the floor black). The group
+// sits 1 cm up so the parquet clears the room floor without z-fighting.
+// Omitted from the pack: the spiral stair (the room keeps its straight
+// NE staircase; the pack stair rose only ~2.3 m to nowhere) and the
+// pressed-tin ceiling (4.5 m up, below the y=6 balconies — it would
+// block balcony sightlines).
 // This block is byte-identical in all three ballroom pages — the room is
 // one room, only mission/player logic differs.
 function addPackColliders(group, floorY) {
@@ -699,6 +712,7 @@ function addPackColliders(group, floorY) {
   ];
   group.traverse((o) => {
     if (!o.isMesh) return;
+    if (!o.visible) return; // hidden pack architecture (shell/aisle/walkway) never blocks
     if (/dark iron/i.test(o.name)) return;
     bb.setFromObject(o);
     const size = new THREE.Vector3(); bb.getSize(size);
@@ -723,6 +737,17 @@ function loadEnvPack(path, opts) {
   gltfLoader.load(path, (gltf) => {
     const g = new THREE.Group();
     g.add(gltf.scene);
+    // Hide pack architecture by name (see header comment): the pack's
+    // wall shell / aisle / walkway / ceiling slabs are a smaller room
+    // that does not fit this room — only its furniture and floor show.
+    // Names match lowercase with underscores as spaces (three.js mesh
+    // names use underscores, e.g. Blue_Evening).
+    if (opts.hide) {
+      const norm = (t) => t.toLowerCase().replace(/_/g, ' ');
+      g.traverse((o) => {
+        if (o.isMesh && opts.hide.some((h) => norm(o.name).includes(norm(h)))) o.visible = false;
+      });
+    }
     g.scale.setScalar(opts.scale || 1);
     if (opts.rotY) g.rotation.y = opts.rotY;
     g.position.set(opts.x, opts.y, opts.z);
@@ -731,9 +756,14 @@ function loadEnvPack(path, opts) {
   }, undefined, () => {});
 }
 // Ballroom pack (ground floor). Pack floor at local y=0, so the group sits
-// 0.02 m up to put the parquet just above the room floor (no z-fighting).
-// 6 auto-colliders: piano, 3 bistro tables, wrought filigree, small cabinet.
-loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.02, z: 0, colliderFloorY: 0 });
+// 0.01 m up to put the parquet just above the room floor (no z-fighting).
+// 6 auto-colliders: piano, sideboard, 3 bistro tables, wrought filigree.
+loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.01, z: 0, colliderFloorY: 0, hide: [
+  'burgundy damask', 'walnut moulding', 'walnut joinery', 'ochre cornice', // main wall shell (17.1 x 12.7 m)
+  'aisle damask', 'walnut trim', 'raised walnut', 'gilt capital', 'aisle tin', 'column plaster', 'fluted aisle column', 'moulded capital', // west aisle + colonnade + ceiling slabs
+  'dark iron', 'gilt tin relief', 'gallery iron', // railed walkway framework
+  'blue evening', // pack windows (the room has its own)
+] });
 
 // ---- Ballroom visual upgrades (2026-11-17) ----
 // Dance-floor centerpiece, west-wall buffet, balcony guests + tables,
