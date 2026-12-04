@@ -2353,6 +2353,7 @@ const SUPPRESSIBLE = new Set(['Glock', 'Walther', 'Makarov', 'MP5K', 'AKS74U']);
 const DM_CONSUMABLES = new Set(['ThrowingKnife', 'Grenade', 'Claymore']);
 let dmWeaponCounts = {};
 let weaponVariant = 'Glock'; // current variant name; `weapon` still holds its class
+const CAMPAIGN_WEAPONS = new Set(['Glock', 'Walther', 'Makarov', 'Revolver', 'MP5K', 'AKS74U', 'Shotgun', 'RPG7']);
 function weaponVariantInfo(){ return WEAPON_CYCLE.find(v=>v.name===weaponVariant) || WEAPON_CYCLE[0]; }
 function setWeaponVariant(name){
   const info = WEAPON_CYCLE.find(v=>v.name===name); if (!info) return;
@@ -2368,8 +2369,9 @@ function setWeaponVariant(name){
   if (deathmatchMode) dmClient?.send('weapon',{weapon:weaponVariant});
 }
 function cycleWeapon(){
-  const i = WEAPON_CYCLE.findIndex(v=>v.name===weaponVariant);
-  setWeaponVariant(WEAPON_CYCLE[(i + 1) % WEAPON_CYCLE.length].name);
+  const choices = dmAnyMode ? WEAPON_CYCLE : WEAPON_CYCLE.filter(v=>CAMPAIGN_WEAPONS.has(v.name));
+  const i = choices.findIndex(v=>v.name===weaponVariant);
+  setWeaponVariant(choices[(i + 1) % choices.length].name);
 }
 const PLAYER_LOADOUTS = {
   // Throwing knife: no white_ file exists, so the white loadout shares
@@ -3316,9 +3318,11 @@ addEventListener('keydown', e=>{
   if (e.code==='KeyY') cycleWeather();
   if (e.code==='Digit1'){ setWeaponVariant('Glock'); }
   if (e.code==='Digit2'){ setWeaponVariant(dmAnyMode ? 'Walther' : 'MP5K'); }
+  if (!dmAnyMode && e.code==='Digit3'){ setWeaponVariant('Revolver'); }
+  if (!dmAnyMode && e.code==='Digit4'){ setWeaponVariant('Shotgun'); }
   // Deathmatch: 1–9, 0 pick any weapon in WEAPON_CYCLE order (9 Knife,
-  // 0 Sniper rifle; throwing knife, grenade and claymore are Tab-only),
-  // Tab cycles it. Single-player keeps 1 = Glock, 2 = MP5K.
+  // 0 Sniper rifle; throwing knife, grenade and claymore are Tab-only).
+  // Single-player uses 1–4 for Glock, MP5K, Revolver, and Shotgun.
   if (dmAnyMode && e.code==='Digit3'){ setWeaponVariant('Makarov'); }
   if (dmAnyMode && e.code==='Digit4'){ setWeaponVariant('Revolver'); }
   if (dmAnyMode && e.code==='Digit5'){ setWeaponVariant('MP5K'); }
@@ -3327,7 +3331,7 @@ addEventListener('keydown', e=>{
   if (dmAnyMode && e.code==='Digit8'){ setWeaponVariant('RPG7'); }
   if (dmAnyMode && e.code==='Digit9'){ setWeaponVariant('Knife'); }
   if (dmAnyMode && e.code==='Digit0'){ setWeaponVariant('SniperRifle'); }
-  if (dmAnyMode && e.code==='Tab'){ e.preventDefault(); cycleWeapon(); }
+  if (e.code==='Tab'){ e.preventDefault(); cycleWeapon(); }
   if (e.code==='KeyL'){ playerLoadout = playerLoadout==='white' ? 'black' : 'white'; updateWeaponVisibility(); showMsg('Loadout: ' + playerLoadout + ' set', 1400); }
   if (e.code==='KeyR') startReload();
   if (e.code==='KeyG') toggleCarryDrop();

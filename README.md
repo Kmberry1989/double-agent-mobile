@@ -119,7 +119,7 @@ line of sight — use them.
 | Aim | Hold right-mouse |
 | Fire | Left click |
 | Reload | R |
-| Glock / MP5K (campaign) | 1 / 2 |
+| Glock / MP5K / Revolver / Shotgun (campaign) | 1–4 |
 | Cycle weapon variants | Tab (or the touch WEAPON button) |
 | Deathmatch quick select | 1–9 and 0; Tab cycles all weapons |
 | Interact / pick up intel / exfil | E |
