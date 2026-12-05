@@ -962,6 +962,17 @@ function findHandBone(model, side) {
   let found = null;
   model.traverse((o) => { if (!o.isBone || found) return; if (boneKey(o.name) === key) found = o; });
   if (!found) model.traverse((o) => { if (!o.isBone || found) return; if (boneKey(o.name).indexOf(key) >= 0) found = o; });
+  // The tux/gown GLBs use a second rig convention (hand_r / hand_l)
+  // instead of righthand / lefthand. Exact match only here — the
+  // substring form would also catch the ik_hand_* targets.
+  // (Same fallback the lobby preview already has — without it a katana
+  // duel opponent picked as Kyle_tux / Eric_tux / Donald_tux /
+  // Kristen_gown / Rochelle_gown / Vickie_gown failed the hand-bone
+  // check and fell back to Rochelle_combat.)
+  if (!found) {
+    const alt = side === 'L' ? 'hand_l' : 'hand_r';
+    model.traverse((o) => { if (!o.isBone || found) return; if (boneKey(o.name) === alt) found = o; });
+  }
   return found;
 }
 function measureHandAxes(model, side) {
