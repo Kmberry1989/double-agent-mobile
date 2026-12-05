@@ -29,19 +29,22 @@ the filename.
 | `Walk_Forward.fbx` | `Walk_Rifle_Forward.fbx` | It is a forward walk with a rifle carried in both hands (left hand high on the foregrip). The bare name hid the weapon. |
 | `Walking.fbx` | `Walk_Carry_Heavy_Front.fbx` | It is a walk while carrying one heavy large item / character in both hands in front — hands held steady at waist height, no arm swing. It was misfiled as the plain walk. |
 
-## The plain walk, and what is missing
+## The plain walk — filled 2026-12-05
 
-The plain unarmed walk slot (`walk`) needs `Walk_Unarmed_Forward.fbx`:
+The plain unarmed walk slot (`walk`) is filled by `Walk_Unarmed_Forward.fbx`:
 a relaxed forward walk, arms swinging at the sides, weapon lowered.
-**No such clip exists in the 338-clip library** (verified by pose
-inspection 2026-12-01 — the only forward-walk-shaped clips are the carry
-walk, the rifle walk, the pistol walks, sneak / crouch / drunk variants,
-and walk-to-stop transitions). Until Kyle supplies or picks one,
-`Walk_Carry_Heavy_Front.fbx` stands in for `walk` in the game so walking
-still works, and the `walk` slot is flagged `temporary-standin` in
-`assets/animation-names.json`. Do not "fix" the stand-in by pointing
-`walk` at a different weapon walk — the stand-in is the least-wrong
-motion and the flag is the point.
+Kyle supplied it 2026-12-05 (uploaded as `Walking.fbx`) and it was verified
+by pose inspection — arms swing ±0.12 m at the sides, hands at hip height,
+feet plant in front and push back, clean 30-frame loop. The
+`Walk_Carry_Heavy_Front.fbx` stand-in is retired from `walk` (it stays on
+the `carryWalk` slot, which is its real use).
+
+Two more walk clips arrived with it, filed as extras:
+
+| File | What it is |
+|---|---|
+| `Walk_Unarmed_Backward.fbx` | Unarmed backwards walk — stance foot moves forward (body travelling backward), arms hang at the sides with minimal swing. Extra slot `walkBack`. |
+| `Walk_Unarmed_Forward_2.fbx` | Second take of the unarmed relaxed forward walk — distinct from `Walk_Unarmed_Forward` (32 frames vs 30, more hip bob), not a duplicate. Extra slot `walkForward2`. |
 
 ## Legacy names
 

@@ -844,7 +844,7 @@ function playMxCharClipOnce(char, key) {
   if (char._cur && char._cur !== act) char._cur.fadeOut(0.15);
   act.reset(); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.fadeIn(0.15).play(); char._cur = act;
 }
-[['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Carry_Heavy_Front.fbx'], ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'], ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx']].forEach(([key, file]) => {
+[['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'], ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'], ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
     if (raw) mxClips[key] = stripRootTravel(raw);

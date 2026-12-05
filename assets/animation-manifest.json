@@ -47,7 +47,7 @@
     "toRun": "Idle_To_Running.fbx",
     "turn": "Turning.fbx",
     "vault": "Vault_Over_Box.fbx",
-    "walk": "Walk_Carry_Heavy_Front.fbx",
+    "walk": "Walk_Unarmed_Forward.fbx",
     "wave": "Waving.fbx"
   },
   "extraClips": {
@@ -77,6 +77,8 @@
     "sittingIdle": "Sitting_Idle.fbx",
     "standingUp": "Standing_Up.fbx",
     "typing": "Typing.fbx",
+    "walkBack": "Walk_Unarmed_Backward.fbx",
+    "walkForward2": "Walk_Unarmed_Forward_2.fbx",
     "firePistolCorner": "Shooting_Pistol_Corner.fbx"
   },
   "files": [
@@ -146,6 +148,9 @@
     "Vault_Over_Box.fbx",
     "Walk_Carry_Heavy_Front.fbx",
     "Walk_Rifle_Forward.fbx",
+    "Walk_Unarmed_Backward.fbx",
+    "Walk_Unarmed_Forward.fbx",
+    "Walk_Unarmed_Forward_2.fbx",
     "Walking_While_Aiming_Rifle.fbx",
     "Waving.fbx",
     "Low_Crawl.fbx",
@@ -168,15 +173,15 @@
       "Pistol Crouch Fire \u2014 no Mixamo result",
       "Checking Watch \u2014 no Mixamo result",
       "Driving Turn (distinct file) \u2014 no Mixamo result",
-      "Motorcycle Riding / Driving \u2014 no Mixamo result",
-      "Unarmed relaxed walk (Walk_Unarmed_Forward.fbx) \u2014 plain walk, arms swinging, weapon lowered; no clip in the library"
+      "Motorcycle Riding / Driving \u2014 no Mixamo result"
     ],
     "reloadPistol": "No pistol-specific reload was found on Mixamo; Reloading_Walking.fbx (generic gun reload while walking) is the closest available clip.",
     "walk": "TEMPORARY STAND-IN \u2014 Walk_Carry_Heavy_Front.fbx is the old Walking.fbx standing in so the game keeps walking. It depicts a two-hand front carry, not a relaxed unarmed walk. No true unarmed walk exists in the library (verified 2026-12-01). Needed: Walk_Unarmed_Forward.fbx \u2014 see assets/animation-names.json missing list."
   },
   "categories": {
     "Shared locomotion": [
-      "Standing_Idle.fbx"
+      "Standing_Idle.fbx",
+      "Walk_Unarmed_Forward.fbx"
     ],
     "Kyle movement & stealth": [
       "Carrying.fbx",
@@ -454,6 +459,8 @@
       "Walk_Rifle_Forward.fbx",
       "Walk_Strafe_Right.fbx",
       "Walk_To_Stop.fbx",
+      "Walk_Unarmed_Backward.fbx",
+      "Walk_Unarmed_Forward_2.fbx",
       "Walking_Turn_180.fbx"
     ],
     "Unwired hits": [

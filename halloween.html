@@ -484,7 +484,7 @@ function modelBoneSet(model) {
 // Shared walk/idle clips (Mixamo, metre-scale). Loaded once; every
 // character plays them through its own mixer.
 const mxClips = {};
-[['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Carry_Heavy_Front.fbx']].forEach(([key, file]) => {
+[['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
     if (raw) mxClips[key] = stripRootTravel(raw);

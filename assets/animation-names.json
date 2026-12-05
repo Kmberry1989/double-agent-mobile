@@ -1,15 +1,9 @@
 {
   "version": 1,
   "convention": "assets/animations/NAMING.md",
-  "generated": "2026-12-01",
+  "generated": "2026-12-05",
   "naming": "<Action>_<Equip>_[<Modifier>_]<Direction|Position>[_<Variant>].fbx \u2014 see NAMING.md",
-  "missing": [
-    {
-      "slot": "walk",
-      "wanted": "Walk_Unarmed_Forward.fbx",
-      "note": "Plain unarmed relaxed walk (arms swinging at the sides, weapon lowered). No such clip exists in the 338-clip library \u2014 verified by pose inspection 2026-12-01: the only forward-walk-shaped clips are the carry walk (Walk_Carry_Heavy_Front), the rifle walk (Walk_Rifle_Forward), the pistol walks, sneak / crouch / drunk variants, and walk-to-stop transitions. Kyle needs to supply a Mixamo unarmed walk or pick one."
-    }
-  ],
+  "missing": [],
   "slots": {
     "aimIdle": {
       "file": "Rifle_Aiming_Idle.fbx",
@@ -247,9 +241,9 @@
       "note": ""
     },
     "walk": {
-      "file": "Walk_Carry_Heavy_Front.fbx",
-      "status": "temporary-standin",
-      "note": "UNFILLED \u2014 no true unarmed walk exists in the 338-clip library (verified by pose inspection 2026-12-01). Walk_Carry_Heavy_Front.fbx (the old Walking.fbx) stands in so the game keeps walking; it depicts a two-hand front carry, not a relaxed walk. Replace with Walk_Unarmed_Forward.fbx when Kyle supplies or picks one."
+      "file": "Walk_Unarmed_Forward.fbx",
+      "status": "filled",
+      "note": "Plain unarmed relaxed walk, arms swinging at the sides, weapon lowered. Supplied by Kyle 2026-12-05 (uploaded as Walking.fbx); verified by pose inspection \u2014 arms swing \u00b10.12 m at the sides, hands at hip height, not a carry. Fills the walk slot; the Walk_Carry_Heavy_Front stand-in is retired from walk (it stays on carryWalk)."
     },
     "wave": {
       "file": "Waving.fbx",
@@ -3302,6 +3296,33 @@
       "slotType": null,
       "status": "unwired",
       "note": "",
+      "previousNames": []
+    },
+    "Walk_Unarmed_Forward": {
+      "file": "Walk_Unarmed_Forward.fbx",
+      "category": "Shared locomotion",
+      "slot": "walk",
+      "slotType": "action",
+      "status": "wired",
+      "note": "Plain unarmed relaxed walk, arms swinging at the sides, weapon lowered. Supplied by Kyle 2026-12-05 (uploaded as Walking.fbx); verified by pose inspection \u2014 arms swing \u00b10.12 m at the sides, hands at hip height, feet plant in front and push back, clean 30-frame loop. Fills the walk slot (was a temporary stand-in).",
+      "previousNames": []
+    },
+    "Walk_Unarmed_Backward": {
+      "file": "Walk_Unarmed_Backward.fbx",
+      "category": "Unwired movement",
+      "slot": "walkBack",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "Unarmed backwards walk \u2014 stance foot moves forward (body travelling backward), arms hang at the sides with minimal swing, flat cautious gait, clean 46-frame loop. Supplied by Kyle 2026-12-05 (uploaded as Walking_Backwards.fbx); direction verified against the forward walk by foot-trajectory inspection.",
+      "previousNames": []
+    },
+    "Walk_Unarmed_Forward_2": {
+      "file": "Walk_Unarmed_Forward_2.fbx",
+      "category": "Unwired movement",
+      "slot": "walkForward2",
+      "slotType": "extra",
+      "status": "extra",
+      "note": "Second take of the unarmed relaxed forward walk \u2014 distinct from Walk_Unarmed_Forward (32 frames vs 30, more hip bob, different fingerprint), not a duplicate. Supplied by Kyle 2026-12-05 (uploaded as Walking__1.fbx).",
       "previousNames": []
     }
   }
