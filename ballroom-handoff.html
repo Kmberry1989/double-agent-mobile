@@ -2085,7 +2085,10 @@ const HANDOFF_LINES = [
 let handoffLineIdx = 0, handoffPhase = 'dialogue', handoffMid = null, handoffPairCam = null, handoffDanceT = 0; let handoffStartPlayer = null, handoffStartRochelle = null;
 // Dynamic handoff camera (2026-12-06): orbit angle + smoothed look target,
 // reset per handoff (see startHandoff / endHandoffCine).
-let handoffOrbitAngle = null, handoffCamLook = null;
+let handoffOrbitAngle = null, handoffSoloAngle = null, handoffCamLook = null;
+const HANDOFF_CAM_LOOK_Y = 1.0; // look at mid-body: frame covers feet (0) to raised hands (~2.1 m)
+const HANDOFF_ORBIT_SPEED = 0.30; // rad/s, clearly active orbit around the pair (~21 s/rev)
+const HANDOFF_SOLO_ORBIT_SPEED = 0.25; // rad/s, slow orbit around the solo dancer during a flourish
 const DISCUSSION_LINES = [
   ['Kyle', 'Moxie and Mabel both look black and white at a glance.'],
   ['Rochelle', 'So what gives them away?'],
@@ -2227,12 +2230,12 @@ function startHandoff() {
   handoffCine = { t: 0, dur: 5, fromPos: camera.position.clone(), fromLook: new THREE.Vector3(player.position.x - Math.sin(yaw) * 3, 1.6, player.position.z - Math.cos(yaw) * 3), toPos: handoffPairCam, toLook: handoffMid.clone() };
   document.getElementById('barTop').style.height = '8vh';
   document.getElementById('barBottom').style.height = '8vh';
-  handoffLineIdx = 0; discussionIdx = 0; handoffPhase = 'dialogue'; handoffDanceT = 0; handoffFlourish = null; handoffKiss = null; flourishSalsaIdx = 0; handoffWalkaway = null; handoffOrbitAngle = null; handoffCamLook = null; codecLinesShown = 0; showHandoffLine(); playCodecSfx('codec_call.mp3');
+  handoffLineIdx = 0; discussionIdx = 0; handoffPhase = 'dialogue'; handoffDanceT = 0; handoffFlourish = null; handoffKiss = null; flourishSalsaIdx = 0; handoffWalkaway = null; handoffOrbitAngle = null; handoffSoloAngle = null; handoffCamLook = null; codecLinesShown = 0; showHandoffLine(); playCodecSfx('codec_call.mp3');
   missionStage = 'handoffCine'; updateMissionHUD();
 }
 function endHandoffCine() {
   handoffCine = null;
-  handoffOrbitAngle = null; handoffCamLook = null;
+  handoffOrbitAngle = null; handoffSoloAngle = null; handoffCamLook = null;
   document.getElementById('barTop').style.height = '0';
   document.getElementById('barBottom').style.height = '0';
   document.getElementById('dialog').style.display = 'none';
@@ -2924,32 +2927,54 @@ function animate() {
     else if (handoffPhase === 'donald') k = ph < 0.25 ? ease(ph / 0.25) : 1; // pan to the doorway, hold on Donald
     else if (ph < 0.5) k = ease(ph / 0.5); // pan back to the pair
     else k = 1; // hold on the pair until E takes over as Rochelle
-    // Dynamic camera (2026-12-06): once the pan-in is done, the camera
-    // works the sequence instead of pinning to the wide shot — slow orbit
-    // around the pair on the Rumba (and through the kiss), a close-up on
-    // the highlighted dancer during a flourish, back to the duo when it
-    // ends. Smooth lerps, no snaps. The orbit (3.2 m) and the close-up
-    // (2.4 m from Kyle) stay on the dance floor, clear of the pair and
-    // the wall furniture. Donald + walk-away keep their scripted shots.
+    // Dynamic camera (2026-12-06, reworked: tracking + full-body framing +
+    // active orbit + orbiting solo shots): the target is the pair's live
+    // midpoint every frame, so the dancers stay centred as they move; the
+    // distance is computed from the pair's spread and the screen aspect,
+    // so both dancers fit head-to-toe on any screen shape. The base dance
+    // gets a clearly active orbit; a flourish gets a slow orbit around
+    // the solo dancer instead of one fixed tight angle. Smooth lerps, no
+    // snaps. The orbit stays on the dance floor, clear of the pair and
+    // the wall furniture (the rendezvous is near (8, 2); the nearest
+    // chandelier is ~5 m away, the piano and bar are at the walls).
+    // Donald + walk-away keep their scripted shots.
     if (k >= 1 && handoffMid && (handoffPhase === 'dialogue' || handoffPhase === 'discussion' || handoffPhase === 'kiss')) {
-      if (!handoffCamLook) { handoffCamLook = new THREE.Vector3(handoffMid.x, 1.5, handoffMid.z); }
-      if (handoffOrbitAngle === null) handoffOrbitAngle = Math.atan2(camera.position.x - handoffMid.x, camera.position.z - handoffMid.z);
+      const kp = player.position, rp = rochelleNPC.group.position;
+      const mid = new THREE.Vector3((kp.x + rp.x) / 2, 0, (kp.z + rp.z) / 2);
+      const sep = Math.hypot(kp.x - rp.x, kp.z - rp.z);
+      if (!handoffCamLook) handoffCamLook = new THREE.Vector3(mid.x, HANDOFF_CAM_LOOK_Y, mid.z);
+      const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const aspect = Math.max(camera.aspect || 1, 0.4);
+      // Distance so the subject fits vertically (head-to-toe + margin)
+      // and horizontally (spread + arm margin), on any screen shape.
+      const fitDist = (halfW, halfH) => Math.max(halfH / tanV, halfW / (tanV * aspect));
+      const elev = 0.21; // ~12 deg elevation: a gentle high angle that keeps feet in frame
       let wantPos, wantLook;
       if (handoffFlourish) {
-        // Close-up on the highlighted dancer: the lead (Kyle), still on
-        // the solo variation while Rochelle is back on the Rumba.
-        // Front-left three-quarter of Kyle (he faces Rochelle, -X), 2.4 m
-        // out, 1.7 m up — a different angle from the wide shot.
-        const kp = player.position;
-        const dir = new THREE.Vector3(-0.7, 0, 0.7).normalize();
-        wantPos = new THREE.Vector3(kp.x + dir.x * 2.4, 1.7, kp.z + dir.z * 2.4);
-        wantLook = new THREE.Vector3(kp.x, 1.35, kp.z);
+        // Solo shot: orbit slowly around the highlighted dancer (the lead,
+        // Kyle) so the move is seen from several angles, pulled back far
+        // enough that his whole body stays in frame head-to-toe. The angle
+        // starts from where the camera already is, so there is no snap.
+        if (handoffSoloAngle === null) {
+          handoffSoloAngle = Math.atan2(camera.position.x - kp.x, camera.position.z - kp.z);
+        }
+        handoffSoloAngle += dt * HANDOFF_SOLO_ORBIT_SPEED;
+        const d = Math.max(fitDist(0.95, 1.15), 2.4);
+        wantPos = new THREE.Vector3(kp.x + Math.sin(handoffSoloAngle) * d * Math.cos(elev), HANDOFF_CAM_LOOK_Y + d * Math.sin(elev), kp.z + Math.cos(handoffSoloAngle) * d * Math.cos(elev));
+        wantLook = new THREE.Vector3(kp.x, HANDOFF_CAM_LOOK_Y, kp.z);
       } else {
-        // Slow orbit around the pair (angle advances only here, so it
-        // resumes where it left off after a flourish).
-        handoffOrbitAngle += dt * 0.12;
-        wantPos = new THREE.Vector3(handoffMid.x + Math.sin(handoffOrbitAngle) * 3.2, 2.0, handoffMid.z + Math.cos(handoffOrbitAngle) * 3.2);
-        wantLook = new THREE.Vector3(handoffMid.x, 1.4, handoffMid.z);
+        // Duo: active orbit around the pair's live midpoint.
+        if (handoffSoloAngle !== null) {
+          // Just left a flourish: resume the duo orbit from where the
+          // camera actually is, instead of swinging back to a stale angle.
+          handoffOrbitAngle = Math.atan2(camera.position.x - mid.x, camera.position.z - mid.z);
+          handoffSoloAngle = null;
+        }
+        if (handoffOrbitAngle === null) handoffOrbitAngle = Math.atan2(camera.position.x - mid.x, camera.position.z - mid.z);
+        handoffOrbitAngle += dt * HANDOFF_ORBIT_SPEED;
+        const d = Math.max(fitDist(sep / 2 + 0.7, 1.15), 2.8);
+        wantPos = new THREE.Vector3(mid.x + Math.sin(handoffOrbitAngle) * d * Math.cos(elev), HANDOFF_CAM_LOOK_Y + d * Math.sin(elev), mid.z + Math.cos(handoffOrbitAngle) * d * Math.cos(elev));
+        wantLook = new THREE.Vector3(mid.x, HANDOFF_CAM_LOOK_Y, mid.z);
       }
       const ck = Math.min(1, dt * 2.2);
       camera.position.lerp(wantPos, ck);

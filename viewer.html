@@ -1933,7 +1933,96 @@ let danceClipsReady = false;
 let danceLineIdx = 0, danceTimer = 0, danceWalkT = 0;
 let danceFlourishDur = 0, danceFlourishFollowDur = 0, danceFlourishFollowDone = false; // no-loop flourish state (2026-12-06)
 let danceKissT = 0, danceKissDur = 3.73; // embrace + kiss beat (2026-12-06)
-let danceCamOn = false, danceOrbitAngle = null, danceCamLook = null; // dance camera (2026-12-06)
+let danceCamOn = false, danceOrbitAngle = null, danceSoloAngle = null, danceCamLook = null; // dance camera (2026-12-06)
+const DANCE_CAM_FOV = 58; // wider than the normal 50 so both dancers fit head-to-toe (2026-12-06)
+const DANCE_CAM_LOOK_Y = 1.0; // look at mid-body: frame covers feet (0) to raised hands (~2.1 m)
+const DANCE_ORBIT_SPEED = 0.30; // rad/s, clearly active orbit around the pair (~21 s/rev)
+const DANCE_SOLO_ORBIT_SPEED = 0.25; // rad/s, slow orbit around the solo dancer during a flourish
+// Ballroom environment for Dance Sequences (2026-12-06): the pair dances
+// on the ballroom dance floor, not in a void. The pack GLB is the same one
+// the ballroom pages use (assets/env/ballroom/ballroom.glb), loaded at the
+// same placement (0, 0.01, 0) with the same hidden shell meshes and the
+// same furniture adjust, plus a simple room shell (wood floor + 4 walls)
+// because the pack is furniture + parquet, not a room. Viewer-only; the
+// game already has its ballroom. The environment shows for the whole
+// dance sequence and hides again on exit (the grid comes back).
+let danceEnv = null, danceEnvPackLoaded = false;
+const DANCE_ENV_HIDE = [
+  'burgundy damask', 'walnut moulding', 'walnut joinery', 'ochre cornice',
+  'aisle damask', 'walnut trim', 'raised walnut', 'gilt capital', 'aisle tin', 'column plaster', 'fluted aisle column', 'moulded capital',
+  'dark iron', 'gilt tin relief', 'gallery iron',
+  'blue evening',
+];
+function danceEnvPackPieceGroup(g, names, center, to, scale, rotY) {
+  const grp = new THREE.Group();
+  grp.position.set(to[0], to[1], to[2]);
+  grp.scale.set(scale[0], scale[1], scale[2]);
+  grp.rotation.y = rotY || 0;
+  const found = [];
+  g.traverse((o) => { if (o.isMesh && names.includes(o.name)) found.push(o); });
+  if (!found.length) return;
+  for (const m of found) { m.position.set(-center[0], -center[1], -center[2]); grp.add(m); }
+  g.add(grp);
+}
+function danceEnvPackChairNames(i) {
+  const suf = (n) => n === 0 ? '' : '.' + String(n).padStart(3, '0');
+  const names = ['Padded Velvet Seat', 'Carved Seat Frame', 'Tuft Buttons'].map((b) => b + suf(i));
+  for (let j = 0; j < 4; j++) names.push('Sweep Taper Leg' + suf(i * 4 + j));
+  for (let j = 0; j < 2; j++) names.push('Shield Back' + suf(i * 2 + j));
+  return names;
+}
+function danceEnvAdjustFurniture(g) {
+  // Same placement as the ballroom pages (2026-12-06): piano scaled up to
+  // 2.73 m in the NE corner, tables + chairs at the room corners.
+  danceEnvPackPieceGroup(g, ['0000__Mesh'], [2.46, 0.56, 0.51], [13.5, 0.56, -12.0], [2.1, 1.0, 1.35], 0);
+  const tableCenters = [[2.66, 0.21, -4.90], [4.06, 0.21, -2.74], [5.10, 0.21, -1.13]];
+  const tableTos = [[-14.5, 0.38, -12.5], [-12, 0.38, 12.5], [16, 0.38, 12]];
+  tableCenters.forEach((c, i) => {
+    const suf = i === 0 ? '' : '.' + String(i).padStart(3, '0');
+    danceEnvPackPieceGroup(g, ['Table Pedestal' + suf, 'Pleated Brocade Drape' + suf], c, tableTos[i], [1.5, 1.8, 1.5], 0);
+  });
+  const chairCenters = [[0.48, 0.27, 2.12], [0.79, 0.285, 3.03], [1.43, 0.285, 1.79], [1.76, 0.285, 2.49], [2.32, 0.30, -5.26], [2.86, 0.30, -4.45], [3.71, 0.30, -3.09], [4.26, 0.30, -2.29], [4.75, 0.30, -1.49], [5.30, 0.30, -0.68]];
+  const chairTos = [
+    [[-15.35, 0.4455, -12.5], 0.420], [[-14.5, 0.4703, -13.35], -2.718], [[-13.65, 0.4703, -12.5], -1.059],
+    [[-12.85, 0.4703, 12.5], -2.998], [[-12, 0.495, 13.35], 2.845], [[-11.15, 0.495, 12.5], -0.191],
+    [[15.15, 0.495, 12], 1.274], [[16, 0.495, 12.85], -1.761], [[16.85, 0.495, 12], -1.868],
+    [[13.5, 0.495, -10.6], -1.761],
+  ];
+  chairCenters.forEach((c, i) => {
+    danceEnvPackPieceGroup(g, danceEnvPackChairNames(i), c, chairTos[i][0], [1.15, 1.65, 1.15], chairTos[i][1]);
+  });
+}
+function ensureDanceEnv() {
+  if (danceEnv) { danceEnv.visible = true; grid.visible = false; return; }
+  danceEnv = new THREE.Group();
+  // Room shell, same size and colours as the game room (40 x 28 m, wood
+  // floor, dark-red walls 6 m tall). No ceiling — the viewer looks
+  // slightly down and the dark background above the walls reads fine.
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 28), new THREE.MeshStandardMaterial({ color: 0x6b4a26, roughness: 0.8 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0; danceEnv.add(floor);
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x5a2f22, roughness: 0.9 });
+  const wall = (x, z, w, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 6, d), wallMat); m.position.set(x, 3, z); danceEnv.add(m); };
+  wall(0, -14.5, 42, 1); wall(0, 14.5, 42, 1); wall(-20.5, 0, 1, 28); wall(20.5, 0, 1, 28);
+  scene.add(danceEnv);
+  grid.visible = false;
+  // Pack GLB, async and once: parquet + drapes + chandeliers + furniture.
+  // If it fails to load, the floor + walls still show.
+  if (!danceEnvPackLoaded) {
+    danceEnvPackLoaded = true;
+    gltfLoader.load('assets/env/ballroom/ballroom.glb', (gltf) => {
+      const g = new THREE.Group(); g.add(gltf.scene);
+      const norm = (t) => t.toLowerCase().replace(/_/g, ' ');
+      g.traverse((o) => { if (o.isMesh && DANCE_ENV_HIDE.some((h) => norm(o.name).includes(norm(h)))) o.visible = false; });
+      danceEnvAdjustFurniture(g);
+      g.position.set(0, 0.01, 0);
+      danceEnv.add(g);
+    }, undefined, () => {});
+  }
+}
+function hideDanceEnv() {
+  if (danceEnv) danceEnv.visible = false;
+  grid.visible = true;
+}
 const danceSubEl = document.getElementById('danceSub');
 const danceSubNameEl = document.getElementById('danceSubName');
 const danceSubLineEl = document.getElementById('danceSubLine');
@@ -2067,12 +2156,14 @@ async function startDanceMode() {
   // single-model fit so both walk-away endpoints stay in view.
   fitCenter.set(0, 0.9, 0); fitDist = 5;
   resetView();
+  ensureDanceEnv(); // ballroom floor + walls + pack for the dance (2026-12-06)
   refreshGizmoTarget();
   // Dance camera takes over (2026-12-06): OrbitControls off while the
   // sequence directs the camera; danceTick drives it, and the animate
   // loop skips controls.update() until exit.
   controls.enabled = false;
-  danceCamOn = true; danceOrbitAngle = null; danceCamLook = null;
+  camera.fov = DANCE_CAM_FOV; camera.updateProjectionMatrix(); // wider framing for the dance
+  danceCamOn = true; danceOrbitAngle = null; danceSoloAngle = null; danceCamLook = null;
   danceActive = true; dancePlaying = true;
   danceStartFromTop();
   setStatus('Dance Sequences — Handoff: Kyle + Rochelle\nRumba + 5 lead/follow flourishes (10 salsa clips), 6 lines, embrace + kiss, walk-away to finish.');
@@ -2224,33 +2315,57 @@ function danceTick(dt) {
     }
     if (danceWalkT >= 0.6 + DANCE_WALK_TIME) danceFinishWalkAway();
   }
-  // Dance camera (2026-12-06): orbit slowly around the pair on the
-  // Rumba (and the kiss), close-up on the lead during a flourish, back
-  // to the duo wide when it ends. Smooth lerps; OrbitControls is off
-  // while it runs (see startDanceMode / exitDanceMode). The orbit
-  // (4.2 m) and the close-up (2.2 m from Kyle) stay clear of the pair.
+  // Dance camera (2026-12-06, reworked: tracking + full-body framing +
+  // active orbit + orbiting solo shots): the target is the pair's live
+  // midpoint every frame, so the dancers stay centred as they move
+  // (close hold, step-apart, kiss, walk-away); the distance is computed
+  // from the pair's spread and the screen aspect, so both dancers fit
+  // head-to-toe on any screen shape. The base dance gets a clearly
+  // active orbit; a flourish gets a slow orbit around the solo dancer
+  // instead of one fixed tight angle. Smooth lerps; OrbitControls is
+  // off while it runs (see startDanceMode / exitDanceMode). The viewer
+  // scene is an open grid with no walls or furniture, so the orbit only
+  // has to clear the pair itself.
   if (danceCamOn && kyle && rochelle) {
-    if (!danceCamLook) danceCamLook = new THREE.Vector3(0, 1.2, 0);
-    if (danceOrbitAngle === null) danceOrbitAngle = Math.atan2(camera.position.x, camera.position.z);
+    const kp = kyle.group.position, rp = rochelle.group.position;
+    const mid = new THREE.Vector3((kp.x + rp.x) / 2, 0, (kp.z + rp.z) / 2);
+    const sep = Math.hypot(kp.x - rp.x, kp.z - rp.z);
+    if (!danceCamLook) danceCamLook = new THREE.Vector3(mid.x, DANCE_CAM_LOOK_Y, mid.z);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const aspect = Math.max(camera.aspect || 1, 0.4);
+    // Distance so the subject fits vertically (head-to-toe + margin)
+    // and horizontally (spread + arm margin), on any screen shape.
+    const fitDist = (halfW, halfH) => Math.max(halfH / tanV, halfW / (tanV * aspect));
+    const elev = 0.21; // ~12 deg elevation: a gentle high angle that keeps feet in frame
     let wantPos, wantLook;
     if (dancePhase === 'flourish') {
-      // Close-up on the highlighted dancer: the lead (Kyle), still on
-      // the solo variation while Rochelle is back on the Rumba.
-      // Front-left three-quarter of Kyle (he faces Rochelle, -X).
-      const kp = kyle.group.position;
-      const dir = new THREE.Vector3(-0.7, 0, 0.7).normalize();
-      wantPos = new THREE.Vector3(kp.x + dir.x * 2.2, 1.7, kp.z + dir.z * 2.2);
-      wantLook = new THREE.Vector3(kp.x, 1.35, kp.z);
-    } else if (dancePhase === 'walkaway' || dancePhase === 'done') {
-      // Wide shot for the walk-away / finish (the reset front view).
-      wantPos = new THREE.Vector3(0, 1.4, 5);
-      wantLook = new THREE.Vector3(0, 1.1, 0);
+      // Solo shot: orbit slowly around the highlighted dancer (the lead,
+      // Kyle) so the move is seen from several angles, pulled back far
+      // enough that his whole body stays in frame head-to-toe. The angle
+      // starts from where the camera already is, so there is no snap.
+      if (danceSoloAngle === null) {
+        danceSoloAngle = Math.atan2(camera.position.x - kp.x, camera.position.z - kp.z);
+      }
+      danceSoloAngle += dt * DANCE_SOLO_ORBIT_SPEED;
+      const d = Math.max(fitDist(0.95, 1.15), 2.4);
+      wantPos = new THREE.Vector3(kp.x + Math.sin(danceSoloAngle) * d * Math.cos(elev), DANCE_CAM_LOOK_Y + d * Math.sin(elev), kp.z + Math.cos(danceSoloAngle) * d * Math.cos(elev));
+      wantLook = new THREE.Vector3(kp.x, DANCE_CAM_LOOK_Y, kp.z);
     } else {
-      // Rumba / kiss / line: slow orbit (angle advances only here, so
-      // it resumes where it left off after a flourish).
-      danceOrbitAngle += dt * 0.12;
-      wantPos = new THREE.Vector3(Math.sin(danceOrbitAngle) * 4.2, 1.8, Math.cos(danceOrbitAngle) * 4.2);
-      wantLook = new THREE.Vector3(0, 1.2, 0);
+      // Duo: active orbit around the pair's live midpoint; the distance
+      // grows with their spread so both stay in frame — close hold,
+      // kiss, step-apart, and the walk-away as they part (up to ~5.7 m
+      // apart, so the camera pulls well back by the end of it).
+      if (danceSoloAngle !== null) {
+        // Just left a flourish: resume the duo orbit from where the
+        // camera actually is, instead of swinging back to a stale angle.
+        danceOrbitAngle = Math.atan2(camera.position.x - mid.x, camera.position.z - mid.z);
+        danceSoloAngle = null;
+      }
+      if (danceOrbitAngle === null) danceOrbitAngle = Math.atan2(camera.position.x - mid.x, camera.position.z - mid.z);
+      danceOrbitAngle += dt * DANCE_ORBIT_SPEED;
+      const d = Math.max(fitDist(sep / 2 + 0.7, 1.15), 2.8);
+      wantPos = new THREE.Vector3(mid.x + Math.sin(danceOrbitAngle) * d * Math.cos(elev), DANCE_CAM_LOOK_Y + d * Math.sin(elev), mid.z + Math.cos(danceOrbitAngle) * d * Math.cos(elev));
+      wantLook = new THREE.Vector3(mid.x, DANCE_CAM_LOOK_Y, mid.z);
     }
     const ck = Math.min(1, dt * 2.2);
     camera.position.lerp(wantPos, ck);
@@ -2259,13 +2374,15 @@ function danceTick(dt) {
   }
 }
 function exitDanceMode() {
+  hideDanceEnv(); // ballroom back off, grid back on
   if (!danceActive && !danceChars.length) { danceSyncButtons(); return; }
   danceChars.forEach(ch => { if (ch.mixer) ch.mixer.stopAllAction(); if (ch.group) scene.remove(ch.group); });
   danceChars = [];
   danceActive = false; dancePlaying = false; dancePhase = 'idle';
   danceSubEl.hidden = true;
   danceReadEl.textContent = '';
-  danceCamOn = false; danceOrbitAngle = null; danceCamLook = null;
+  danceCamOn = false; danceOrbitAngle = null; danceSoloAngle = null; danceCamLook = null;
+  camera.fov = 50; camera.updateProjectionMatrix(); // back to the normal viewer framing
   controls.enabled = camMode === 'orbit'; // hand the camera back
   danceSyncButtons();
   refreshGizmoTarget();
