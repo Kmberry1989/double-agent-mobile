@@ -849,7 +849,34 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(90,90), texturedMat(0x6f7d
 ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
 wetMats.push(ground.material);
 // Perimeter + courtyard structures. Coordinates are in metres, centre is (0,0).
-box(0,-42,90,2,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(0,42,90,2,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(-42,0,2,90,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(42,0,2,90,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]});
+box(0,-42,90,2,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(0,42,90,2,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(-42,-13,2,64,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(-42,33,2,24,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(42,0,2,90,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]});
+// ---------- Crawl duct entry (prototype, Hard Entry v1.17) ----------
+// A low duct through the west perimeter wall at z 19..21, opening onto an
+// outside lot (x -58..-42, z 12..28). The duct is 1.1 m tall — the player
+// must crouch (C) or crawl to pass through; standing players are blocked
+// at the mouth (see the duct gate in collides()). Inside the duct the
+// player is hidden from guards and cameras (see inDuct). The outside lot
+// is open ground, so the patrol guard out there gets a long, clear
+// sightline — the tradeoff for using the duct instead of the normal spawn.
+// Duct channel (walkable): x -45..-39, z 19.2..20.8.
+const DUCT = { x0:-45, x1:-39, z0:19.2, z1:20.8 };
+function inDuctZone(x, z){ return x >= DUCT.x0 && x <= DUCT.x1 && z >= DUCT.z0 && z <= DUCT.z1; }
+// Duct side walls (1.2 m tall, low enough to read as a crawl space).
+box(-42, 21, 6, 0.4, 1.2, 0x4a4a44, undefined, { material:'metal', texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp', texRepeat:[1,1] });
+box(-42, 19, 6, 0.4, 1.2, 0x4a4a44, undefined, { material:'metal', texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp', texRepeat:[1,1] });
+// Duct roof: a low dark slab over the channel. Visual only (not an
+// obstacle) so it never blocks movement; the duct gate + inDuct flag
+// handle the crawl/hide rules.
+const ductRoof = new THREE.Mesh(new THREE.BoxGeometry(6, 0.15, 2.4), mat(0x2a2a26));
+ductRoof.position.set(-42, 1.18, 20); ductRoof.castShadow = true; ductRoof.receiveShadow = true; scene.add(ductRoof);
+// Outside lot ground (concrete, matches the courtyard slab).
+const lotGround = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), texturedMat(0x6f7d5a, 'assets/textures/ground/ground_concrete_slab_1024.webp', 2, 2));
+lotGround.rotation.x = -Math.PI/2; lotGround.position.set(-50, 0.02, 20); lotGround.receiveShadow = true; scene.add(lotGround); wetMats.push(lotGround.material);
+// Outside lot fences (west / north / south). East side is the courtyard
+// west wall — the duct is the only way in or out.
+box(-58, 20, 2, 16, 3, 0x555a55, undefined, { texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp', texRepeat:[2,1] });
+box(-50, 12, 16, 2, 3, 0x555a55, undefined, { texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp', texRepeat:[2,1] });
+box(-50, 28, 16, 2, 3, 0x555a55, undefined, { texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp', texRepeat:[2,1] });
 brokenBrickWall(-20,-18,14,2,3,true); brokenBrickWall(18,-12,16,2,3,false); box(-8,10,16,2,3,0x777777,undefined,{destructible:true,hp:250,texture:'assets/textures/props/prop_sandbag_wall_hessian_1024.webp',texRepeat:[5,1]});
 box(22,18,12,2,3,0x777777,undefined,{destructible:true,hp:250,texture:'assets/textures/props/prop_sandbag_wall_sagging_spill_1024.webp',texRepeat:[5,1]}); brokenBrickWall(-28,24,12,2,3,false); brokenBrickWall(8,-26,18,2,3,true);
 box(-14,0,3,3,1.2,0xa0824a,undefined,{destructible:true,hp:150,material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp',texRepeat:[1,1]}); box(-10,2,3,3,1.2,0xa0824a,undefined,{destructible:true,hp:150,material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_no_stains_1024.webp',texRepeat:[1,1]}); box(12,6,3,3,1.2,0xa0824a,undefined,{destructible:true,hp:150,material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp',texRepeat:[1,1]});
@@ -1799,7 +1826,10 @@ const head = new THREE.Mesh(new THREE.SphereGeometry(0.32,16,12), mat(0xd8b08a))
 const gun = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,0.9), mat(0x111111)); gun.position.set(0.35,1.35,0.5); player.add(gun);
 const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.7,0.16), mat(0x2a3a4a)); armL.position.set(-0.55,1.35,0); player.add(armL);
 const armR = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.7,0.16), mat(0x2a3a4a)); armR.position.set(0.55,1.35,0.3); player.add(armR);
-player.position.set(-38, CHAR_LIFT, 38);
+// Crawl-duct entry (prototype): ?entry=duct spawns the player in the
+// outside lot, facing the duct — the alternate way into the courtyard.
+if (new URLSearchParams(location.search).get('entry') === 'duct') player.position.set(-54, CHAR_LIFT, 26);
+else player.position.set(-38, CHAR_LIFT, 38);
 const dmRemote = new THREE.Group();
 const dmRemoteBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.48,1.15,4,8),new THREE.MeshStandardMaterial({color:0xc83e43,roughness:.75}));
 dmRemoteBody.position.y=1.05;dmRemote.add(dmRemoteBody);
@@ -2108,6 +2138,10 @@ let crawling = false, sneaking = false, rolling = false, leanAmt = 0, touchLean 
 // coverYaw = the yaw that faces along that normal. See findCoverWall /
 // tryEnterCover / exitCover near tryInteract.
 let inCover = false, coverNx = 0, coverNz = 0, coverYaw = 0;
+// Crawl duct (prototype entry): true while the player is inside the duct
+// channel — guards and cameras cannot see them there (see updateGuard /
+// updateCameras). Updated once per frame in the main loop.
+let inDuct = false;
 let rollT = 0, rollDirX = 0, rollDirZ = 1;
 const ROLL_MOVE_T = 1.0, ROLL_SPEED = 5.5; // roll travels ~5.5 m over 1 s
 function cycleStance(){
@@ -2541,7 +2575,12 @@ const guards = [
   makeGuard(15,15,[[15,15],[28,15],[28,28],[15,28]]),
   makeGuard(-25,-25,[[-25,-25],[-25,-5],[-35,-5]]),
   makeGuard(25,-30,[[25,-30],[25,-10],[35,-10]]),
-  makeGuard(0,20,[[0,20],[0,30],[15,20]])
+  makeGuard(0,20,[[0,20],[0,30],[15,20]]),
+  // Crawl-duct outside guard (prototype): patrols the outside lot along
+  // its centreline (z=20), straight at the duct mouth. The lot is open,
+  // so this guard gets a long, clear sightline across it — the tradeoff
+  // for entering through the duct. Never enters the duct channel.
+  makeGuard(-56,20,[[-56,20],[-46,20]])
 ];
 if(dmAnyMode) guards.forEach(g=>{g.group.visible=false;if(g.cone)g.cone.visible=false;});
 // ---------- Experimental guard animation (secondary, never breaks AI) ----------
@@ -2642,9 +2681,26 @@ const CAM_HEAD_TEX = 'assets/textures/raw/painted-metal-blue.jpg';
 });
 if(dmAnyMode)cameras.forEach(c=>{c.pole.visible=false;c.head.visible=false;c.cone.visible=false;});
 
-function collides(nx,nz){
+// low: the mover is crouched/crawling and may use the duct (defaults to
+// the player's posture); cx/cz: the mover's current position (defaults to
+// the player's). Guards always pass low=false — they never enter the duct.
+function collides(nx,nz,low,cx,cz){
+  if (low === undefined) low = (crouching || crawling);
+  if (cx === undefined){ cx = player.position.x; cz = player.position.z; }
+  // Crawl duct gate (prototype) FIRST, before the bounds exception: the
+  // duct mouth (x -45..-41) sits outside the +-41 bounds, and the lot
+  // exception below would otherwise let a standing mover walk straight
+  // in. The duct is only 1.1 m tall, so a standing mover cannot ENTER
+  // it — crouch (C) or crawl to pass. Already inside (entered low): free
+  // to move and exit.
+  if (!low && inDuctZone(nx,nz) && !inDuctZone(cx,cz)) return true;
   for (const o of obstacles) if (nx>o.minX-0.5 && nx<o.maxX+0.5 && nz>o.minZ-0.5 && nz<o.maxZ+0.5) return true;
-  if (Math.abs(nx)>41 || Math.abs(nz)>41) return true;
+  if (Math.abs(nx)>41 || Math.abs(nz)>41){
+    // Crawl-duct outside lot (prototype): the lot west of the courtyard
+    // (x -58..-42, z 12..28) is walkable; the lot fences keep it bounded.
+    if (nx>=-58 && nx<=-42 && nz>=12 && nz<=28) return false;
+    return true;
+  }
   return false;
 }
 const ray = new THREE.Raycaster();
@@ -4777,7 +4833,7 @@ function updateGuard(g, dt, now){
   if (g.kbX || g.kbZ){
     const k = Math.exp(-5 * dt);
     const nx = gp.x + g.kbX * dt, nz = gp.z + g.kbZ * dt;
-    if (!collides(nx, nz)){ gp.x = nx; gp.z = nz; }
+    if (!collides(nx, nz, false, gp.x, gp.z)){ gp.x = nx; gp.z = nz; }
     g.kbX *= k; g.kbZ *= k;
     if (Math.hypot(g.kbX, g.kbZ) < 0.1){ g.kbX = 0; g.kbZ = 0; }
   }
@@ -4788,7 +4844,7 @@ function updateGuard(g, dt, now){
   const fwd = new THREE.Vector3(Math.sin(g.yaw),0,Math.cos(g.yaw));
   const angle = Math.acos(Math.max(-1,Math.min(1,fwd.dot(toP))));
   const eye = new THREE.Vector3(gp.x,1.6,gp.z), target = new THREE.Vector3(p.x,1.4,p.z);
-  const seen = dist<19 && angle<0.65 && hasLOS(eye,target) && !inCover; // in cover the player is hidden — guards cannot see or shoot them
+  const seen = dist<19 && angle<0.65 && hasLOS(eye,target) && !inCover && !inDuct; // in cover the player is hidden — guards cannot see or shoot them
   const crouchFactor = playerStealthFactor();
   const sprinting = (keys['ShiftLeft'] || keys['ShiftRight'] || touchSprint || touchSprintToggle) && !sneaking && !crouching;
   if (seen){
@@ -4847,7 +4903,7 @@ function updateGuard(g, dt, now){
   g.yaw += dy * Math.min(1, dt*6);
   if (speed>0){
     const nx = gp.x + Math.sin(g.yaw)*speed*dt, nz = gp.z + Math.cos(g.yaw)*speed*dt;
-    if (!collides(nx,nz)){ gp.x=nx; gp.z=nz; }
+    if (!collides(nx,nz,false,gp.x,gp.z)){ gp.x=nx; gp.z=nz; }
   }
   g.lastSpeed = speed;
   g.group.rotation.y = g.yaw;
@@ -4863,7 +4919,7 @@ function updateCameras(dt){
     const dist = toP.length();
     const fwd = new THREE.Vector3(Math.sin(c.yaw),0,Math.cos(c.yaw));
     const angle = Math.acos(Math.max(-1,Math.min(1,fwd.dot(toP.clone().normalize()))));
-    const seen = dist<16 && angle<0.6 && hasLOS(new THREE.Vector3(c.x,4,c.z), new THREE.Vector3(player.position.x,1.4,player.position.z));
+    const seen = dist<16 && angle<0.6 && hasLOS(new THREE.Vector3(c.x,4,c.z), new THREE.Vector3(player.position.x,1.4,player.position.z)) && !inDuct;
     if (seen && !gameOver && !won){
       detection = Math.min(100, detection + 40*dt*playerStealthFactor()); // cameras respect crawl/sneak too (2026-11-14)
       if (detection>=100){ guards.forEach(g=>{ if(!g.dead){ g.state='ALERT'; g.lastKnown=player.position.clone(); g.meter=100; } }); }
@@ -5173,6 +5229,7 @@ function animate(){
     // (triggered on Space), not a loop — fall is the airborne loop.
     if (currentAnim !== 'jump') updatePlayerAnimation(currentAnim, weapon, aiming, crouching);
     if(!dmAnyMode){
+      inDuct = inDuctZone(player.position.x, player.position.z);
       guards.forEach(g=>updateGuard(g,dt,now));
       guards.forEach(g=>updateGuardAnimation(g,dt));
     }
