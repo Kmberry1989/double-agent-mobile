@@ -205,7 +205,6 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const MODELS = [
   { group: 'Characters (FBX)', items: [
     ['Agent Kyle', 'assets/characters/Agent_Kyle.fbx', 'fbx', ''],
-    ['Donald (tux FBX)', 'assets/characters/Donald_tux.fbx', 'fbx', ''],
     ['Enemy terror 1', 'assets/characters/enemy-terror1.fbx', 'fbx', ''],
     ['Enemy terror 2', 'assets/characters/enemy-terror2.fbx', 'fbx', ''],
     ['Enemy terror 3', 'assets/characters/enemy-terror3.fbx', 'fbx', ''],
@@ -2343,7 +2342,8 @@ danceSyncButtons();
 //    Kyle_combat.fbx -> Combat Kyle; Rochelle_undercover.fbx (+ the
 //    textured/gown GLBs of the same character) -> Rochelle;
 //    Rochelle_combat.fbx -> Combat Rochelle.
-//  - Guests (4) split: Donald.fbx (+ both tux files) -> Donald (own
+//  - Guests (4) split: Donald.fbx (+ Donald_tux.glb; the Donald_tux.fbx
+//    is unrigged and is not offered) -> Donald (own
 //    section); Kristen.fbx + Vickie.fbx (+ their gown GLBs) -> Female
 //    guests; Eric.fbx (+ Eric_tux.glb) -> Male guests.
 //  - Terrorists (5) + Halloween Terrorists (5) + Mall Terrorists (5)
@@ -2421,7 +2421,7 @@ const LIB_TYPES = [
     exclude: ['Female_Crouch_Pose', 'Female_Crouch_Pose_2', 'Female_Crouch_Pose_3', 'Female_Laying_Pose', 'Female_Sitting_Pose', 'Female_Standing_Pose', 'Female_Standing_Pose_2', 'Hostage_Situation_Idle_Hostage', 'Ninja_Idle', 'Walk_Rifle_Forward', 'Run_And_Throw_Grenade'],
     extraSlots: Object.assign({}, LIB_NONAGENT_SLOTS, { drunkIdle: 'Drunk_Idle', drunkWalk: 'Drunk_Walk', drunkStumble: 'Drunk_Stumbling_Walking', salsa: 'Female_Salsa_Dancing', rumba: 'Rumba_Dancing' }) },
   { id: 'donald', label: 'Donald', agent: false,
-    models: ['Donald', 'Donald (tux FBX)', 'Donald tux'],
+    models: ['Donald', 'Donald tux'],
     cats: ['Ballroom guests & Donald', 'Unwired gestures & dance'],
     include: [],
     exclude: ['Female_Crouch_Pose', 'Female_Crouch_Pose_2', 'Female_Crouch_Pose_3', 'Female_Laying_Pose', 'Female_Sitting_Pose', 'Female_Standing_Pose', 'Female_Standing_Pose_2', 'Hostage_Situation_Idle_Hostage', 'Ninja_Idle', 'Walk_Rifle_Forward', 'Run_And_Throw_Grenade'],

@@ -1106,10 +1106,15 @@ function modelBoneSet(model) {
 // plays them through its own mixer. Besides idle/walk: the hostage
 // crouch/kneel clips (shoppers crouch in place, cowering) and the
 // terrorist aim/hold clips (guards aim, patrols walk weapon-up).
+// Strafe + turn clips are part of the set too (same as the theater):
+// a pure sideways step plays a strafe clip instead of a forward walk,
+// so the feet no longer slide on strafes.
 // A clip that fails to load simply never appears in mxClips, and
 // playNpcClip falls back — nothing crashes.
 const mxClips = {};
 [['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'],
+ ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'],
+ ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx'],
  ['crouch', 'Crouch_Idle.fbx'], ['crouchIdle2', 'Idle_Crouching.fbx'],
  ['kneel', 'Pistol_Kneeling_Idle.fbx'], ['crouchF', 'Female_Crouch_Pose.fbx'],
  ['crouchM', 'Male_Crouch_Pose.fbx'],
@@ -1399,6 +1404,13 @@ function updateAlly(dt) {
 function playPlayerClip(key) {
   if (!playerChar.mixer) return;
   playCharClip(playerChar, key); mixer = playerChar.mixer;
+}
+// Movement clip: pure sideways (no forward/back) side-steps facing
+// forward — the character does NOT rotate to face the strafe direction.
+// Anything else moving is the walk loop. Same as the theater/ballroom.
+function moveClipKey(fx, fz, ml) {
+  if (ml > 0.1 && fz === 0 && fx !== 0) return fx > 0 ? 'strafeRight' : 'strafeLeft';
+  return 'walk';
 }
 
 // ---- NPCs ----
@@ -3163,7 +3175,7 @@ function animate() {
     // already advanced it); the normal walk/idle switch stays out.
     if (mixer && !introActive) {
       mixer.update(dt);
-      playPlayerClip(ml > 0.1 ? 'walk' : 'idle');
+      playPlayerClip(ml > 0.1 ? moveClipKey(fx, fz, ml) : 'idle');
     }
     // Defuse: hold USE (E / DEFUSE button / Square) near a live bomb
     // for 3 s. Releasing or walking away resets progress. No defusing

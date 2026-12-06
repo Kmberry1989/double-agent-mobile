@@ -482,9 +482,14 @@ function modelBoneSet(model) {
   return set;
 }
 // Shared walk/idle clips (Mixamo, metre-scale). Loaded once; every
-// character plays them through its own mixer.
+// character plays them through its own mixer. Strafe + turn clips are
+// part of the set too (same minimal movement set as the theater): a
+// pure sideways step plays a strafe clip instead of a forward walk, so
+// the feet no longer slide on strafes.
 const mxClips = {};
-[['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx']].forEach(([key, file]) => {
+[['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'],
+ ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'],
+ ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
     if (raw) mxClips[key] = stripRootTravel(raw);
@@ -529,6 +534,13 @@ fbxLoader.load('assets/characters/Kyle_undercover.fbx', (obj) => {
 function playPlayerClip(key) {
   if (!playerChar.mixer) return;
   playCharClip(playerChar, key); mixer = playerChar.mixer;
+}
+// Movement clip: pure sideways (no forward/back) side-steps facing
+// forward — the character does NOT rotate to face the strafe direction.
+// Anything else moving is the walk loop. Same as the theater/ballroom.
+function moveClipKey(fx, fz, ml) {
+  if (ml > 0.1 && fz === 0 && fx !== 0) return fx > 0 ? 'strafeRight' : 'strafeLeft';
+  return 'walk';
 }
 
 // ---- NPCs ----
@@ -1099,7 +1111,7 @@ function animate() {
     player.rotation.y = modelYaw;
     if (mixer) {
       mixer.update(dt);
-      playPlayerClip(ml > 0.1 ? 'walk' : 'idle');
+      playPlayerClip(ml > 0.1 ? moveClipKey(fx, fz, ml) : 'idle');
     }
     // Win is immediate on the 5th stop (see stopTerrorist) — no EXFIL walk.
   } else if (mixer) {
