@@ -1953,6 +1953,8 @@ const DANCE_ENV_HIDE = [
   'aisle damask', 'walnut trim', 'raised walnut', 'gilt capital', 'aisle tin', 'column plaster', 'fluted aisle column', 'moulded capital',
   'dark iron', 'gilt tin relief', 'gallery iron',
   'blue evening',
+  'turned crystal column', 'crystal drops', 'bronze candle cups', 'eight lit candles', 'canopy and hanging rod', // pack chandeliers (hang at ~2 m; the game room has its own, raised)
+  '0005', '0006', // floating half-height pack pieces
 ];
 function danceEnvPackPieceGroup(g, names, center, to, scale, rotY) {
   const grp = new THREE.Group();
@@ -1977,20 +1979,20 @@ function danceEnvAdjustFurniture(g) {
   // 2.73 m in the NE corner, tables + chairs at the room corners.
   danceEnvPackPieceGroup(g, ['0000__Mesh'], [2.46, 0.56, 0.51], [13.5, 0.56, -12.0], [2.1, 1.0, 1.35], 0);
   const tableCenters = [[2.66, 0.21, -4.90], [4.06, 0.21, -2.74], [5.10, 0.21, -1.13]];
-  const tableTos = [[-14.5, 0.38, -12.5], [-12, 0.38, 12.5], [16, 0.38, 12]];
+  const tableTos = [[-14.5, 0.40, -12.5], [-12, 0.40, 12.5], [16, 0.40, 12]];
   tableCenters.forEach((c, i) => {
     const suf = i === 0 ? '' : '.' + String(i).padStart(3, '0');
-    danceEnvPackPieceGroup(g, ['Table Pedestal' + suf, 'Pleated Brocade Drape' + suf], c, tableTos[i], [1.5, 1.8, 1.5], 0);
+    danceEnvPackPieceGroup(g, ['Table Pedestal' + suf, 'Pleated Brocade Drape' + suf], c, tableTos[i], [2.0, 1.9, 2.0], 0);
   });
   const chairCenters = [[0.48, 0.27, 2.12], [0.79, 0.285, 3.03], [1.43, 0.285, 1.79], [1.76, 0.285, 2.49], [2.32, 0.30, -5.26], [2.86, 0.30, -4.45], [3.71, 0.30, -3.09], [4.26, 0.30, -2.29], [4.75, 0.30, -1.49], [5.30, 0.30, -0.68]];
   const chairTos = [
-    [[-15.35, 0.4455, -12.5], 0.420], [[-14.5, 0.4703, -13.35], -2.718], [[-13.65, 0.4703, -12.5], -1.059],
-    [[-12.85, 0.4703, 12.5], -2.998], [[-12, 0.495, 13.35], 2.845], [[-11.15, 0.495, 12.5], -0.191],
-    [[15.15, 0.495, 12], 1.274], [[16, 0.495, 12.85], -1.761], [[16.85, 0.495, 12], -1.868],
-    [[13.5, 0.495, -10.6], -1.761],
+    [[-15.35, 0.4995, -12.5], 0.420], [[-14.5, 0.4995, -13.35], -2.718], [[-13.65, 0.4995, -12.5], -1.059],
+    [[-12.85, 0.4995, 12.5], -2.998], [[-12, 0.4995, 13.35], 2.845], [[-11.15, 0.4995, 12.5], -0.191],
+    [[15.15, 0.4995, 12], 1.274], [[16, 0.4995, 12.85], -1.761], [[16.85, 0.4995, 12], -1.868],
+    [[13.5, 0.4995, -10.6], -1.761],
   ];
   chairCenters.forEach((c, i) => {
-    danceEnvPackPieceGroup(g, danceEnvPackChairNames(i), c, chairTos[i][0], [1.15, 1.65, 1.15], chairTos[i][1]);
+    danceEnvPackPieceGroup(g, danceEnvPackChairNames(i), c, chairTos[i][0], [1.4, 1.85, 1.4], chairTos[i][1]);
   });
 }
 function ensureDanceEnv() {
@@ -2400,6 +2402,10 @@ function exitDanceMode() {
   refreshGizmoTarget();
 }
 danceLoadBtn.addEventListener('click', startDanceMode);
+// Preload the ballroom env pack on page load (2026-12-06): the pack GLB is
+// 9.8 MB and pops in after the dance starts if first loaded on demand.
+// Loading it now (hidden) means it is ready when Handoff is clicked.
+ensureDanceEnv(); hideDanceEnv();
 dancePlayBtn.addEventListener('click', () => {
   if (!danceActive) return;
   dancePlaying = !dancePlaying;

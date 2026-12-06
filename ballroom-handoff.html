@@ -97,6 +97,23 @@ const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
 gltfLoader.setDRACOLoader(dracoLoader);
+// Room loading gate (2026-12-06): the ballroom pack GLB (9.8 MB) loads async
+// and pops in after first paint. Hold the Enter button until the pack
+// settles (loaded or failed — on failure the procedural fallbacks already
+// show, so the room is still complete) so the room reads as finished when
+// the player enters. The small prop GLBs (bar/table/chair/chandelier)
+// load in milliseconds and finish well before the pack.
+let roomLoadPending = 0;
+const roomStartBtn = document.getElementById('startBtn');
+const roomStartLabel = roomStartBtn ? roomStartBtn.textContent : '';
+function roomAssetSettle() {
+  if (roomLoadPending > 0) roomLoadPending--;
+  if (roomLoadPending === 0 && roomStartBtn) { roomStartBtn.disabled = false; roomStartBtn.textContent = roomStartLabel; }
+}
+function roomAssetStart() {
+  roomLoadPending++;
+  if (roomStartBtn) { roomStartBtn.disabled = true; roomStartBtn.textContent = 'Loading the ballroom…'; }
+}
 // GLB prop helper: fit a loaded model to target W/H/D (non-uniform, so it
 // matches the footprint it replaces), centre it in a group, and return the
 // group. The caller places the group: base-anchored props sit at y = targetH/2
@@ -390,8 +407,8 @@ addPainting(19.96, 7, -Math.PI / 2, 1.2, 1.6, PAINTING_TEXTURES[3]); // was west
 }
 // The red-gold carpet runners (main run + east branch) were removed —
 // their outlined border texture never lined up. The wood floor is
-// continuous now. The bar rug (medallion, single rug) stays.
-flatPlane(14, 0.04, 6, 6, 4, 0x5a2a3a, 'assets/textures/ballroom/ballroom_rug_medallion_large_1024.webp', 1, 1);
+// continuous now. The bar rug (medallion) was removed 2026-12-06 — the big
+// patterned rug in front of the bar read as clutter; the floor there is now clear wood.
 // Straight NE staircase REMOVED (2026-12-06, Kyle's call: incomplete —
 // saved to assets/levels/staircase-ne-saved.js for reuse later). The
 // balcony stays but is decorative-only (unreachable): no flight, no
@@ -553,13 +570,13 @@ const CHANDELIERS = [[-10, -4], [0, -1], [10, -4], [-10, 8], [0, 10], [10, 8]];
 const chandelierProc = [];
 CHANDELIERS.forEach(([x, z]) => {
   const s = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffd97a, emissive: 0xffc94d, emissiveIntensity: 1.2 }));
-  s.position.set(x, 4.85, z); scene.add(s); chandelierProc.push(s);
-  const l = new THREE.PointLight(0xffc94d, 80, 30); l.position.set(x, 4.45, z); scene.add(l);
+  s.position.set(x, 7.5, z); scene.add(s); chandelierProc.push(s);
+  const l = new THREE.PointLight(0xffc94d, 80, 30); l.position.set(x, 7.1, z); scene.add(l);
 });
 gltfLoader.load('assets/props/ballroom_chandelier.glb', (gltf)=>{
   CHANDELIERS.forEach(([x, z])=>{
     const g = fitPropGroup(gltf.scene.clone(), 1.65, 2.1, 1.65); if (!g) return;
-    g.position.set(x, 4.85, z); scene.add(g); applyTexToGroup(g, 'assets/textures/ballroom/ballroom_chandelier_crystal_glass_1024.webp');
+    g.position.set(x, 7.5, z); scene.add(g); applyTexToGroup(g, 'assets/textures/ballroom/ballroom_chandelier_crystal_glass_1024.webp');
   });
   chandelierProc.forEach((m)=>{ m.visible = false; });
 }, undefined, ()=>{});
@@ -768,23 +785,23 @@ function packChairNames(i) {
 function adjustBallroomPackFurniture(g) {
   // Piano: 1.30 x 1.11 x 1.12 m -> 2.73 x 1.11 x 1.51 m, NE corner.
   packPieceGroup(g, ['0000__Mesh'], [2.46, 0.56, 0.51], [13.5, 0.56, -12.0], [2.1, 1.0, 1.35], 0);
-  // Bistro tables: 0.46 x 0.42 x 0.45 m -> 0.69 x 0.76 x 0.68 m, corners.
+  // Bistro tables: 0.46 x 0.42 x 0.45 m -> 0.92 x 0.80 x 0.90 m, corners.
   const tableCenters = [[2.66, 0.21, -4.90], [4.06, 0.21, -2.74], [5.10, 0.21, -1.13]];
-  const tableTos = [[-14.5, 0.38, -12.5], [-12, 0.38, 12.5], [16, 0.38, 12]];
+  const tableTos = [[-14.5, 0.40, -12.5], [-12, 0.40, 12.5], [16, 0.40, 12]];
   tableCenters.forEach((c, i) => {
     const suf = i === 0 ? '' : '.' + String(i).padStart(3, '0');
-    packPieceGroup(g, ['Table Pedestal' + suf, 'Pleated Brocade Drape' + suf], c, tableTos[i], [1.5, 1.8, 1.5], 0);
+    packPieceGroup(g, ['Table Pedestal' + suf, 'Pleated Brocade Drape' + suf], c, tableTos[i], [2.0, 1.9, 2.0], 0);
   });
-  // Chairs: 0.40 x 0.57 x 0.40 m -> 0.46 x 0.94 x 0.46 m, 3 per table + 1 by the piano.
+  // Chairs: 0.40 x 0.54 x 0.36 m -> 0.56 x 1.00 x 0.50 m, 3 per table + 1 by the piano.
   const chairCenters = [[0.48, 0.27, 2.12], [0.79, 0.285, 3.03], [1.43, 0.285, 1.79], [1.76, 0.285, 2.49], [2.32, 0.30, -5.26], [2.86, 0.30, -4.45], [3.71, 0.30, -3.09], [4.26, 0.30, -2.29], [4.75, 0.30, -1.49], [5.30, 0.30, -0.68]];
   const chairTos = [
-    [[-15.35, 0.4455, -12.5], 0.420], [[-14.5, 0.4703, -13.35], -2.718], [[-13.65, 0.4703, -12.5], -1.059],
-    [[-12.85, 0.4703, 12.5], -2.998], [[-12, 0.495, 13.35], 2.845], [[-11.15, 0.495, 12.5], -0.191],
-    [[15.15, 0.495, 12], 1.274], [[16, 0.495, 12.85], -1.761], [[16.85, 0.495, 12], -1.868],
-    [[13.5, 0.495, -10.6], -1.761],
+    [[-15.35, 0.4995, -12.5], 0.420], [[-14.5, 0.4995, -13.35], -2.718], [[-13.65, 0.4995, -12.5], -1.059],
+    [[-12.85, 0.4995, 12.5], -2.998], [[-12, 0.4995, 13.35], 2.845], [[-11.15, 0.4995, 12.5], -0.191],
+    [[15.15, 0.4995, 12], 1.274], [[16, 0.4995, 12.85], -1.761], [[16.85, 0.4995, 12], -1.868],
+    [[13.5, 0.4995, -10.6], -1.761],
   ];
   chairCenters.forEach((c, i) => {
-    packPieceGroup(g, packChairNames(i), c, chairTos[i][0], [1.15, 1.65, 1.15], chairTos[i][1]);
+    packPieceGroup(g, packChairNames(i), c, chairTos[i][0], [1.4, 1.85, 1.4], chairTos[i][1]);
   });
 }
 function loadEnvPack(path, opts) {
@@ -808,16 +825,19 @@ function loadEnvPack(path, opts) {
     g.position.set(opts.x, opts.y, opts.z);
     scene.add(g);
     if (opts.colliderFloorY !== undefined) addPackColliders(g, opts.colliderFloorY);
-  }, undefined, () => {});
+    if (opts.onSettle) opts.onSettle();
+  }, undefined, () => { if (opts.onSettle) opts.onSettle(); });
 }
 // Ballroom pack (ground floor). Pack floor at local y=0, so the group sits
 // 0.01 m up to put the parquet just above the room floor (no z-fighting).
 // 6 auto-colliders: piano, sideboard, 3 bistro tables, wrought filigree.
-loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.01, z: 0, colliderFloorY: 0, adjust: adjustBallroomPackFurniture, hide: [
+roomAssetStart(); loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.01, z: 0, colliderFloorY: 0, adjust: adjustBallroomPackFurniture, onSettle: roomAssetSettle, hide: [
   'burgundy damask', 'walnut moulding', 'walnut joinery', 'ochre cornice', // main wall shell (17.1 x 12.7 m)
   'aisle damask', 'walnut trim', 'raised walnut', 'gilt capital', 'aisle tin', 'column plaster', 'fluted aisle column', 'moulded capital', // west aisle + colonnade + ceiling slabs
   'dark iron', 'gilt tin relief', 'gallery iron', // railed walkway framework
   'blue evening', // pack windows (the room has its own)
+  'turned crystal column', 'crystal drops', 'bronze candle cups', 'eight lit candles', 'canopy and hanging rod', // pack chandeliers (hang at ~2 m, head height; the room has its own, raised)
+  '0005', '0006', // floating half-height pack pieces (y 2-4.7 m, reach neither floor nor ceiling)
 ] });
 
 // ---- Ballroom visual upgrades (2026-11-17) ----
