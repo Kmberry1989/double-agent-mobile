@@ -1838,11 +1838,12 @@ document.querySelectorAll('#movePad button').forEach(b => {
 // Loads Kyle + Rochelle together and plays the handoff dance outside the
 // game: Rumba as the talking dance, one lead/follow salsa flourish
 // between lines (Kyle leads, Rochelle follows — never both on a lead),
-// then both walk away and the sequence ends. No game page is touched;
+// an embrace + kiss (Kiss_Wide_Arms, once) after the last line, then
+// both walk away and the sequence ends. No game page is touched;
 // the single-character viewer above is untouched (loading a single
 // model exits this mode, and loading this mode clears the single
-// model). Only Rumba + the ten salsa clips are used, never any other
-// dance clip.
+// model). Only Rumba + the ten salsa clips + the kiss clip are used,
+// never any other dance clip.
 // Pair (verified in ballroom-handoff.html — the game itself uses these
 // two files for the handoff, NOT the tux/gown GLBs): Kyle_undercover.fbx
 // (the player; his model carries a PI turn, same as the game) and
@@ -1874,8 +1875,9 @@ const DANCE_LINES = [
 // Variation Eight); Rochelle answers with the complementary follow —
 // Female Salsa Dancing + the four short variations. Salsa Dance
 // Variation Five is neutral and pairs with either side. The flourish
-// lasts one loop of the lead (19.0, 18.9, 28.1, 21.6, 12.0 s); the
-// shorter follow repeats so it never freezes mid-pose.
+// lasts one loop of the lead, capped at 12 s (2026-12-06, no-loop: each
+// variation plays once; the shorter follow plays once, then blends back
+// to the Rumba for the rest of the flourish).
 const DANCE_SALSA = ['Female_Salsa_Dancing', 'Male_Partner_Salsa_Variation_Five', 'Male_Partner_Salsa_Variation_Two', 'Salsa_Dance_Variation_Five', 'Male_Partner_Salsa_Variation_One', 'Male_Salsa_Variation_Eight', 'Salsa_Dancing_Double_Twirl', 'Salsa_Dancing_Side_To_Side', 'Salsa_Dancing_Twirl_And_Clap', 'Salsa_Dancing_Up_And_Back'];
 const DANCE_FLOURISHES = [
   ['Male_Partner_Salsa_Variation_One', 'Female_Salsa_Dancing'],
@@ -1886,13 +1888,52 @@ const DANCE_FLOURISHES = [
 ];
 const DANCE_WALK = 'Walk_Unarmed_Forward';
 const DANCE_IDLE = 'Standing_Idle';
+const DANCE_KISS = 'Kiss_Wide_Arms'; // embrace + kiss beat before the walk-away (2026-12-06)
+const DANCE_FLOURISH_CAP = 12; // s, longest a between-lines flourish runs (same cap as the game)
+// Ground offsets (2026-12-06, same values as the game — see
+// ballroom-handoff.html DANCE_GROUND_Y): the 5 Mixamo clips downloaded
+// 2026-12-06 (and the Kiss clips) were authored on a shorter skeleton,
+// so played raw they sink the feet 0.14–0.17 m through the floor (the
+// Kiss clips 0.26–0.29 m). Shifting the Hips Y track up by these
+// clip-unit amounts at load brings the feet back to the Rumba baseline
+// (residual under 0.021 m on both characters, verified in Node with
+// three r160). The 5 originals + Rumba need no offset.
+// NOTE: dance clips are stripped WITHOUT the per-character Hips re-base
+// (stripRootTravel(raw, null) below). The game proves the dance clips are
+// grounded without it, and the re-base lifts Rochelle 0.12 m on dance
+// clips (her bindHipsY 0.603 vs the 0.538 standard) — that is the float
+// in this mode. The single-character viewer keeps its re-base.
+const DANCE_GROUND_Y = {
+  'Male_Salsa_Variation_Eight': 0.085,
+  'Salsa_Dancing_Double_Twirl': 0.085,
+  'Salsa_Dancing_Side_To_Side': 0.085,
+  'Salsa_Dancing_Twirl_And_Clap': 0.085,
+  'Salsa_Dancing_Up_And_Back': 0.085,
+  'Kiss_Wide_Arms': 0.152,
+};
+function groundDanceClip(clip, name) {
+  const dy = DANCE_GROUND_Y[name];
+  if (!dy) return clip;
+  const tracks = clip.tracks.map((t) => {
+    const nt = t.clone();
+    const bone = t.name.split('.')[0].toLowerCase();
+    if (bone.indexOf('hips') >= 0 && t.name.endsWith('.position')) {
+      for (let i = 1; i < nt.values.length; i += 3) nt.values[i] += dy;
+    }
+    return nt;
+  });
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
 const DANCE_WALK_SPEED = 0.9; // m/s, group translation (the walk clip is root-stripped, so it walks in place)
 const DANCE_WALK_TIME = 2.5; // s of walking after the 0.6 s turn
-let danceActive = false, dancePlaying = false, dancePhase = 'idle'; // idle | loading | line | flourish | walkaway | done
+let danceActive = false, dancePlaying = false, dancePhase = 'idle'; // idle | loading | line | flourish | kiss | walkaway | done
 let danceChars = []; // {key, name, group, model, mixer, cur, bindHipsY, home, homeYaw, walkDir, walkYaw}
 let danceClips = {}; // clip name -> {kyle: stripped clip, rochelle: stripped clip}
 let danceClipsReady = false;
 let danceLineIdx = 0, danceTimer = 0, danceWalkT = 0;
+let danceFlourishDur = 0, danceFlourishFollowDur = 0, danceFlourishFollowDone = false; // no-loop flourish state (2026-12-06)
+let danceKissT = 0, danceKissDur = 3.73; // embrace + kiss beat (2026-12-06)
+let danceCamOn = false, danceOrbitAngle = null, danceCamLook = null; // dance camera (2026-12-06)
 const danceSubEl = document.getElementById('danceSub');
 const danceSubNameEl = document.getElementById('danceSubName');
 const danceSubLineEl = document.getElementById('danceSubLine');
@@ -1933,12 +1974,14 @@ function dancePlayBoth(name, loopOnce) {
 }
 function dancePlayFlourish(lead, follow) {
   // Kyle leads, Rochelle follows — different clips at the same time,
-  // both looping: the flourish runs one loop of the lead while the
-  // shorter follow repeats, so neither freezes mid-pose.
+  // each played ONCE, no looping (2026-12-06). The lead runs once to
+  // the end of the flourish (capped at 12 s in danceStartFlourish); the
+  // shorter follow plays once and danceTick blends Rochelle back to the
+  // Rumba when it finishes, so neither loops nor freezes mid-pose.
   const kyle = danceChars.find(ch => ch.key === 'kyle');
   const rochelle = danceChars.find(ch => ch.key === 'rochelle');
-  if (kyle) dancePlayChar(kyle, (danceClips[lead] || {}).kyle, false);
-  if (rochelle) dancePlayChar(rochelle, (danceClips[follow] || {}).rochelle, false);
+  if (kyle) dancePlayChar(kyle, (danceClips[lead] || {}).kyle, true);
+  if (rochelle) dancePlayChar(rochelle, (danceClips[follow] || {}).rochelle, true);
 }
 // Face each other in a close hold at ±0.6 m, same yaw math as the game's
 // handoff (ballroom-handoff.html): Kyle's model carries a PI turn, so his
@@ -1992,15 +2035,21 @@ async function startDanceMode() {
   try {
     danceChars = await Promise.all(DANCE_PAIR.map(danceLoadModel));
     if (!danceClipsReady) {
-      const names = ['Rumba_Dancing', ...DANCE_SALSA, DANCE_WALK, DANCE_IDLE];
+      const names = ['Rumba_Dancing', ...DANCE_SALSA, DANCE_WALK, DANCE_IDLE, DANCE_KISS];
       const raws = await Promise.all(names.map(danceLoadClipFile));
       names.forEach((n, i) => {
-        const key = n === 'Rumba_Dancing' ? 'rumba' : n === DANCE_WALK ? 'walk' : n === DANCE_IDLE ? 'idle' : n;
+        const key = n === 'Rumba_Dancing' ? 'rumba' : n === DANCE_WALK ? 'walk' : n === DANCE_IDLE ? 'idle' : n === DANCE_KISS ? 'kiss' : n;
         danceClips[key] = {};
         // Always root-strip dance clips (like the game): the pair must
         // stay in their close hold, never travel with the clip. This does
         // not follow the single viewer's Strip root travel toggle.
-        danceChars.forEach(ch => { danceClips[key][ch.key] = stripRootTravel(raws[i], ch.bindHipsY); });
+        // Stripped WITHOUT the per-character Hips re-base and WITH the
+        // ground offset (see DANCE_GROUND_Y): the game proves dance clips
+        // are grounded without the re-base, and the re-base lifts
+        // Rochelle 0.12 m on dance clips. One shared stripped clip per
+        // name (both characters use it).
+        const stripped = groundDanceClip(stripRootTravel(raws[i], null), n);
+        danceChars.forEach(ch => { danceClips[key][ch.key] = stripped; });
       });
       danceClipsReady = true;
     }
@@ -2019,9 +2068,14 @@ async function startDanceMode() {
   fitCenter.set(0, 0.9, 0); fitDist = 5;
   resetView();
   refreshGizmoTarget();
+  // Dance camera takes over (2026-12-06): OrbitControls off while the
+  // sequence directs the camera; danceTick drives it, and the animate
+  // loop skips controls.update() until exit.
+  controls.enabled = false;
+  danceCamOn = true; danceOrbitAngle = null; danceCamLook = null;
   danceActive = true; dancePlaying = true;
   danceStartFromTop();
-  setStatus('Dance Sequences — Handoff: Kyle + Rochelle\nRumba + 5 lead/follow flourishes (10 salsa clips), 6 lines, walk-away to finish.');
+  setStatus('Dance Sequences — Handoff: Kyle + Rochelle\nRumba + 5 lead/follow flourishes (10 salsa clips), 6 lines, embrace + kiss, walk-away to finish.');
 }
 function danceStartFromTop() {
   danceChars.forEach(ch => {
@@ -2040,13 +2094,31 @@ function danceStartFlourish() {
   const [lead, follow] = DANCE_FLOURISHES[danceLineIdx]; // gap after line N uses pair N (0..4)
   danceSubEl.hidden = true; // no line speaking during the flourish
   dancePhase = 'flourish';
-  // One loop of the longer side (in every pair that is the lead); the
-  // shorter follow repeats so it never freezes mid-pose.
-  danceTimer = Math.max(
-    (danceClips[lead] && danceClips[lead].kyle) ? danceClips[lead].kyle.duration : 5,
-    (danceClips[follow] && danceClips[follow].rochelle) ? danceClips[follow].rochelle.duration : 5);
+  // No-loop (2026-12-06): one play of the lead, capped at 12 s (the
+  // 28.1 s lead would leave Rochelle on the Rumba for ~26 s); the
+  // shorter follow plays once, then danceTick blends Rochelle back to
+  // the Rumba when it finishes.
+  const leadDur = (danceClips[lead] && danceClips[lead].kyle) ? danceClips[lead].kyle.duration : 5;
+  const followDur = (danceClips[follow] && danceClips[follow].rochelle) ? danceClips[follow].rochelle.duration : 5;
+  danceFlourishDur = Math.min(Math.max(leadDur, followDur), DANCE_FLOURISH_CAP);
+  danceFlourishFollowDur = followDur;
+  danceFlourishFollowDone = false;
+  danceTimer = danceFlourishDur;
   danceReadEl.textContent = 'Flourish ' + (danceLineIdx + 1) + ' of 5 — Kyle: ' + lead + ' · Rochelle: ' + follow;
   dancePlayFlourish(lead, follow);
+  danceSyncButtons();
+}
+function danceStartKiss() {
+  // Embrace + kiss before the walk-away (2026-12-06): both play
+  // Kiss_Wide_Arms once (arms open wide, 3.73 s, no loop), stepping
+  // closer together first; then the walk-away. Next skips to the
+  // walk-away.
+  danceSubEl.hidden = true;
+  dancePhase = 'kiss';
+  danceKissT = 0;
+  danceKissDur = (danceClips['kiss'] && danceClips['kiss'].kyle) ? danceClips['kiss'].kyle.duration : 3.73;
+  danceReadEl.textContent = 'Embrace — Kyle + Rochelle';
+  danceChars.forEach(ch => dancePlayChar(ch, (danceClips['kiss'] || {})[ch.key], true));
   danceSyncButtons();
 }
 function danceNextLine() {
@@ -2083,14 +2155,17 @@ function danceFinishWalkAway() {
   danceSyncButtons();
 }
 // Step: advance to the next beat. During a line, jump to its flourish;
-// during a flourish, jump to the next line; on the last line, walk away.
+// during a flourish, jump to the next line; on the last line, embrace
+// and kiss; during the kiss, walk away.
 function danceStep() {
   if (!danceActive || dancePhase === 'done' || dancePhase === 'walkaway' || dancePhase === 'loading') return;
   if (dancePhase === 'line') {
-    if (danceLineIdx >= DANCE_LINES.length - 1) danceStartWalkAway();
+    if (danceLineIdx >= DANCE_LINES.length - 1) danceStartKiss();
     else danceStartFlourish();
   } else if (dancePhase === 'flourish') {
     danceNextLine();
+  } else if (dancePhase === 'kiss') {
+    danceStartWalkAway();
   }
   dancePlaying = true;
   danceSyncButtons();
@@ -2098,15 +2173,46 @@ function danceStep() {
 function danceTick(dt) {
   if (!danceActive || !dancePlaying) return;
   danceChars.forEach(ch => ch.mixer.update(dt));
+  const kyle = danceChars.find(ch => ch.key === 'kyle');
+  const rochelle = danceChars.find(ch => ch.key === 'rochelle');
   if (dancePhase === 'line') {
     danceTimer -= dt;
+    // Glide back to the close hold after a flourish (covers timer-end
+    // and Next-button skips).
+    const lk = Math.min(1, dt * 6);
+    danceChars.forEach(ch => {
+      ch.group.position.x += (ch.home[0] - ch.group.position.x) * lk;
+      ch.group.position.z += (ch.home[2] - ch.group.position.z) * lk;
+    });
     if (danceTimer <= 0) {
-      if (danceLineIdx >= DANCE_LINES.length - 1) danceStartWalkAway();
+      if (danceLineIdx >= DANCE_LINES.length - 1) danceStartKiss();
       else danceStartFlourish();
     }
   } else if (dancePhase === 'flourish') {
     danceTimer -= dt;
+    const elapsed = danceFlourishDur - danceTimer;
+    // Step apart for the solo moves: from the ±0.6 m close hold to
+    // ±1.3 m, easing in over the first 0.8 s and back over the last
+    // 0.8 s, so they have room and glide home for the next line.
+    const spread = Math.max(0, Math.min(elapsed / 0.8, (danceFlourishDur - elapsed) / 0.8, 1));
+    if (kyle) kyle.group.position.x = kyle.home[0] + 0.7 * spread;
+    if (rochelle) rochelle.group.position.x = rochelle.home[0] - 0.7 * spread;
+    // The follow plays once, then blends back to the Rumba for the rest
+    // of the flourish — no looping, no freezing.
+    if (!danceFlourishFollowDone && elapsed >= danceFlourishFollowDur) {
+      danceFlourishFollowDone = true;
+      if (rochelle) dancePlayChar(rochelle, (danceClips['rumba'] || {}).rochelle, false);
+    }
+    if (danceFlourishFollowDone && rochelle) dancePlayChar(rochelle, (danceClips['rumba'] || {}).rochelle, false);
     if (danceTimer <= 0) danceNextLine();
+  } else if (dancePhase === 'kiss') {
+    danceKissT += dt;
+    // Step closer for the embrace: from ±0.6 m to ±0.35 m over the
+    // first 0.8 s, hold, then the walk-away starts from here.
+    const ce = Math.min(danceKissT / 0.8, 1);
+    if (kyle) kyle.group.position.x = kyle.home[0] - 0.25 * ce;
+    if (rochelle) rochelle.group.position.x = rochelle.home[0] + 0.25 * ce;
+    if (danceKissT >= danceKissDur) danceStartWalkAway();
   } else if (dancePhase === 'walkaway') {
     danceWalkT += dt;
     const turnT = Math.min(danceWalkT / 0.6, 1);
@@ -2118,6 +2224,39 @@ function danceTick(dt) {
     }
     if (danceWalkT >= 0.6 + DANCE_WALK_TIME) danceFinishWalkAway();
   }
+  // Dance camera (2026-12-06): orbit slowly around the pair on the
+  // Rumba (and the kiss), close-up on the lead during a flourish, back
+  // to the duo wide when it ends. Smooth lerps; OrbitControls is off
+  // while it runs (see startDanceMode / exitDanceMode). The orbit
+  // (4.2 m) and the close-up (2.2 m from Kyle) stay clear of the pair.
+  if (danceCamOn && kyle && rochelle) {
+    if (!danceCamLook) danceCamLook = new THREE.Vector3(0, 1.2, 0);
+    if (danceOrbitAngle === null) danceOrbitAngle = Math.atan2(camera.position.x, camera.position.z);
+    let wantPos, wantLook;
+    if (dancePhase === 'flourish') {
+      // Close-up on the highlighted dancer: the lead (Kyle), still on
+      // the solo variation while Rochelle is back on the Rumba.
+      // Front-left three-quarter of Kyle (he faces Rochelle, -X).
+      const kp = kyle.group.position;
+      const dir = new THREE.Vector3(-0.7, 0, 0.7).normalize();
+      wantPos = new THREE.Vector3(kp.x + dir.x * 2.2, 1.7, kp.z + dir.z * 2.2);
+      wantLook = new THREE.Vector3(kp.x, 1.35, kp.z);
+    } else if (dancePhase === 'walkaway' || dancePhase === 'done') {
+      // Wide shot for the walk-away / finish (the reset front view).
+      wantPos = new THREE.Vector3(0, 1.4, 5);
+      wantLook = new THREE.Vector3(0, 1.1, 0);
+    } else {
+      // Rumba / kiss / line: slow orbit (angle advances only here, so
+      // it resumes where it left off after a flourish).
+      danceOrbitAngle += dt * 0.12;
+      wantPos = new THREE.Vector3(Math.sin(danceOrbitAngle) * 4.2, 1.8, Math.cos(danceOrbitAngle) * 4.2);
+      wantLook = new THREE.Vector3(0, 1.2, 0);
+    }
+    const ck = Math.min(1, dt * 2.2);
+    camera.position.lerp(wantPos, ck);
+    danceCamLook.lerp(wantLook, ck);
+    controls.target.copy(danceCamLook);
+  }
 }
 function exitDanceMode() {
   if (!danceActive && !danceChars.length) { danceSyncButtons(); return; }
@@ -2126,6 +2265,8 @@ function exitDanceMode() {
   danceActive = false; dancePlaying = false; dancePhase = 'idle';
   danceSubEl.hidden = true;
   danceReadEl.textContent = '';
+  danceCamOn = false; danceOrbitAngle = null; danceCamLook = null;
+  controls.enabled = camMode === 'orbit'; // hand the camera back
   danceSyncButtons();
   refreshGizmoTarget();
 }
@@ -2524,7 +2665,7 @@ function animate() {
     if (keys['a'] || mv.l) freePos.addScaledVector(right, -sp);
     if (keys['d'] || mv.r) freePos.addScaledVector(right, sp);
     camera.position.copy(freePos);
-  } else {
+  } else if (!danceCamOn) {
     controls.update();
   }
   renderer.render(scene, camera);

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "convention": "assets/animations/NAMING.md",
-  "generated": "2026-12-05",
+  "generated": "2026-12-06",
   "naming": "<Action>_<Equip>_[<Modifier>_]<Direction|Position>[_<Variant>].fbx \u2014 see NAMING.md",
   "missing": [],
   "slots": {
@@ -1460,11 +1460,11 @@
     },
     "Kiss_Wide_Arms": {
       "file": "Kiss_Wide_Arms.fbx",
-      "category": "Unwired gestures & dance",
+      "category": "Ballroom guests & Donald",
       "slot": null,
       "slotType": null,
       "status": "unwired",
-      "note": "",
+      "note": "Kiss Wide Arms (Mixamo) \u2014 the embrace + kiss beat before the walk-away in the paired handoff dance; both characters play it once (arms open wide to wrap around each other); verified 113f in Blender",
       "previousNames": []
     },
     "Kneeling_Idle": {
