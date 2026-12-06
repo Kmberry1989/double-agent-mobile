@@ -2370,6 +2370,7 @@ function danceTick(dt) {
     const ck = Math.min(1, dt * 2.2);
     camera.position.lerp(wantPos, ck);
     danceCamLook.lerp(wantLook, ck);
+    camera.lookAt(danceCamLook); // point the camera at the dancers (was missing: the orbit moved the camera but nothing turned it to face them, so it stared at the walls)
     controls.target.copy(danceCamLook);
   }
 }
