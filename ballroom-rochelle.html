@@ -1562,6 +1562,7 @@ function endTalk() { if (typeTimer) { clearInterval(typeTimer); typeTimer = null
 // ---- Input: keyboard + touch (no combat controls anywhere) ----
 const keys = {};
 let yaw = 0, pitch = 0.15, started = false, joyId = null, joyX = 0, joyY = 0, lookId = null, lastLX = 0, lastLY = 0;
+let modelYaw = yaw; // smoothed model yaw (animate lerps this toward camera yaw; never snap)
 let prevYawTurn = 0, turnDir = 0; // previous yaw + active turn direction, for the Turn Left/Right clips
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
@@ -1789,7 +1790,16 @@ function animate() {
       const ddx = player.position.x - c.x, ddz = player.position.z - c.z, d = Math.hypot(ddx, ddz);
       if (d < c.r && d > 0.01) { player.position.x = c.x + ddx / d * c.r; player.position.z = c.z + ddz / d * c.r; }
     }
-    player.rotation.y = yaw;
+    // SMOOTH TURNING: the model yaw lerps toward camera yaw along the
+    // shortest arc, so the body visibly turns instead of snapping to the
+    // new facing in one frame. Same rate as the courtyard (dt*10): a 90
+    // deg turn is ~90% done in ~0.23 s, a 180 in ~0.35 s — fast enough
+    // to feel responsive, slow enough to read as a turn. The Turn
+    // Left/Right clips stay untriggered (they squat the character and
+    // do not rotate the body); the loop below plays while it turns.
+    { let dyaw = yaw - modelYaw; while (dyaw>Math.PI) dyaw-=Math.PI*2; while (dyaw<-Math.PI) dyaw+=Math.PI*2;
+      modelYaw += dyaw * Math.min(1, dt*10); }
+    player.rotation.y = modelYaw;
     // Turn detection: camera-yaw change this frame (mouse/touch look).
     let _yd = yaw - prevYawTurn; while (_yd > Math.PI) _yd -= Math.PI * 2; while (_yd < -Math.PI) _yd += Math.PI * 2;
     prevYawTurn = yaw;

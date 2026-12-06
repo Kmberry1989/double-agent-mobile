@@ -1365,7 +1365,7 @@ function applyDuelState(message) {
     duelSlot = message.slot;
     const sp = DUEL_SPAWNS[duelSlot] || DUEL_SPAWNS[0];
     player.position.set(sp.x, groundHeight(sp.x, sp.z) + CHAR_LIFT, sp.z);
-    yaw = sp.yaw; player.rotation.y = yaw;
+    yaw = sp.yaw; modelYaw = sp.yaw; player.rotation.y = yaw;
     const code = duelParams.get('code') || '------';
     document.getElementById('duelStatus').textContent = 'ROOM ' + code + ' · first to 3 hits';
     return;
@@ -1390,7 +1390,7 @@ function applyDuelState(message) {
     if (snap) {
       player.position.x = me.x; player.position.z = me.z;
       player.position.y = groundHeight(me.x, me.z) + CHAR_LIFT;
-      yaw = me.yaw; player.rotation.y = yaw;
+      yaw = me.yaw; modelYaw = me.yaw; player.rotation.y = yaw;
       duelLastSentX = me.x; duelLastSentZ = me.z; duelLastSentYaw = me.yaw;
     }
   }
@@ -2381,7 +2381,10 @@ function updateDash(dt) {
   player.position.x = dash.sx + (dash.ex - dash.sx) * p;
   player.position.z = dash.sz + (dash.ez - dash.sz) * p;
   // One full 360 deg spin across the dash, plus a small hop arc.
+  // The dash spins the model deliberately — modelYaw tracks yaw
+  // exactly here so there is no catch-up spin after the dash ends.
   yaw = dash.startYaw + p * Math.PI * 2;
+  modelYaw = yaw;
   player.rotation.y = yaw;
   const g = groundHeight(player.position.x, player.position.z);
   player.position.y = g + CHAR_LIFT + 0.35 * Math.sin(Math.PI * p);
@@ -2424,6 +2427,7 @@ function fireSpecial() {
 // ---- Game state / cinematic ----
 let won = false, started = false, cine = null, bowPhase = null, winShown = false;
 let yaw = Math.PI, pitch = 0.15;
+let modelYaw = yaw; // smoothed model yaw (animate lerps this toward camera yaw; never snap)
 let prevYawTurn = Math.PI, turnDir = 0; // previous yaw + active turn direction, for the Turn Left/Right clips
 const keys = {};
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -2437,13 +2441,14 @@ function startCinematic() {
   camera.position.set(0, 2.5, 16);
   camera.lookAt(0, 2, 0);
   player.position.set(0, STAGE_TOP, -8);
+  modelYaw = Math.PI;
   player.rotation.y = Math.PI;
 }
 function endCinematic() {
   cine = null;
   document.getElementById('barTop').style.height = '0';
   document.getElementById('barBottom').style.height = '0';
-  yaw = Math.PI; // face the audience (and the incoming enemy)
+  yaw = Math.PI; modelYaw = Math.PI; // face the audience (and the incoming enemy)
   player.rotation.y = yaw;
 }
 function updateCinematic(dt) {
@@ -2467,6 +2472,7 @@ function updateCinematic(dt) {
   if (t >= 2.5 && t < 6) {
     const k = (t - 2.5) / 3.5;
     player.position.set(0, STAGE_TOP, -8 + 8 * k);
+    modelYaw = Math.PI;
     player.rotation.y = Math.PI;
     playClip('walk');
   } else if (t >= 6) {
@@ -2591,7 +2597,7 @@ document.getElementById('startBtn').onclick = () => {
     if (soloDuelMode) {
       const sp = DUEL_SPAWNS[0];
       player.position.set(sp.x, groundHeight(sp.x, sp.z) + CHAR_LIFT, sp.z);
-      yaw = sp.yaw; player.rotation.y = yaw;
+      yaw = sp.yaw; modelYaw = sp.yaw; player.rotation.y = yaw;
       spawnDuelBot();
     }
     document.getElementById('duelHud').style.display = 'flex';
@@ -2813,7 +2819,16 @@ function animate() {
       if (d < c.r && d > 0.01) { player.position.x = c.x + ddx / d * c.r; player.position.z = c.z + ddz / d * c.r; }
     }
     }
-    player.rotation.y = yaw;
+    // SMOOTH TURNING: the model yaw lerps toward camera yaw along the
+    // shortest arc, so the body visibly turns instead of snapping to the
+    // new facing in one frame. Same rate as the courtyard (dt*10): a 90
+    // deg turn is ~90% done in ~0.23 s, a 180 in ~0.35 s — fast enough
+    // to feel responsive, slow enough to read as a turn. The Turn
+    // Left/Right clips stay untriggered (they squat the character and
+    // do not rotate the body); the loop below plays while it turns.
+    { let dyaw = yaw - modelYaw; while (dyaw>Math.PI) dyaw-=Math.PI*2; while (dyaw<-Math.PI) dyaw+=Math.PI*2;
+      modelYaw += dyaw * Math.min(1, dt*10); }
+    player.rotation.y = modelYaw;
     // Turn detection: camera-yaw change this frame (mouse/touch look).
     let _yd = yaw - prevYawTurn; while (_yd > Math.PI) _yd -= Math.PI * 2; while (_yd < -Math.PI) _yd += Math.PI * 2;
     prevYawTurn = yaw;

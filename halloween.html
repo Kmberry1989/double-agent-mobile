@@ -739,6 +739,7 @@ function updateNpcs(dt) {
 // ---- Win / fail ----
 let stopped = 0, won = false, failed = false, started = false, winShown = false, failShown = false;
 let yaw = 0, pitch = -0.05; // near-level default: the street runs north, slightly below the nest
+let modelYaw = yaw; // smoothed model yaw (animate lerps this toward camera yaw; never snap)
 let statusTimer = null;
 function updateStopCount() {
   const el = document.getElementById('stopCount');
@@ -1087,7 +1088,15 @@ function animate() {
       const ddx = player.position.x - c.x, ddz = player.position.z - c.z, d = Math.hypot(ddx, ddz);
       if (d < c.r && d > 0.01) { player.position.x = c.x + ddx / d * c.r; player.position.z = c.z + ddz / d * c.r; }
     }
-    player.rotation.y = yaw;
+    // SMOOTH TURNING: the model yaw lerps toward camera yaw along the
+    // shortest arc, so the body visibly turns instead of snapping to the
+    // new facing in one frame. Same rate as the courtyard (dt*10): a 90
+    // deg turn is ~90% done in ~0.23 s, a 180 in ~0.35 s — fast enough
+    // to feel responsive, slow enough to read as a turn. The walk loop
+    // below keeps playing while the body turns into the new facing.
+    { let dyaw = yaw - modelYaw; while (dyaw>Math.PI) dyaw-=Math.PI*2; while (dyaw<-Math.PI) dyaw+=Math.PI*2;
+      modelYaw += dyaw * Math.min(1, dt*10); }
+    player.rotation.y = modelYaw;
     if (mixer) {
       mixer.update(dt);
       playPlayerClip(ml > 0.1 ? 'walk' : 'idle');

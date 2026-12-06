@@ -1586,6 +1586,7 @@ function updateNpcs(dt) {
 // ---- Bombs, win / fail ----
 let defused = 0, won = false, failed = false, started = false, winShown = false, failShown = false;
 let yaw = 0, pitch = -0.05;
+let modelYaw = yaw; // smoothed model yaw (animate lerps this toward camera yaw; never snap)
 let statusTimer = null;
 let defuseProgress = 0, defuseBeeps = 0, blinkT = 0;
 function updateBombCount() {
@@ -2076,7 +2077,7 @@ function updateDmBots(dt){
     // Player respawn after a bot takedown (2.5 s, like the relay).
     if (dmHealth <= 0 && now >= dmRespawnAt){
       dmHealth = 100;
-      const sp = dmSpawn(); player.position.set(sp.x, CHAR_LIFT, sp.z); yaw = sp.yaw; player.rotation.y = yaw;
+      const sp = dmSpawn(); player.position.set(sp.x, CHAR_LIFT, sp.z); yaw = sp.yaw; modelYaw = sp.yaw; player.rotation.y = yaw;
       const status = document.getElementById('dmStatus'); if (status) status.textContent = 'First to 10 takedowns';
     }
     for (const ent of dmBots){
@@ -2629,7 +2630,7 @@ function renderDmShotEvent(ev, bled){
 function applyDeathmatchState(message) {
   if (message.type === 'welcome') {
     dmSlot = message.slot; const sp = dmSpawn();
-    player.position.set(sp.x, CHAR_LIFT, sp.z); yaw = sp.yaw; player.rotation.y = yaw;
+    player.position.set(sp.x, CHAR_LIFT, sp.z); yaw = sp.yaw; modelYaw = sp.yaw; player.rotation.y = yaw;
     const code = dmParams.get('code') || '------';
     document.getElementById('dmScore').textContent = 'ROOM ' + code + ' · first to 10'; return;
   }
@@ -2652,7 +2653,7 @@ function applyDeathmatchState(message) {
       let dyaw = me.yaw - dmLastSentYaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
       snap = Math.hypot(dx, dz) > 2 || Math.abs(dyaw) > 0.6;
     }
-    if (snap) { player.position.set(me.x, CHAR_LIFT, me.z); yaw = me.yaw; player.rotation.y = yaw; dmLastSentX = me.x; dmLastSentZ = me.z; dmLastSentYaw = me.yaw; }
+    if (snap) { player.position.set(me.x, CHAR_LIFT, me.z); yaw = me.yaw; modelYaw = me.yaw; player.rotation.y = yaw; dmLastSentX = me.x; dmLastSentZ = me.z; dmLastSentYaw = me.yaw; }
     dmAmmo = me.ammo; dmHealth = me.health; updateDmAmmoHud();
   }
   if (op) { dmRemote.visible = true; dmRemote.position.set(op.x, CHAR_LIFT, op.z); dmRemote.rotation.y = op.yaw; loadDmRemoteCharacter(op.character); }
@@ -2797,14 +2798,14 @@ function startIntro() {
   introActive = true; glassShattered = false;
   descentIdx = 0; descentT = 0; descentShaken = false;
   player.position.set(0, ROOF_Y_W + CHAR_LIFT, 0);
-  yaw = Math.PI; player.rotation.y = yaw;
+  yaw = Math.PI; modelYaw = Math.PI; player.rotation.y = yaw;
   if (mixer) playPlayerClip('idle');
 }
 function endIntro() {
   if (!introActive) return;
   introActive = false;
   player.position.set(0, CHAR_LIFT, 97.5); // on the ground outside the entrance
-  yaw = 0; player.rotation.y = 0;
+  yaw = 0; modelYaw = 0; player.rotation.y = 0;
   if (mixer) playPlayerClip('idle');
 }
 function updateDescent(dt) {
@@ -2818,7 +2819,7 @@ function updateDescent(dt) {
   player.position.x = st.from[0] + (st.to[0] - st.from[0]) * e;
   player.position.y = st.from[1] + (st.to[1] - st.from[1]) * e + (st.arc ? Math.sin(e * Math.PI) * st.arc : 0);
   player.position.z = st.from[2] + (st.to[2] - st.from[2]) * e;
-  yaw = st.yaw; player.rotation.y = yaw;
+  yaw = st.yaw; modelYaw = st.yaw; player.rotation.y = yaw;
   if (mixer) { mixer.update(dt); playPlayerClip(st.clip); }
   if (st.slip && !descentShaken) { descentShaken = true; camShakeT = 0.5; }
   if (st.glass && !glassShattered && player.position.y < 12) shatterGlass();
@@ -3149,7 +3150,15 @@ function animate() {
         if (d < c.r && d > 0.01) { player.position.x = c.x + ddx / d * c.r; player.position.z = c.z + ddz / d * c.r; }
       }
     }
-    player.rotation.y = yaw;
+    // SMOOTH TURNING: the model yaw lerps toward camera yaw along the
+    // shortest arc, so the body visibly turns instead of snapping to the
+    // new facing in one frame. Same rate as the courtyard (dt*10): a 90
+    // deg turn is ~90% done in ~0.23 s, a 180 in ~0.35 s — fast enough
+    // to feel responsive, slow enough to read as a turn. The walk loop
+    // below keeps playing while the body turns into the new facing.
+    { let dyaw = yaw - modelYaw; while (dyaw>Math.PI) dyaw-=Math.PI*2; while (dyaw<-Math.PI) dyaw+=Math.PI*2;
+      modelYaw += dyaw * Math.min(1, dt*10); }
+    player.rotation.y = modelYaw;
     // During the intro the descent owns the mixer/clip (updateDescent
     // already advanced it); the normal walk/idle switch stays out.
     if (mixer && !introActive) {
