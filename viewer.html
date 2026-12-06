@@ -1933,11 +1933,12 @@ let danceClipsReady = false;
 let danceLineIdx = 0, danceTimer = 0, danceWalkT = 0;
 let danceFlourishDur = 0, danceFlourishFollowDur = 0, danceFlourishFollowDone = false; // no-loop flourish state (2026-12-06)
 let danceKissT = 0, danceKissDur = 3.73; // embrace + kiss beat (2026-12-06)
-let danceCamOn = false, danceOrbitAngle = null, danceSoloAngle = null, danceCamLook = null; // dance camera (2026-12-06)
+let danceCamOn = false, danceOrbitAngle = null, danceWasFlourish = false, danceCamLook = null; // dance camera (2026-12-06)
 const DANCE_CAM_FOV = 58; // wider than the normal 50 so both dancers fit head-to-toe (2026-12-06)
 const DANCE_CAM_LOOK_Y = 1.0; // look at mid-body: frame covers feet (0) to raised hands (~2.1 m)
 const DANCE_ORBIT_SPEED = 0.30; // rad/s, clearly active orbit around the pair (~21 s/rev)
-const DANCE_SOLO_ORBIT_SPEED = 0.25; // rad/s, slow orbit around the solo dancer during a flourish
+const DANCE_SOLO_CAM_Y = 0.75; // low angle for the solo shot: camera low, looking slightly up at the dancer
+const DANCE_SOLO_PUSH = 0.08; // slow push-in over a flourish (8% closer by the end)
 // Ballroom environment for Dance Sequences (2026-12-06): the pair dances
 // on the ballroom dance floor, not in a void. The pack GLB is the same one
 // the ballroom pages use (assets/env/ballroom/ballroom.glb), loaded at the
@@ -2163,7 +2164,7 @@ async function startDanceMode() {
   // loop skips controls.update() until exit.
   controls.enabled = false;
   camera.fov = DANCE_CAM_FOV; camera.updateProjectionMatrix(); // wider framing for the dance
-  danceCamOn = true; danceOrbitAngle = null; danceSoloAngle = null; danceCamLook = null;
+  danceCamOn = true; danceOrbitAngle = null; danceWasFlourish = false; danceCamLook = null;
   danceActive = true; dancePlaying = true;
   danceStartFromTop();
   setStatus('Dance Sequences — Handoff: Kyle + Rochelle\nRumba + 5 lead/follow flourishes (10 salsa clips), 6 lines, embrace + kiss, walk-away to finish.');
@@ -2316,16 +2317,19 @@ function danceTick(dt) {
     if (danceWalkT >= 0.6 + DANCE_WALK_TIME) danceFinishWalkAway();
   }
   // Dance camera (2026-12-06, reworked: tracking + full-body framing +
-  // active orbit + orbiting solo shots): the target is the pair's live
+  // active duo orbit + held solo angles): the target is the pair's live
   // midpoint every frame, so the dancers stay centred as they move
   // (close hold, step-apart, kiss, walk-away); the distance is computed
   // from the pair's spread and the screen aspect, so both dancers fit
   // head-to-toe on any screen shape. The base dance gets a clearly
-  // active orbit; a flourish gets a slow orbit around the solo dancer
-  // instead of one fixed tight angle. Smooth lerps; OrbitControls is
-  // off while it runs (see startDanceMode / exitDanceMode). The viewer
-  // scene is an open grid with no walls or furniture, so the orbit only
-  // has to clear the pair itself.
+  // active orbit, and only the duo orbits. A flourish gets a held,
+  // composed low three-quarter angle from beyond the solo dancer,
+  // looking back along the pair axis — the solo dancer full-body in the
+  // foreground, the partner visible in the background behind them.
+  // Smooth lerps; OrbitControls is off while it runs (see
+  // startDanceMode / exitDanceMode). The viewer scene is an open grid
+  // with no walls or furniture, so the orbit only has to clear the pair
+  // itself.
   if (danceCamOn && kyle && rochelle) {
     const kp = kyle.group.position, rp = rochelle.group.position;
     const mid = new THREE.Vector3((kp.x + rp.x) / 2, 0, (kp.z + rp.z) / 2);
@@ -2339,27 +2343,34 @@ function danceTick(dt) {
     const elev = 0.21; // ~12 deg elevation: a gentle high angle that keeps feet in frame
     let wantPos, wantLook;
     if (dancePhase === 'flourish') {
-      // Solo shot: orbit slowly around the highlighted dancer (the lead,
-      // Kyle) so the move is seen from several angles, pulled back far
-      // enough that his whole body stays in frame head-to-toe. The angle
-      // starts from where the camera already is, so there is no snap.
-      if (danceSoloAngle === null) {
-        danceSoloAngle = Math.atan2(camera.position.x - kp.x, camera.position.z - kp.z);
-      }
-      danceSoloAngle += dt * DANCE_SOLO_ORBIT_SPEED;
+      // Solo shot: a held, composed low three-quarter angle from beyond
+      // the solo dancer (Kyle, the lead), looking back along the pair
+      // axis. Kyle is full-body in the foreground; Rochelle (back on
+      // Rumba) is visible in the background behind him, so the shot has
+      // depth and the pair stays connected. No orbit — the angle is held,
+      // with only a very slow push-in. The look is biased slightly
+      // toward the pair midpoint so the partner stays comfortably in
+      // frame on narrow screens.
+      const axis = new THREE.Vector3(kp.x - rp.x, 0, kp.z - rp.z);
+      if (axis.lengthSq() < 1e-6) axis.set(1, 0, 0); else axis.normalize();
+      const perp = new THREE.Vector3(-axis.z, 0, axis.x);
       const d = Math.max(fitDist(0.95, 1.15), 2.4);
-      wantPos = new THREE.Vector3(kp.x + Math.sin(danceSoloAngle) * d * Math.cos(elev), DANCE_CAM_LOOK_Y + d * Math.sin(elev), kp.z + Math.cos(danceSoloAngle) * d * Math.cos(elev));
-      wantLook = new THREE.Vector3(kp.x, DANCE_CAM_LOOK_Y, kp.z);
+      const prog = danceFlourishDur > 0 ? Math.min(1, Math.max(0, (danceFlourishDur - danceTimer) / danceFlourishDur)) : 0;
+      const push = 1 - DANCE_SOLO_PUSH * prog;
+      const back = d * 0.85 * push, side = d * 0.45 * push;
+      wantPos = new THREE.Vector3(kp.x + axis.x * back + perp.x * side, DANCE_SOLO_CAM_Y, kp.z + axis.z * back + perp.z * side);
+      wantLook = new THREE.Vector3(kp.x + (mid.x - kp.x) * 0.2, DANCE_CAM_LOOK_Y, kp.z + (mid.z - kp.z) * 0.2);
+      danceWasFlourish = true;
     } else {
       // Duo: active orbit around the pair's live midpoint; the distance
       // grows with their spread so both stay in frame — close hold,
       // kiss, step-apart, and the walk-away as they part (up to ~5.7 m
       // apart, so the camera pulls well back by the end of it).
-      if (danceSoloAngle !== null) {
+      if (danceWasFlourish) {
         // Just left a flourish: resume the duo orbit from where the
         // camera actually is, instead of swinging back to a stale angle.
         danceOrbitAngle = Math.atan2(camera.position.x - mid.x, camera.position.z - mid.z);
-        danceSoloAngle = null;
+        danceWasFlourish = false;
       }
       if (danceOrbitAngle === null) danceOrbitAngle = Math.atan2(camera.position.x - mid.x, camera.position.z - mid.z);
       danceOrbitAngle += dt * DANCE_ORBIT_SPEED;
@@ -2382,7 +2393,7 @@ function exitDanceMode() {
   danceActive = false; dancePlaying = false; dancePhase = 'idle';
   danceSubEl.hidden = true;
   danceReadEl.textContent = '';
-  danceCamOn = false; danceOrbitAngle = null; danceSoloAngle = null; danceCamLook = null;
+  danceCamOn = false; danceOrbitAngle = null; danceWasFlourish = false; danceCamLook = null;
   camera.fov = 50; camera.updateProjectionMatrix(); // back to the normal viewer framing
   controls.enabled = camMode === 'orbit'; // hand the camera back
   danceSyncButtons();
