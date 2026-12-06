@@ -2448,51 +2448,6 @@
       "note": "",
       "previousNames": []
     },
-    "Salsa_Dancing_1": {
-      "file": "Salsa_Dancing_1.fbx",
-      "category": "Ballroom guests & Donald",
-      "slot": null,
-      "slotType": null,
-      "status": "unwired",
-      "note": "",
-      "previousNames": []
-    },
-    "Salsa_Dancing_4": {
-      "file": "Salsa_Dancing_4.fbx",
-      "category": "Ballroom guests & Donald",
-      "slot": null,
-      "slotType": null,
-      "status": "unwired",
-      "note": "",
-      "previousNames": []
-    },
-    "Salsa_Dancing_5": {
-      "file": "Salsa_Dancing_5.fbx",
-      "category": "Ballroom guests & Donald",
-      "slot": null,
-      "slotType": null,
-      "status": "unwired",
-      "note": "",
-      "previousNames": []
-    },
-    "Salsa_Dancing_6": {
-      "file": "Salsa_Dancing_6.fbx",
-      "category": "Ballroom guests & Donald",
-      "slot": null,
-      "slotType": null,
-      "status": "unwired",
-      "note": "",
-      "previousNames": []
-    },
-    "Salsa_Dancing_7": {
-      "file": "Salsa_Dancing_7.fbx",
-      "category": "Ballroom guests & Donald",
-      "slot": null,
-      "slotType": null,
-      "status": "unwired",
-      "note": "",
-      "previousNames": []
-    },
     "Searching_Files_High": {
       "file": "Searching_Files_High.fbx",
       "category": "Unwired search",
@@ -3323,6 +3278,106 @@
       "slotType": "extra",
       "status": "extra",
       "note": "Second take of the unarmed relaxed forward walk \u2014 distinct from Walk_Unarmed_Forward (32 frames vs 30, more hip bob, different fingerprint), not a duplicate. Supplied by Kyle 2026-12-05 (uploaded as Walking__1.fbx).",
+      "previousNames": []
+    },
+    "Female_Salsa_Dancing": {
+      "file": "Female_Salsa_Dancing.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "Female Salsa Dancing (Mixamo) \u2014 the female follow in the paired handoff dance; verified 136f in Blender",
+      "previousNames": [
+        "Salsa_Dancing_1"
+      ]
+    },
+    "Male_Partner_Salsa_Variation_Five": {
+      "file": "Male_Partner_Salsa_Variation_Five.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "Male Partner Salsa Variation Five (Mixamo) \u2014 a lead move in the paired handoff dance; verified 844f in Blender",
+      "previousNames": [
+        "Salsa_Dancing_4"
+      ]
+    },
+    "Male_Partner_Salsa_Variation_Two": {
+      "file": "Male_Partner_Salsa_Variation_Two.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "Male Partner Salsa Variation Two (Mixamo) \u2014 a lead move in the paired handoff dance; verified 566f in Blender",
+      "previousNames": [
+        "Salsa_Dancing_5"
+      ]
+    },
+    "Salsa_Dance_Variation_Five": {
+      "file": "Salsa_Dance_Variation_Five.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "Salsa Dance Variation Five (Mixamo) \u2014 neutral variation, pairs with either side in the paired handoff dance; verified 360f in Blender",
+      "previousNames": [
+        "Salsa_Dancing_6"
+      ]
+    },
+    "Male_Partner_Salsa_Variation_One": {
+      "file": "Male_Partner_Salsa_Variation_One.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "Male Partner Salsa Variation One (Mixamo) \u2014 a lead move in the paired handoff dance; verified 570f in Blender",
+      "previousNames": [
+        "Salsa_Dancing_7"
+      ]
+    },
+    "Male_Salsa_Variation_Eight": {
+      "file": "Male_Salsa_Variation_Eight.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "Male Salsa Variation Eight (Mixamo) \u2014 a lead move in the paired handoff dance; verified 648f in Blender",
+      "previousNames": []
+    },
+    "Salsa_Dancing_Double_Twirl": {
+      "file": "Salsa_Dancing_Double_Twirl.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "Salsa Dancing Double Twirl (Mixamo) \u2014 a follow-side variation in the paired handoff dance; verified 79f in Blender",
+      "previousNames": []
+    },
+    "Salsa_Dancing_Side_To_Side": {
+      "file": "Salsa_Dancing_Side_To_Side.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "Salsa Dancing Side To Side (Mixamo) \u2014 a follow-side variation in the paired handoff dance; verified 69f in Blender",
+      "previousNames": []
+    },
+    "Salsa_Dancing_Twirl_And_Clap": {
+      "file": "Salsa_Dancing_Twirl_And_Clap.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "Salsa Dancing Twirl And Clap (Mixamo) \u2014 a follow-side variation in the paired handoff dance; verified 69f in Blender",
+      "previousNames": []
+    },
+    "Salsa_Dancing_Up_And_Back": {
+      "file": "Salsa_Dancing_Up_And_Back.fbx",
+      "category": "Ballroom guests & Donald",
+      "slot": null,
+      "slotType": null,
+      "status": "unwired",
+      "note": "Salsa Dancing Up And Back (Mixamo) \u2014 a follow-side variation in the paired handoff dance; verified 74f in Blender",
       "previousNames": []
     }
   }

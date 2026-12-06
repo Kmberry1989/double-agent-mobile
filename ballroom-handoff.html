@@ -15,6 +15,21 @@
   #dialog .name{color:#ffd97a;font-weight:700;margin-bottom:4px}
   #dialog .line{font-size:16px;line-height:1.45}
   #dialog .hint{font-size:12px;color:#bbb;margin-top:8px}
+  /* Codec radio UI (MGS-style, 2026-12-06): two portrait frames, top centre,
+     shown only while a handoff dialogue line is showing. Green-tinted frames;
+     the speaker's frame is bright, the other's dimmed. Names are the one
+     functional exception to "no words on screen except spoken subtitles". */
+  #codec{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:none;gap:12px;z-index:6}
+  .codecFrame{width:84px;background:rgba(2,20,8,.88);border:2px solid #2fae5f;border-radius:6px;padding:4px;text-align:center}
+  .codecFrame img{width:72px;height:72px;object-fit:cover;display:block;margin:0 auto;background:#04140a}
+  .codecFrame .codecName{font-size:11px;letter-spacing:2px;color:#7dffab;margin-top:4px}
+  .codecFrame.active{border-color:#7dffab;box-shadow:0 0 16px rgba(80,255,150,.55)}
+  .codecFrame.inactive{opacity:.45}
+  @media (max-width:700px){
+    #codec{top:118px}
+    .codecFrame{width:64px}
+    .codecFrame img{width:52px;height:52px}
+  }
   #overlay,#win{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,6,3,.88);z-index:10;text-align:center;padding:20px}
   .padControls{font-size:13px;line-height:1.6;opacity:.8;margin:14px 0 0;max-width:520px}
   #win{display:none}
@@ -44,12 +59,16 @@
     .levels{max-width:40vw}
     #overlay h1{font-size:26px}
     .padControls{font-size:12px;margin-top:8px}
+    #codec{top:64px}
+    .codecFrame{width:64px}
+    .codecFrame img{width:52px;height:52px}
   }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="dialog"><div class="name" id="dlgName"></div><div class="line" id="dlgLine"></div></div>
+<div id="codec"><div class="codecFrame" id="codecKyle"><img src="assets/textures/codec_kyle.png" alt="" onerror="this.style.visibility='hidden'"><div class="codecName">KYLE</div></div><div class="codecFrame" id="codecRochelle"><img src="assets/textures/codec_rochelle.png" alt="" onerror="this.style.visibility='hidden'"><div class="codecName">ROCHELLE</div></div></div>
 <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html" class="cur" aria-current="page">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
 <div id="mission"><b>Photos:</b> <span id="photoSlots">— — —</span></div>
 <div id="barTop"></div><div id="barBottom"></div>
@@ -68,7 +87,7 @@ import { enableSoftShadows, addSoftKeyLight } from './assets/js/visual-lighting.
 // Human characters stand 5 cm off the floor (feet less likely to clip
 // into / sink below it). Added to every human character's standing Y,
 // relative to whatever floor they are on: player spawn (drive, -1.5),
-// drive steps + door threshold, stair/balcony height, guest spawn,
+// drive steps + door threshold, balcony height, guest spawn,
 // guest idle bob, Donald's fall-flat spot, rendezvous dance. Cats are
 // NOT lifted — they sit/lie on the floor.
 const CHAR_LIFT = 0.05;
@@ -373,16 +392,12 @@ addPainting(19.96, 7, -Math.PI / 2, 1.2, 1.6, PAINTING_TEXTURES[3]); // was west
 // their outlined border texture never lined up. The wood floor is
 // continuous now. The bar rug (medallion, single rug) stays.
 flatPlane(14, 0.04, 6, 6, 4, 0x5a2a3a, 'assets/textures/ballroom/ballroom_rug_medallion_large_1024.webp', 1, 1);
-// Straight staircase + second-story balcony, NE corner (replaces the
-// spiral staircase — its top ran into a wall). A straight flight, 24
-// steps, 0.25 m rise, 0.35 m tread, floor (y=0) to balcony (y=6). It runs
-// south-to-north at x 15..17 and lands on the balcony through the
-// stairwell opening (x 15..17, z -12.5..-10.5); the top step arrives at
-// the open gap in the south railing (x 15.5-16.5), not at a wall.
-// Treads are wood (same honey-brown as the balcony floor); stringers and
-// railings are dark wood, like the balcony. No hint text.
-const STAIR_TOP = 6; // balcony level
-const STAIR = { x0: 15, x1: 17, zTop: -10.5, zBot: -2.1, steps: 24, rise: 0.25, depth: 0.35 };
+// Straight NE staircase REMOVED (2026-12-06, Kyle's call: incomplete —
+// saved to assets/levels/staircase-ne-saved.js for reuse later). The
+// balcony stays but is decorative-only (unreachable): no flight, no
+// stair colliders, and the south-railing gap the stairs used to arrive
+// through is closed (see the south rail below).
+const STAIR_TOP = 6; // balcony level (decorative-only now — nothing climbs to it)
 const BALC = { x0: 5, x1: 17, z0: -14, z1: -10.5 }; // balcony floor rectangle
 // South balcony + walkways (2026-11-06): a second-floor balcony above the
 // entrance, reached from the north balcony by a walkway along the east wall.
@@ -392,52 +407,24 @@ const BALC2 = [
   { x0: 6, x1: 17, z0: 12.5, z1: 13.9 },     // south strip along the south wall
   { x0: 17, x1: 19.9, z0: -13.9, z1: 13.9 }, // east walkway
 ];
-// Treads: step i (0..23) tops at y=(i+1)*0.25, centred at
-// z = -10.5 + (23-i)*0.35 (bottom step z=-2.45, top step z=-10.5, y=6).
-// Treads are 0.4 deep on a 0.35 spacing, so they overlap and read as one
-// continuous stepped surface.
-for (let i = 0; i < STAIR.steps; i++) {
-  const st = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.18, 0.4), new THREE.MeshStandardMaterial({ color: 0x6b4a26 }));
-  st.position.set(16, (i + 1) * STAIR.rise - 0.09, STAIR.zTop + (STAIR.steps - 1 - i) * STAIR.depth);
-  scene.add(st);
-  applyTex(st, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 1, 1);
-}
-// Stringers: solid sloped boards under the treads on both sides, so the
-// flight reads as a real staircase, not floating steps. Slope angle
-// atan(6/8.4) = 35.5 deg; length sqrt(8.4^2+6^2) = 10.32 m. Centred just
-// below the tread line (0.3 m down the slope normal).
-const STAIR_ANG = Math.atan2(6, 8.4), STAIR_LEN = Math.hypot(8.4, 6);
-for (const sx of [STAIR.x0, STAIR.x1]) {
-  const str = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, STAIR_LEN + 0.1), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
-  str.position.set(sx, 2.75, -6.47); str.rotation.x = STAIR_ANG; scene.add(str);
-}
-// Handrails: sloped top rails 1 m above the tread line on both sides,
-// plus vertical balusters every 1.5 m from the treads up to the rail.
-for (const sx of [STAIR.x0, STAIR.x1]) {
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, STAIR_LEN + 0.1), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
-  rail.position.set(sx, 4.0, -6.3); rail.rotation.x = STAIR_ANG; scene.add(rail);
-  for (let z = -3; z >= -10; z -= 1.5) {
-    const ty = (STAIR.zBot - z) / (STAIR.zBot - STAIR.zTop) * STAIR_TOP; // tread height at this z
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 0.08), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
-    post.position.set(sx, ty + 0.5, z); scene.add(post);
-  }
-}
-// Balcony floor at y=6: two boxes (west floor + north strip) leaving the
-// stairwell open where the top of the straight flight arrives, so the
-// climber's head never passes through the floor. North edge inset 0.1 from the wall (no coplanar face).
+// Balcony floor at y=6: two boxes (west floor + north strip) plus the
+// stairwell infill (x 15..17, z -12.5..-10.5), floored over 2026-12-06
+// when the straight flight was removed — no opening, no climber. North
+// edge inset 0.1 from the wall (no coplanar face).
 const balcW = box(10, 5.9, -12.2, 10, 0.2, 3.4, 0x6b4a26); // x 5-15, z -13.9..-10.5
 applyTex(balcW, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 3, 1);
 const balcN = box(16, 5.9, -13.2, 2, 0.2, 1.4, 0x6b4a26); // x 15-17, z -13.9..-12.5
 applyTex(balcN, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 1, 1);
+const balcStairInfill = box(16, 5.9, -11.5, 2, 0.2, 2, 0x6b4a26); // x 15-17, z -12.5..-10.5 — the old stairwell, floored over (2026-12-06)
+applyTex(balcStairInfill, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 1, 1);
 // Balcony railings (dark wood): top rails + posts on the south edge, the west
-// edge, and the north strip's east edge. The stair arrival (x 15.5-16.5 on the
-// south edge) stays open — that is how he steps on and off the stairs. The
-// centre column guards the east side of the stairwell.
-box(10.25, 7.0, -10.5, 10.5, 0.08, 0.08, 0x3a2a18); // south rail, x 5-15.5
-box(16.75, 7.0, -10.5, 0.5, 0.08, 0.08, 0x3a2a18); // south rail stub, x 16.5-17
+// edge, and the north strip's east edge. The south rail runs the full edge
+// now — the stair-arrival gap (x 15.5-16.5) closed with the staircase
+// (2026-12-06); the balcony is decorative-only.
+box(11, 7.0, -10.5, 12, 0.08, 0.08, 0x3a2a18); // south rail, x 5-17 (gap x 15.5-16.5 closed 2026-12-06 — the stair arrival is gone)
 box(5, 7.0, -11.25, 0.08, 0.08, 1.5, 0x3a2a18); // west rail, z -12..-10.5 (bedroom 1 west wall covers z -14..-12)
 // North strip east rail removed (2026-11-06): this edge is now the open step from the north balcony onto the east walkway.
-for (let x = 5.75; x <= 14.75; x += 1.5) box(x, 6.5, -10.5, 0.08, 1, 0.08, 0x3a2a18);
+for (let x = 5.75; x <= 16.25; x += 1.5) box(x, 6.5, -10.5, 0.08, 1, 0.08, 0x3a2a18);
 box(17, 6.5, -10.5, 0.08, 1, 0.08, 0x3a2a18);
 box(5, 6.5, -11.75, 0.08, 1, 0.08, 0x3a2a18); // west rail post (the z=-13.25 post is inside bedroom 1)
 // Second-floor balcony above the entrance + walkways (2026-11-06).
@@ -445,8 +432,9 @@ box(5, 6.5, -11.75, 0.08, 1, 0.08, 0x3a2a18); // west rail post (the z=-13.25 po
 // player can stand above the entrance and look down into the ballroom.
 // South strip (x 6..17, z 12.5..13.9) joins it to the east walkway
 // (x 17..19.9, z -13.9..13.9), which runs along the east wall from the north
-// balcony. Route: straight stairs -> north balcony -> east walkway -> south
-// strip -> south balcony. The wood floor stays open below.
+// balcony. The old route was straight stairs -> north balcony -> east
+// walkway -> south strip -> south balcony; the stairs are gone (2026-12-06),
+// so the balcony is unreachable and decorative-only. The wood floor stays open below.
 const balcS = box(0, 5.9, 12.2, 12, 0.2, 3.4, 0x6b4a26); // x -6..6, z 10.5..13.9
 applyTex(balcS, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 4, 1);
 const walkS = box(11.5, 5.9, 13.2, 11, 0.2, 1.4, 0x6b4a26); // south strip, x 6..17, z 12.5..13.9
@@ -491,7 +479,7 @@ const b1w = box(5, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(b1w, ROOM_TEX, 1, 2); 
 const b2sA = box(12.2, 9, -12, 2.4, 6, 0.2, 0x5a2f22); applyTex(b2sA, ROOM_TEX, 1, 2);
 const b2sB = box(14.8, 9, -12, 0.4, 6, 0.2, 0x5a2f22); applyTex(b2sB, ROOM_TEX, 1, 2);
 const b2sL = box(14, 10.05, -12, 1.2, 3.9, 0.2, 0x5a2f22); applyTex(b2sL, ROOM_TEX, 1, 2); // lintel over the door (opening y 6..8.1)
-const b2e = box(15, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(b2e, ROOM_TEX, 1, 2); // east wall (landing x 15..17 stays open for the stairs)
+const b2e = box(15, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(b2e, ROOM_TEX, 1, 2); // east wall (the landing x 15..17 is floored over now that the stairs are gone)
 // Partition wall between the bedrooms (x=11, z -14..-12).
 const bPart = box(11, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(bPart, ROOM_TEX, 1, 2);
 // --- Bathroom (south, west part): x -6..-2, z 10.5..13.9. Door on its east wall at z 11.6..12.8.
@@ -621,18 +609,14 @@ gltfLoader.load('assets/props/ballroom_chair.glb', (gltf)=>{
   chairProc.forEach((m)=>{ m.visible = false; });
 }, undefined, ()=>{});
 colliders.push({ x: 17.5, z: 6, r: 2.6, y: 0 }); // bar, ground floor only
-// Staircase + balcony colliders (2026-11-06): the straight flight's
-// stringers block at every height (they are solid boards from the ground
-// up), so the climber cannot walk off the side of the flight; balcony
-// railings (yMin) only block up on the balcony, never the climber below.
+// Balcony colliders (2026-12-06: the straight staircase is removed, so the
+// flight-side colliders are gone with it): balcony railings (yMin) only
+// block up on the balcony, never the player below. Room walls (yMin) only
+// block up on the second story; the door gaps have no colliders.
 // Flight sides: circles along both stringers (x=15 and x=17), r=0.45,
 // spaced 0.7 m so they overlap into a solid wall; the bottom entry
 // (z=-2.1) and top exit (z=-10.5) stay open.
-for (let z = -10; z >= -2.8; z -= 0.7) {
-  colliders.push({ x: STAIR.x0, z, r: 0.45 });
-  colliders.push({ x: STAIR.x1, z, r: 0.45 });
-}
-[5.75, 7.25, 8.75, 10.25, 11.75, 13.25, 14.75, 17].forEach((x)=>colliders.push({ x, z: -10.5, r: 0.8, yMin: 5.5 })); // south railing (gap x 15.5-16.5 is the stair arrival)
+[5.75, 7.25, 8.75, 10.25, 11.75, 13.25, 14.75, 16.25, 17].forEach((x)=>colliders.push({ x, z: -10.5, r: 0.8, yMin: 5.5 })); // south railing, full edge (gap closed 2026-12-06)
 colliders.push({ x: 5, z: -11.75, r: 0.8, yMin: 5.5 }); // west railing (the z=-13.25 post is inside bedroom 1)
 // (north strip east railing removed 2026-11-06: that edge is the open step onto the east walkway)
 // South balcony + walkway railings (2026-11-06): y-gated like the north balcony.
@@ -679,19 +663,20 @@ colliders.push({ x: -3.7, z: 13.6, r: 0.5, yMin: 5.5 }); // toilet-paper holder 
 // aisle with a flat tin ceiling at y~4.3, and a railed walkway spanning
 // the shell at y~3.5 with the chandeliers hanging from it. At scale 1.0
 // that shell sat as a smaller room inside the 40 x 28 m room: its walls
-// cut across the dance floor, blocked the NE staircase, and (no wall
+// cut across the dance floor, blocked the NE corner, and (no wall
 // colliders — the pieces are >4 m across) NPCs clipped through them.
 // So the pack is used as furniture + dance floor, NOT as a room: the
 // shell, aisle, walkway, ceiling slabs, and pack windows are hidden by
 // name below (23 meshes); the room keeps its own walls, ceiling
-// (y=11.95), balconies, staircase, bar, windows, and paintings. The
+// (y=11.95), balconies, bar, windows, and paintings. The
 // chandeliers (4 named assemblies + 2 long-chain) stay at ~2 m; their
 // rods/chains end at ~4.5 m in open air — thin, high, reads as hanging
 // lamps. The parquet is plank strips with gaps, so the Oak Subfloor
 // stays as its backing (hiding it stripes the floor black). The group
 // sits 1 cm up so the parquet clears the room floor without z-fighting.
-// Omitted from the pack: the spiral stair (the room keeps its straight
-// NE staircase; the pack stair rose only ~2.3 m to nowhere) and the
+// Omitted from the pack: the spiral stair (the room's own straight NE
+// staircase was removed 2026-12-06; the pack stair rose only ~2.3 m to
+// nowhere) and the
 // pressed-tin ceiling (4.5 m up, below the y=6 balconies — it would
 // block balcony sightlines).
 // This block is byte-identical in all three ballroom pages — the room is
@@ -708,7 +693,7 @@ function addPackColliders(group, floorY) {
   // framework the chairs and piano sit inside, not a solid blocker.
   // Hanging decor (chandeliers, drops) starts above the floor and is
   // skipped; flat rugs/floor slabs are too short. Colliders within 0.5 m
-  // of a mission-critical spot (cats' waypoints, guests, bar, stair entry,
+  // of a mission-critical spot (cats' waypoints, guests, bar,
   // door, player start) are skipped so the photo mission stays reachable,
   // and overlapping circles dedupe within 0.8 m (the chair parts of one
   // chair merge into a single collider).
@@ -716,7 +701,7 @@ function addPackColliders(group, floorY) {
   const bb = new THREE.Box3();
   const added = [];
   const KEEP_CLEAR = [
-    [-17, 11], [0, 14], [16, -2.45], [17.5, 6], [0, 8], // Margo, door, stair entry, bar, player start
+    [-17, 11], [0, 14], [17.5, 6], [0, 8], // Margo, door, bar, player start
     [-12, 8], [6, -10], [-8, -3], // guests Vickie, Eric, Kristen
     [4, 8], [7, 9], [5, 5], [-5, 9], [10, 2], [-3, 10], // Moxie waypoints
     [-1, -7], [2, -6], [-2, -4], [-8, -8], [6, -3], [-6, 2], // Mabel waypoints
@@ -744,6 +729,64 @@ function addPackColliders(group, floorY) {
     colliders.push({ x: c.x, z: c.z, r, y: 0 }); // ground floor only — the balcony player at y=6 walks over the pack furniture
   });
 }
+// ---- Pack furniture repositioning (2026-12-06) ----
+// Measured from the GLB's own accessor bounds (Draco-compressed, so sizes
+// come from the JSON min/max): the grand piano (0000__Mesh) is 1.30 x 1.11
+// x 1.12 m at (2.46, 0.51); the 3 bistro tables are 0.46 x 0.42 x 0.45 m;
+// the 10 chairs are 0.40 x 0.57 x 0.40 m — all of them in a diagonal line
+// across the dance floor, doll-sized next to the 1.8 m characters. A real
+// grand piano is ~2.7 m long, a real chair ~0.95 m tall, a bistro table
+// ~0.7 m across and ~0.75 m tall. So: the piano scales up to 2.73 x 1.11
+// x 1.51 m and moves to the NE corner against the north wall (13.5, -12.0);
+// the tables scale up to 0.69 x 0.76 x 0.68 m and move to the room corners
+// with 3 chairs each (0.46 x 0.94 x 0.46 m, turned to face the table); the
+// 10th chair sits by the piano. The sideboard stays where the pack put it
+// (north wall, sensible already). Each piece is re-parented into a group
+// centred on its measured centre, so scale/rotation act about the piece,
+// not the pack origin. Chair rotY values are the measured seat-vs-back
+// facing, turned to face the table (chair forward is +x at rotY 0).
+function packPieceGroup(g, names, center, to, scale, rotY) {
+  const grp = new THREE.Group();
+  grp.position.set(to[0], to[1], to[2]);
+  grp.scale.set(scale[0], scale[1], scale[2]);
+  grp.rotation.y = rotY || 0;
+  const found = [];
+  g.traverse((o) => { if (o.isMesh && names.includes(o.name)) found.push(o); });
+  if (!found.length) return;
+  for (const m of found) { m.position.set(-center[0], -center[1], -center[2]); grp.add(m); }
+  g.add(grp);
+}
+function packChairNames(i) {
+  // Chair i's 9 meshes: seat/frame/buttons share suffix i, the 4 legs
+  // share suffixes 4i..4i+3, the 2 backs share 2i..2i+1 (suffix '' = 0).
+  const suf = (n) => n === 0 ? '' : '.' + String(n).padStart(3, '0');
+  const names = ['Padded Velvet Seat', 'Carved Seat Frame', 'Tuft Buttons'].map((b) => b + suf(i));
+  for (let j = 0; j < 4; j++) names.push('Sweep Taper Leg' + suf(i * 4 + j));
+  for (let j = 0; j < 2; j++) names.push('Shield Back' + suf(i * 2 + j));
+  return names;
+}
+function adjustBallroomPackFurniture(g) {
+  // Piano: 1.30 x 1.11 x 1.12 m -> 2.73 x 1.11 x 1.51 m, NE corner.
+  packPieceGroup(g, ['0000__Mesh'], [2.46, 0.56, 0.51], [13.5, 0.56, -12.0], [2.1, 1.0, 1.35], 0);
+  // Bistro tables: 0.46 x 0.42 x 0.45 m -> 0.69 x 0.76 x 0.68 m, corners.
+  const tableCenters = [[2.66, 0.21, -4.90], [4.06, 0.21, -2.74], [5.10, 0.21, -1.13]];
+  const tableTos = [[-14.5, 0.38, -12.5], [-12, 0.38, 12.5], [16, 0.38, 12]];
+  tableCenters.forEach((c, i) => {
+    const suf = i === 0 ? '' : '.' + String(i).padStart(3, '0');
+    packPieceGroup(g, ['Table Pedestal' + suf, 'Pleated Brocade Drape' + suf], c, tableTos[i], [1.5, 1.8, 1.5], 0);
+  });
+  // Chairs: 0.40 x 0.57 x 0.40 m -> 0.46 x 0.94 x 0.46 m, 3 per table + 1 by the piano.
+  const chairCenters = [[0.48, 0.27, 2.12], [0.79, 0.285, 3.03], [1.43, 0.285, 1.79], [1.76, 0.285, 2.49], [2.32, 0.30, -5.26], [2.86, 0.30, -4.45], [3.71, 0.30, -3.09], [4.26, 0.30, -2.29], [4.75, 0.30, -1.49], [5.30, 0.30, -0.68]];
+  const chairTos = [
+    [[-15.35, 0.4455, -12.5], 0.420], [[-14.5, 0.4703, -13.35], -2.718], [[-13.65, 0.4703, -12.5], -1.059],
+    [[-12.85, 0.4703, 12.5], -2.998], [[-12, 0.495, 13.35], 2.845], [[-11.15, 0.495, 12.5], -0.191],
+    [[15.15, 0.495, 12], 1.274], [[16, 0.495, 12.85], -1.761], [[16.85, 0.495, 12], -1.868],
+    [[13.5, 0.495, -10.6], -1.761],
+  ];
+  chairCenters.forEach((c, i) => {
+    packPieceGroup(g, packChairNames(i), c, chairTos[i][0], [1.15, 1.65, 1.15], chairTos[i][1]);
+  });
+}
 function loadEnvPack(path, opts) {
   gltfLoader.load(path, (gltf) => {
     const g = new THREE.Group();
@@ -759,6 +802,7 @@ function loadEnvPack(path, opts) {
         if (o.isMesh && opts.hide.some((h) => norm(o.name).includes(norm(h)))) o.visible = false;
       });
     }
+    if (opts.adjust) opts.adjust(g);
     g.scale.setScalar(opts.scale || 1);
     if (opts.rotY) g.rotation.y = opts.rotY;
     g.position.set(opts.x, opts.y, opts.z);
@@ -769,7 +813,7 @@ function loadEnvPack(path, opts) {
 // Ballroom pack (ground floor). Pack floor at local y=0, so the group sits
 // 0.01 m up to put the parquet just above the room floor (no z-fighting).
 // 6 auto-colliders: piano, sideboard, 3 bistro tables, wrought filigree.
-loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.01, z: 0, colliderFloorY: 0, hide: [
+loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.01, z: 0, colliderFloorY: 0, adjust: adjustBallroomPackFurniture, hide: [
   'burgundy damask', 'walnut moulding', 'walnut joinery', 'ochre cornice', // main wall shell (17.1 x 12.7 m)
   'aisle damask', 'walnut trim', 'raised walnut', 'gilt capital', 'aisle tin', 'column plaster', 'fluted aisle column', 'moulded capital', // west aisle + colonnade + ceiling slabs
   'dark iron', 'gilt tin relief', 'gallery iron', // railed walkway framework
@@ -1403,43 +1447,69 @@ function stripRootTravel(clip) {
     if (raw) mxClips[key] = stripRootTravel(raw);
   }, undefined, () => {});
 });
-// Salsa dance set, user-uploaded 2026-11-03, verified on disk first:
-// all 10 are animation-only Mixamo clips, 34 bones (main body + thumb
-// and index fingers only, matching Rochelle's finger set; Kyle's extra
-// middle/ring/pinky tracks simply have no salsa track and stay put).
-// Wired subset (5 of 10, user said "use some"): __1 (4.5 s), __4
-// (28.1 s), __5 (18.8 s), __6 (12.0 s), __7 (19.0 s). The 2-second
-// snippets (__2, __3, __8, __9) and the 21.6 s base file are not wired.
-// Root XZ travel is stripped, same as walk, so the dance stays in place.
-const SALSA_KEYS = ['salsa1', 'salsa4', 'salsa5', 'salsa6', 'salsa7'];
-[['salsa1', 'Salsa_Dancing_1.fbx'], ['salsa4', 'Salsa_Dancing_4.fbx'], ['salsa5', 'Salsa_Dancing_5.fbx'], ['salsa6', 'Salsa_Dancing_6.fbx'], ['salsa7', 'Salsa_Dancing_7.fbx']].forEach(([key, file]) => {
-  fbxLoader.load('assets/animations/' + file, (obj) => {
+// Salsa dance set, user-uploaded 2026-11-03 + 2026-12-06, verified on disk
+// first: all 10 are animation-only Mixamo clips, 34 bones (main body +
+// thumb and index fingers only, matching Rochelle's finger set; Kyle's
+// extra middle/ring/pinky tracks simply have no salsa track and stay
+// put). The 5 originals were renamed 2026-12-06 to their real Mixamo
+// descriptive names (the old numbered names are gone); the 5 downloaded
+// 2026-12-06 arrived already descriptively named. Root XZ travel is
+// stripped, same as walk, so the dance stays in place. Keys are the
+// descriptive clip names — no numbered keys anywhere.
+const SALSA_CLIPS = ['Female_Salsa_Dancing', 'Male_Partner_Salsa_Variation_Five', 'Male_Partner_Salsa_Variation_Two', 'Salsa_Dance_Variation_Five', 'Male_Partner_Salsa_Variation_One', 'Male_Salsa_Variation_Eight', 'Salsa_Dancing_Double_Twirl', 'Salsa_Dancing_Side_To_Side', 'Salsa_Dancing_Twirl_And_Clap', 'Salsa_Dancing_Up_And_Back'];
+SALSA_CLIPS.forEach((name) => {
+  fbxLoader.load('assets/animations/' + name + '.fbx', (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
-    if (raw) mxClips[key] = stripRootTravel(raw);
+    if (raw) mxClips[name] = stripRootTravel(raw);
   }, undefined, () => {});
 });
-let salsaBucket = -1;
+// Lead/follow flourish pairs (2026-12-06): the Male Partner Salsa
+// Variations (+ Male Salsa Variation Eight) are LEAD moves — Kyle's
+// side; Female Salsa Dancing + the four short variations are the FOLLOW
+// side — Rochelle's. Salsa Dance Variation Five is neutral and pairs
+// with either side. A flourish never has both doing a lead in sync:
+// Kyle leads, Rochelle answers with the complementary follow. Five
+// pairs, one per gap between the six dialogue lines, each of the 10
+// clips used exactly once per cycle; the cycle repeats if the scene
+// runs more flourishes. Pair lengths at 30 fps (lead + follow):
+// 19.0+4.5, 18.9+2.6, 28.1+2.3, 21.6+2.3, 12.0+2.5 s.
+const SALSA_FLOURISH_PAIRS = [
+  ['Male_Partner_Salsa_Variation_One', 'Female_Salsa_Dancing'],
+  ['Male_Partner_Salsa_Variation_Two', 'Salsa_Dancing_Double_Twirl'],
+  ['Male_Partner_Salsa_Variation_Five', 'Salsa_Dancing_Side_To_Side'],
+  ['Male_Salsa_Variation_Eight', 'Salsa_Dancing_Twirl_And_Clap'],
+  ['Salsa_Dance_Variation_Five', 'Salsa_Dancing_Up_And_Back'],
+];
 // Rumba, user-uploaded 2026-11-03, verified on disk: animation-only
 // Mixamo, 338,992 B, 2.37 s, 34 bones (same set as the salsa clips),
 // hips travel tiny (-0.08..0.09, -0.01..0.02) — essentially in place.
-// This is the pair's talking dance; the salsa files are now solo cuts.
+// This is the pair's talking dance; the salsa files are the between-lines
+// flourishes (Kyle leads, Rochelle follows — one pair per gap).
 fbxLoader.load('assets/animations/Rumba_Dancing.fbx', (obj) => {
   const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
   if (raw) mxClips['rumba'] = stripRootTravel(raw);
 }, undefined, () => {});
-// Solo cutaways: short solo salsa shots, alternating characters, shown
-// between dialogue lines (every 2nd line advance, not every line).
-// E / USE during a cut skips it and shows the next line.
-let cutaway = null, cutawayCount = 0, cutawaySalsaIdx = 0, cutawayNext = null, cutawayChar = 'kyle';
-function startCutaway(nextFn) {
-  cutawayNext = nextFn;
-  const salsaKey = SALSA_KEYS[cutawaySalsaIdx % SALSA_KEYS.length]; cutawaySalsaIdx++;
-  const who = cutawayChar; cutawayChar = (who === 'kyle') ? 'rochelle' : 'kyle';
-  cutaway = { t: 0, dur: 2.5, who, salsaKey };
+// Between-lines flourish (2026-12-06, lead/follow): when a dialogue line
+// finishes, Kyle switches to a LEAD salsa variation and Rochelle to the
+// complementary FOLLOW at the same time, for exactly ONE LOOP of the
+// lead; the shorter follow repeats so it never freezes mid-pose. Then
+// the next line shows. E / USE during a flourish skips it and shows the
+// next line. Pairs cycle in SALSA_FLOURISH_PAIRS order; the flourish
+// lasts one loop of the lead (19.0, 18.9, 28.1, 21.6, 12.0 s — the long
+// ones make long flourishes).
+let handoffFlourish = null, flourishSalsaIdx = 0;
+function startFlourish(nextFn) {
+  const [leadKey, followKey] = SALSA_FLOURISH_PAIRS[flourishSalsaIdx % SALSA_FLOURISH_PAIRS.length]; flourishSalsaIdx++;
+  const leadClip = mxClips[leadKey], followClip = mxClips[followKey];
+  if (!leadClip || !followClip) { if (nextFn) nextFn(); return; } // clip not loaded yet: skip the flourish, never stall the dialogue
   document.getElementById('dialog').style.display = 'none';
+  setCodecVisible(false);
+  stopHandoffVoice();
+  handoffFlourish = { t: 0, dur: leadClip.duration, leadKey, followKey, next: nextFn };
 }
-function endCutaway() {
-  const fn = cutawayNext; cutaway = null; cutawayNext = null;
+function endFlourish() {
+  const fn = handoffFlourish ? handoffFlourish.next : null;
+  handoffFlourish = null;
   if (fn) fn();
 }
 function playMxCharClip(char, key) {
@@ -1927,11 +1997,15 @@ function missionTarget() { return CATS.find(c => c.name === PHOTOS[photoIdx].cat
 // then the camera pans back to the pair for the cats-mission discussion
 // (user-picked 2026-11-03, verbatim, cats only — no moon/note/rose code,
 // which the pair do not know yet), then E / USE takes over as Rochelle.
-// Dancing: user-uploaded salsa clips (see SALSA_KEYS below) drive the
-// pair in a close hold, orbiting their midpoint and facing each other.
-// Both dance the same file at the same time, switching files every
-// 60 degrees of orbit — a synchronized salsa, not a lead/follow pair
-// and still not a true hand-grab pose.
+// Dancing (2026-12-06 rework — the old continuous orbit + solo cutaway is
+// gone): the pair dances IN PLACE in a close hold on the Rumba clip while
+// a line is showing. When a line finishes, Kyle switches to a LEAD salsa
+// variation and Rochelle to the complementary FOLLOW at the same time
+// (see SALSA_FLOURISH_PAIRS below — never both on a lead in sync) for
+// exactly ONE LOOP of the lead, then both return to Rumba for the next
+// line. After the last line both walk away (Kyle to the south doorway,
+// Rochelle back onto the dance floor) and the sequence ends — no more
+// dancing, no orbit.
 const HANDOFF_LINES = [
   ['Rochelle', 'Look what the cat dragged in…'],
   ['Kyle', 'Miss me?'],
@@ -1944,16 +2018,69 @@ const DISCUSSION_LINES = [
   ['Kyle', 'Ears and nose. Moxie is black on black, Mabel has white ears and a pink nose. Margo\'s the gray mottled one, and Margo likes to hide.'],
 ];
 let discussionIdx = 0;
+// ---- Handoff TTS + codec UI/SFX (2026-12-06) ----
+// TEMPORARY TTS stand-ins until Kyle records voiceovers: one generated
+// speech file per dialogue line, played when that line is shown. The
+// codec call chime plays once when the handoff starts; a short blip
+// plays when a dialogue line advances. A missing audio file must never
+// break the game: Audio.play() rejects on a 404 and the rejection is
+// swallowed, so the line still displays and play continues.
+const HANDOFF_VOICE = ['handoff_rochelle_1.mp3', 'handoff_kyle_1.mp3', 'handoff_rochelle_2.mp3'];
+const DISCUSSION_VOICE = ['handoff_kyle_2.mp3', 'handoff_rochelle_3.mp3', 'handoff_kyle_3.mp3'];
+let currentVoice = null, codecLinesShown = 0;
+function playAudioFile(path, volume) {
+  try {
+    const a = new Audio(path);
+    if (volume !== undefined) a.volume = volume;
+    a.play().catch(()=>{});
+    return a;
+  } catch (e) { return null; }
+}
+function playHandoffVoice(file) {
+  stopHandoffVoice();
+  if (!file) return;
+  currentVoice = playAudioFile('assets/audio/' + file, 1.0);
+}
+function stopHandoffVoice() {
+  if (currentVoice) { try { currentVoice.pause(); } catch (e) {} currentVoice = null; }
+}
+function playCodecSfx(file) { playAudioFile('assets/audio/' + file, 0.9); }
+function setCodecVisible(show, speaker) {
+  const el = document.getElementById('codec');
+  if (!el) return;
+  el.style.display = show ? 'flex' : 'none';
+  if (!show) return;
+  const k = document.getElementById('codecKyle'), r = document.getElementById('codecRochelle');
+  if (k && r) {
+    const kyleSpeaking = speaker === 'Kyle';
+    k.classList.toggle('active', kyleSpeaking);
+    k.classList.toggle('inactive', !kyleSpeaking);
+    r.classList.toggle('active', !kyleSpeaking);
+    r.classList.toggle('inactive', kyleSpeaking);
+  }
+}
 function showDiscussionLine() {
-  typeDialogue(DISCUSSION_LINES[discussionIdx][0], DISCUSSION_LINES[discussionIdx][1]); document.getElementById('dialog').style.display = 'block';
+  const [name, line] = DISCUSSION_LINES[discussionIdx];
+  typeDialogue(name, line); document.getElementById('dialog').style.display = 'block';
+  playHandoffVoice(DISCUSSION_VOICE[discussionIdx]);
+  codecLinesShown++;
+  if (codecLinesShown > 1) playCodecSfx('codec_blip.mp3');
+  setCodecVisible(true, name);
 }
 function showHandoffLine() {
-  typeDialogue(HANDOFF_LINES[handoffLineIdx][0], HANDOFF_LINES[handoffLineIdx][1]); document.getElementById('dialog').style.display = 'block';
+  const [name, line] = HANDOFF_LINES[handoffLineIdx];
+  typeDialogue(name, line); document.getElementById('dialog').style.display = 'block';
+  playHandoffVoice(HANDOFF_VOICE[handoffLineIdx]);
+  codecLinesShown++;
+  if (codecLinesShown > 1) playCodecSfx('codec_blip.mp3');
+  setCodecVisible(true, name);
 }
 function startDonaldBeat() {
   // Donald stumbles through the south entrance doorway into the hall.
   handoffPhase = 'donald';
   document.getElementById('dialog').style.display = 'none';
+  setCodecVisible(false);
+  stopHandoffVoice();
   const d = donald.group;
   d.position.set(0, 0, 12.5); d.rotation.set(0, Math.PI, 0); d.visible = true;
   handoffCine.fromPos = camera.position.clone();
@@ -1965,12 +2092,11 @@ function startDonaldBeat() {
 }
 function advanceHandoffLine() {
   if (!handoffCine) return;
-  if (cutaway) { endCutaway(); return; } // E skips the solo cut
+  if (handoffFlourish) { endFlourish(); return; } // E skips the flourish and shows the next line
   if (handoffPhase === 'dialogue') {
     if (handoffLineIdx < HANDOFF_LINES.length - 1) {
       const next = () => { handoffLineIdx++; showHandoffLine(); };
-      cutawayCount++;
-      if (cutawayCount % 2 === 0) startCutaway(next); else next();
+      startFlourish(next);
       return;
     }
     handoffLineIdx++; startDonaldBeat(); return;
@@ -1979,13 +2105,43 @@ function advanceHandoffLine() {
   if (handoffPhase === 'discussion') {
     if (discussionIdx < DISCUSSION_LINES.length - 1) {
       const next = () => { discussionIdx++; showDiscussionLine(); };
-      cutawayCount++;
-      if (cutawayCount % 2 === 0) startCutaway(next); else next();
+      startFlourish(next);
       return;
     }
-    discussionIdx++; handoffPhase = 'done'; updateMissionHUD(); return;
+    discussionIdx++; startWalkaway(); return;
   }
-  if (handoffPhase === 'done') endHandoffCine();
+  if (handoffPhase === 'walkaway') return; // walk-away is timed; E does not skip it
+}
+// Walk-away (2026-12-06): after the last discussion line both characters
+// stop dancing and walk to different places — Kyle toward the south
+// doorway (he goes on earpiece from there), Rochelle back onto the dance
+// floor toward her photo-mission start — then the handoff ends and control
+// switches to Rochelle. Timed (7 s), not E-gated. Rochelle's destination
+// is 2 m west of the rochelle-page spawn (0, 8) so she does not land on
+// Donald, who falls flat at (0, 8) during the beat.
+let handoffWalkaway = null;
+const WALKAWAY_KYLE_TO = [0, 12]; // south doorway, inside the hall by the double doors
+const WALKAWAY_ROCHELLE_TO = [-2, 7.5]; // dance floor, toward her photo-mission start (0, 8)
+function startWalkaway() {
+  handoffPhase = 'walkaway';
+  document.getElementById('dialog').style.display = 'none';
+  setCodecVisible(false);
+  stopHandoffVoice();
+  handoffWalkaway = {
+    t: 0, dur: 7,
+    kyleFrom: player.position.clone(), rochFrom: rochelleNPC.group.position.clone(),
+    kyleTo: new THREE.Vector3(WALKAWAY_KYLE_TO[0], CHAR_LIFT, WALKAWAY_KYLE_TO[1]),
+    rochTo: new THREE.Vector3(WALKAWAY_ROCHELLE_TO[0], CHAR_LIFT, WALKAWAY_ROCHELLE_TO[1]),
+  };
+  // Wide shot: pan from the pair to a view down the hall that frames both
+  // walkers as they separate — Kyle receding toward the south doors,
+  // Rochelle coming back onto the dance floor.
+  handoffCine.fromPos = camera.position.clone();
+  handoffCine.fromLook = handoffMid.clone();
+  handoffCine.toPos = new THREE.Vector3(0, 3.2, -8);
+  handoffCine.toLook = new THREE.Vector3(0, 1.5, 5);
+  handoffCine.t = 0; handoffCine.dur = 7;
+  updateMissionHUD();
 }
 function startHandoff() {
   if (handedOff || handoffCine) return;
@@ -1996,7 +2152,7 @@ function startHandoff() {
   handoffCine = { t: 0, dur: 5, fromPos: camera.position.clone(), fromLook: new THREE.Vector3(player.position.x - Math.sin(yaw) * 3, 1.6, player.position.z - Math.cos(yaw) * 3), toPos: handoffPairCam, toLook: handoffMid.clone() };
   document.getElementById('barTop').style.height = '8vh';
   document.getElementById('barBottom').style.height = '8vh';
-  handoffLineIdx = 0; discussionIdx = 0; handoffPhase = 'dialogue'; handoffDanceT = 0; salsaBucket = -1; cutaway = null; cutawayCount = 0; cutawaySalsaIdx = 0; cutawayChar = 'kyle'; showHandoffLine();
+  handoffLineIdx = 0; discussionIdx = 0; handoffPhase = 'dialogue'; handoffDanceT = 0; handoffFlourish = null; flourishSalsaIdx = 0; handoffWalkaway = null; codecLinesShown = 0; showHandoffLine(); playCodecSfx('codec_call.mp3');
   missionStage = 'handoffCine'; updateMissionHUD();
 }
 function endHandoffCine() {
@@ -2004,13 +2160,16 @@ function endHandoffCine() {
   document.getElementById('barTop').style.height = '0';
   document.getElementById('barBottom').style.height = '0';
   document.getElementById('dialog').style.display = 'none';
+  setCodecVisible(false);
+  stopHandoffVoice();
   switchControl();
 }
 function switchControl() {
   handedOff = true;
-  // Kyle becomes a standing NPC where the rendezvous happened, and the
-  // player group moves to Rochelle's dance spot — otherwise Kyle and
-  // Rochelle would both end up standing in exactly the same place.
+  // Kyle becomes a standing NPC at the south doorway (where the walk-away
+  // left him), and the player group moves to Rochelle's dance-floor spot —
+  // otherwise Kyle and Rochelle would both end up standing in exactly the
+  // same place.
   const rochellePos = rochelleNPC.group.position.clone(), rochelleYaw = rochelleNPC.group.rotation.y;
   kyleNPCGroup = new THREE.Group();
   kyleNPCGroup.position.copy(player.position); kyleNPCGroup.rotation.y = yaw; scene.add(kyleNPCGroup);
@@ -2284,32 +2443,18 @@ function nearestTalk() {
   }
 }
 
-// Straight-stair + balcony heights (replaces the spiral helix):
-// on the flight, y follows the ramp (0.25 m rise per step); on a
-// balcony/walkway/room rectangle, y=6; everywhere else, y=0.
-// The flight is engaged only from its bottom entry (ground level, south)
-// or its top exit (balcony level, north), so walking under it on the
-// ground floor stays at y=0 and walking the balcony past the stairwell
-// stays at y=6. The balcony check is y-gated (y>=5), so a ground-floor
-// player under the balcony is never teleported up. The balcony rectangles
-// are BALC (north) + BALC2 (south + strips + east walkway) — the rooms sit
-// inside those rectangles, so they are walkable.
-let stairOn = false;
+// Balcony heights (2026-12-06: the straight staircase is removed, so the
+// balcony is decorative-only and unreachable — the player never gets to
+// y>=5 and the flight logic is gone with the stairs). On a balcony /
+// walkway / room rectangle at y>=5, y=6; everywhere else, y=0. The check
+// is y-gated (y>=5), so a ground-floor player under the balcony is never
+// teleported up. The balcony rectangles are BALC (north) + BALC2 (south +
+// strips + east walkway) — the rooms sit inside those rectangles, so they
+// are walkable if anything ever gets up there.
 function stairBalconyY(p) {
   if (p.y >= 5) {
-    if (p.x >= BALC.x0 && p.x <= BALC.x1 && p.z >= BALC.z0 && p.z <= BALC.z1) { stairOn = false; return STAIR_TOP; }
-    for (const r of BALC2) if (p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1) { stairOn = false; return STAIR_TOP; }
-  }
-  const onFlight = p.x >= STAIR.x0 && p.x <= STAIR.x1 && p.z >= STAIR.zTop && p.z <= STAIR.zBot;
-  if (!stairOn && onFlight) {
-    if ((p.y < 0.5 && p.z > STAIR.zBot - 1.2) || (p.y > 5.5 && p.z < STAIR.zTop + 1.2)) stairOn = true;
-  }
-  if (stairOn) {
-    if (!onFlight) { stairOn = false; }
-    else {
-      const t = (STAIR.zBot - p.z) / (STAIR.zBot - STAIR.zTop);
-      return Math.min(Math.max(t * STAIR_TOP, 0), STAIR_TOP);
-    }
+    if (p.x >= BALC.x0 && p.x <= BALC.x1 && p.z >= BALC.z0 && p.z <= BALC.z1) return STAIR_TOP;
+    for (const r of BALC2) if (p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1) return STAIR_TOP;
   }
   return 0;
 }
@@ -2374,7 +2519,7 @@ function orbitCamPos(out) {
 // Render-only: the walls stay in the scene (collision untouched), and
 // the raycaster intersects meshes regardless of visibility.
 // Occluders: the four ground-floor hall walls, the five upper walls,
-// the second-story bedroom/bathroom walls, and the staircase column.
+// the second-story bedroom/bathroom walls.
 // The balcony floors, ceiling, railings, trim, windows and furniture
 // are NOT occluders (the floors/ceiling never sit on the camera ray;
 // the rest are too thin or too low to block it).
@@ -2455,8 +2600,8 @@ function animate() {
     } else {
       player.position.x = Math.max(-HALL_X + 1, Math.min(HALL_X - 1, player.position.x));
       player.position.z = Math.max(-HALL_Z + 1, Math.min(HALL_Z - 1, player.position.z));
-      // Straight staircase + balcony (NE corner): height follows the ramp while
-      // on the stairs, stays 6 on the balcony, 0 on the ground floor.
+      // Balcony (NE corner): stays 6 on the balcony, 0 on the ground floor
+      // (the staircase is gone — decorative-only, unreachable).
       player.position.y = stairBalconyY(player.position) + CHAR_LIFT;
     }
     if (missionStage === 'outside' && player.position.z <= 13) { missionStage = 'handoff'; updateMissionHUD(); }
@@ -2580,20 +2725,22 @@ function animate() {
     updateCatClips(); for (const cat of CATS) { if (cat.mixer) cat.mixer.update(dt); }
   }
   if (handoffCine && (handoffPhase === 'dialogue' || handoffPhase === 'discussion') && handoffMid) {
-    if (cutaway) {
-      // Solo cut: the orbit pauses, the camera (below) frames one
-      // character alone doing a salsa clip for 2.5 s, then the next
-      // dialogue line shows. The other character keeps the Rumba.
-      cutaway.t += dt;
-      if (cutaway.who === 'kyle') { if (mxClips[cutaway.salsaKey]) playClip(cutaway.salsaKey); if (mxClips['rumba']) playMxCharClip(rochelleNPC, 'rumba'); }
-      else { if (mxClips[cutaway.salsaKey]) playMxCharClip(rochelleNPC, cutaway.salsaKey); if (mxClips['rumba']) playClip('rumba'); }
+    if (handoffFlourish) {
+      // Flourish: Kyle LEADS, Rochelle FOLLOWS — different clips at the
+      // same time, one loop of the lead; the shorter follow repeats so
+      // it never freezes mid-pose. No dialogue on screen while they
+      // flourish; the camera holds on the pair.
+      handoffFlourish.t += dt;
+      if (mxClips[handoffFlourish.leadKey]) playClip(handoffFlourish.leadKey);
+      if (mxClips[handoffFlourish.followKey]) playMxCharClip(rochelleNPC, handoffFlourish.followKey);
       if (mixer) mixer.update(dt);
       if (rochelleNPC.mixer) rochelleNPC.mixer.update(dt);
-      if (cutaway.t >= cutaway.dur) endCutaway();
+      if (handoffFlourish.t >= handoffFlourish.dur) endFlourish();
     } else {
       // Talking dance in a close hold, on the Rumba clip (looping 2.37 s).
-      // First 1.2 s: face each other first (moving together, idle), then dance.
-      // Kyle's model carries a PI turn, so his group yaw is atan2 - PI to face Rochelle;
+      // First 1.2 s: face each other first (moving together, idle), then
+      // dance IN PLACE — no orbit, no travelling. Kyle's model carries a
+      // PI turn, so his group yaw is atan2 - PI to face Rochelle;
       // Rochelle's guest model has no turn, so her group yaw is atan2 straight.
       handoffDanceT += dt;
       if (handoffDanceT < 1.2) {
@@ -2605,9 +2752,9 @@ function animate() {
         rochelleNPC.group.rotation.y = Math.atan2(player.position.x - rochelleNPC.group.position.x, player.position.z - rochelleNPC.group.position.z);
         if (mxClips['idle']) { playClip('idle'); playMxCharClip(rochelleNPC, 'idle'); }
       } else {
-        const ang = (handoffDanceT - 1.2) * 0.35, r = 0.6;
-        player.position.set(handoffMid.x + Math.cos(ang) * r, CHAR_LIFT, handoffMid.z + Math.sin(ang) * r);
-        rochelleNPC.group.position.set(handoffMid.x - Math.cos(ang) * r, CHAR_LIFT, handoffMid.z - Math.sin(ang) * r);
+        // Close hold, held in place: both stay at their spots and Rumba.
+        player.position.set(handoffMid.x + 0.6, CHAR_LIFT, handoffMid.z);
+        rochelleNPC.group.position.set(handoffMid.x - 0.6, CHAR_LIFT, handoffMid.z);
         player.rotation.y = Math.atan2(rochelleNPC.group.position.x - player.position.x, rochelleNPC.group.position.z - player.position.z) - Math.PI;
         rochelleNPC.group.rotation.y = Math.atan2(player.position.x - rochelleNPC.group.position.x, player.position.z - rochelleNPC.group.position.z);
         if (mxClips['rumba']) { playClip('rumba'); playMxCharClip(rochelleNPC, 'rumba'); }
@@ -2615,6 +2762,22 @@ function animate() {
       if (mixer) mixer.update(dt);
       if (rochelleNPC.mixer) rochelleNPC.mixer.update(dt);
     }
+  }
+  if (handoffCine && handoffPhase === 'walkaway' && handoffWalkaway) {
+    // Walk-away: both walk (walk clip, facing their direction of travel)
+    // to their own destinations, then the handoff ends and control switches
+    // to Rochelle. No dancing after this point.
+    const w = handoffWalkaway;
+    w.t += dt;
+    const ft = Math.min(w.t / w.dur, 1), fe = ft * ft * (3 - 2 * ft);
+    player.position.lerpVectors(w.kyleFrom, w.kyleTo, fe);
+    rochelleNPC.group.position.lerpVectors(w.rochFrom, w.rochTo, fe);
+    player.rotation.y = Math.atan2(w.kyleTo.x - w.kyleFrom.x, w.kyleTo.z - w.kyleFrom.z) - Math.PI;
+    rochelleNPC.group.rotation.y = Math.atan2(w.rochTo.x - w.rochFrom.x, w.rochTo.z - w.rochFrom.z);
+    if (mxClips['walk']) { playClip('walk'); playMxCharClip(rochelleNPC, 'walk'); }
+    if (mixer) mixer.update(dt);
+    if (rochelleNPC.mixer) rochelleNPC.mixer.update(dt);
+    if (w.t >= w.dur) { handoffWalkaway = null; endHandoffCine(); }
   }
   if (handoffCine && handoffPhase === 'donald') {
     // Donald stumbles in from the doorway: slow wobbling walk north,
@@ -2634,7 +2797,7 @@ function animate() {
     camera.lookAt(player.position.x - back.x * 3, player.position.y + 1.6, player.position.z - back.z * 3);
   }
   // No wall between the camera and the player (orbit and follow alike).
-  // Never during a scripted cinematic — the rendezvous / solo-dance /
+  // Never during a scripted cinematic — the rendezvous / flourish /
   // photo cameras are deliberate, and the branches below restore all walls.
   if (!cinematic && !handoffCine) updateWallOcclusion();
   if (handoffCine) {
@@ -2647,14 +2810,6 @@ function animate() {
     else k = 1; // hold on the pair until E takes over as Rochelle
     camera.position.lerpVectors(c.fromPos, c.toPos, k);
     camera.lookAt(new THREE.Vector3().lerpVectors(c.fromLook, c.toLook, k));
-    if (cutaway) {
-      // Frame the solo dancer alone, in front of them.
-      const soloPos = cutaway.who === 'kyle' ? player.position : rochelleNPC.group.position;
-      const soloYaw = cutaway.who === 'kyle' ? player.rotation.y + Math.PI : rochelleNPC.group.rotation.y;
-      const fx = Math.sin(soloYaw), fz = Math.cos(soloYaw);
-      camera.position.set(soloPos.x + fx * 2.2, 1.9, soloPos.z + fz * 2.2);
-      camera.lookAt(soloPos.x, 1.4, soloPos.z);
-    }
     for (const w of BALLROOM_WALLS) w.visible = true; // rendezvous camera is deliberate: all walls show
   }
   if (cinematic) {

@@ -54,6 +54,31 @@
   #namesPanel textarea{resize:vertical;min-height:56px}
   #namesPanel .namesHint{font-size:11px;color:#888}
   #namesPanel a{font-size:12px;color:#8ab4f8}
+  /* Dance Sequences (viewer-only, 2026-12-06): paired two-character
+     mode. Same dark bar row as the gizmo bar; the subtitle is the only
+     on-screen text during the sequence (a spoken subtitle). */
+  #danceBar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; padding-top: 2px; }
+  #danceBar .danceTitle { font-size: 12px; color: #bbb; }
+  #danceRead { font-size: 12px; color: #ccc; }
+  #danceSub { position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 6; max-width: 92vw; padding: 10px 16px; background: rgba(0,0,0,0.78); border-radius: 8px; font-size: 16px; line-height: 1.4; text-align: center; pointer-events: none; }
+  #danceSub[hidden] { display: none; }
+  #danceSubName { color: #ffd27a; font-weight: 600; }
+  /* Character-type libraries (viewer-only, 2026-12-06, Part 6): one
+     library per character type. Same dark bar row / panel as Dance
+     Sequences and Names. */
+  #libBar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; padding-top: 2px; }
+  #libBar .libTitle { font-size: 12px; color: #bbb; }
+  #libRead { font-size: 12px; color: #ccc; }
+  #libPanel{position:absolute;top:100%;right:8px;z-index:6;background:rgba(0,0,0,.92);border:1px solid #444;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;width:min(340px,calc(100vw - 16px));max-height:70vh;overflow:auto}
+  #libPanel[hidden]{display:none}
+  #libPanel .libTitle{font-size:13px;font-weight:600;color:#ffd27a}
+  #libPanel .libInfo{font-size:12px;color:#ccc;white-space:pre-wrap}
+  #libPanel label{font-size:12px;color:#bbb;display:flex;flex-direction:column;gap:3px}
+  #libPanel select,#libPanel textarea{font-size:13px;padding:6px 8px;background:#222;color:#eee;border:1px solid #444;border-radius:6px;width:100%;max-width:none}
+  #libPanel textarea{resize:vertical;min-height:90px}
+  #libPanel .libHint{font-size:11px;color:#888}
+  #libPanel a{font-size:12px;color:#8ab4f8}
+  #libPanel select.changed{border-color:#ffd27a}
   /* 16:9 landscape (2026-11-20): on a short landscape screen the top
      bar wraps to 3-4 rows and the bottom timeline eats a fifth of the
      height, squeezing the model. Compact the bar and the timeline so
@@ -89,6 +114,21 @@
     <button id="gzCopy" type="button">Copy</button>
     <button id="gzReset" type="button">Reset</button>
     <button id="gzHide" type="button">Hide gizmo</button>
+  </div>
+  <div id="danceBar">
+    <span class="danceTitle">Dance Sequences</span>
+    <button id="danceLoadBtn" type="button">Handoff</button>
+    <button id="dancePlayBtn" type="button" disabled>Pause</button>
+    <button id="danceRestartBtn" type="button" disabled>Restart</button>
+    <button id="danceNextBtn" type="button" disabled>Next line</button>
+    <button id="danceExitBtn" type="button" disabled>Exit</button>
+    <span id="danceRead"></span>
+  </div>
+  <div id="libBar">
+    <span class="libTitle">Character libraries</span>
+    <select id="libTypeSel" aria-label="Character type"></select>
+    <button id="libBtn" type="button">Libraries</button>
+    <span id="libRead"></span>
   </div>
   <div id="wOff" hidden>
     <span class="wOffTitle">Weapon offset</span>
@@ -132,11 +172,22 @@
     <a id="namesDownload" download="rename-plan.json" href="#">Download plan (.json)</a>
     <div class="namesHint">A rename moves the .fbx file and every reference in the repo. Run the command, then commit — this page can't write the repo itself. Convention: assets/animations/NAMING.md</div>
   </div>
+  <div id="libPanel" hidden>
+    <div class="libTitle">Character libraries</div>
+    <div class="libInfo" id="libInfo">Pick a character type above — the model and animation lists narrow to that type only. Swaps apply to that type only.</div>
+    <div id="libSlots"></div>
+    <textarea id="libOut" readonly rows="6" aria-label="Library choices output"></textarea>
+    <button id="libCopyBtn" type="button">Copy choices</button>
+    <button id="libResetBtn" type="button">Reset this type</button>
+    <a id="libDownload" download="library-choices.json" href="#">Download choices (.json)</a>
+    <div class="libHint">A swap replaces one slot's clip for this type only, in the viewer. Copy choices and paste them to the agent to apply in the repo — this page can't write the repo itself.</div>
+  </div>
 </div>
 <div id="movePad">
   <span></span><button data-mv="f" type="button">▲</button><span></span>
   <button data-mv="l" type="button">◀</button><button data-mv="b" type="button">▼</button><button data-mv="r" type="button">▶</button>
 </div>
+<div id="danceSub" hidden><span id="danceSubName"></span> <span id="danceSubLine"></span></div>
 <div id="timeline">
   <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Animation time">
   <div id="status">Loading…</div>
@@ -399,7 +450,7 @@ const WEAPONS = [
 // UnitScaleFactor 1.0 (centimetres); the repo clips declare 100, so their
 // Hips positions are ~100x too big as loaded and would fling the model
 // ~100 m up. They get the same /180 fix the theater applies.
-const ANIMS = ["Standing_Idle","Walk_Unarmed_Forward","Carrying","Climbing_Ladder","Crouch_Idle","Crouched_Walking","Falling","Grabbing_Pistol","Idle_To_Running","Jump","Landing","Low_Crawl","Moving_Backward_In_Crawl_Position","Picking_Up_Object","Prone_Firing_Rifle","Run_To_Rolling","Running","Sneaking_Forward","Standing_Sprint_Forward","Strafe_Left","Strafe_Right","Taking_Cover_Idle","Turn_Left","Turn_Right","Turning","Vault_Over_Box","Being_Strangled_Choked","Firing_Rifle","Firing_Rifle_Crouch_Walking","Hook","Idle_Crouching","Lead_Jab","Melee_Hook","Pistol_Aim","Pistol_Fire_Recoil","Pistol_Idle","Pistol_Kneeling_Idle","Pistol_Run","Pistol_Walk","Pistol_Walk_Arc","Punching","Reloading_Rifle","Reloading_Walking","Rifle_Aiming_Idle","Rifle_Crouch_Walk","Rifle_Idle","Rifle_Run","Rifle_Walk","Shooting_Pistol_Corner","Side_Kick","Sprint_Forward","Strangling_Choke","Suspense_And_Step_Forward_Then_Strangling","Suspense_Then_Being_Strangled","Takedown_Chokehold_Attacker","Takedown_Chokehold_Victim","Walking_While_Aiming_Rifle","Being_Cocky","Bow_1046932","Butterfly_Twirl","Flip_Kick","Flip_Kick_Front","Flying_Shoulder_Throw","Inverted_Double_Kick_To_Kip_Up","Jumping_Spin","Sword_And_Shield_Slash","Sword_And_Shield_Slash_Advancing","Sword_And_Shield_Slash_Advancing_Combo","Sword_And_Shield_Slash_Quick","Sword_And_Shield_Slash_Quick_Left_Hand","Sword_And_Sword_Attack","Aim_Pistol","Aiming_Gun","Gunplay_Stand_Hold","Drunk_Idle","Drunk_Stumbling_Walking","Drunk_Walk","Falling_Down","Head_Nod_Yes","Looking_Around","Opening_Door_Inwards","Salsa_Dancing_1","Salsa_Dancing_4","Salsa_Dancing_5","Salsa_Dancing_6","Salsa_Dancing_7","Shaking_Head_No","Shrugging","Talking","Waving","Female_Crouch_Pose","Male_Crouch_Pose","Crouch_Death","Death","Death_From_Front_Headshot","Dying_Backwards","Falling_Back_Death","Hit_Reaction","Knocked_Out","Rifle_Death","Standing_React_Death_Forward","Driving","Entering_Car","Exiting_Car","Honking_Horn","Pointing_Forward","Shoulder_Throw_Aggressor","Shoulder_Throw_Victim","Sitting_Idle","Standing_Up","Talking_On_A_Cell_Phone","Typing","Yawn","Big_Kidney_Hit","Body_Jab_Cross","Cover_To_Stand","Cover_To_Stand_2","Cover_To_Stand_3","Crouch_Cover_To_Cover","Crouch_Cover_Turn_2","Crouch_Rapid_Fire","Disarmed","Emerge_From_Cover","Firing_Rifle_Advancing","Firing_Rifle_Standing_Fire","Grabbing_Pistol_2","Gunplay_Crouch_Hold","Gunplay_Crouch_Right_Sweep","Gunplay_Crouch_Sweep","Gunplay_Crouch_Sweep_Long","Gunplay_Stand_Hold_Short","Gunplay_Stand_Left_Lead","Gunplay_Stand_Right_Sweep","Hook_Long","Idle_Crouching_2","Jab_Cross","Lead_Jab_Quick","Left_Cover_Sneak","Left_Cover_Sneak_2","Left_Cover_Sneak_W_Rifle","Leg_Sweep","Leg_Sweep_2","Lower_Pistol","Pistol_Aim_2","Pistol_Idle_2","Pistol_Idle_3","Pistol_Idle_4","Pistol_Jump","Pistol_Jump_2","Pistol_Kneel_To_Stand","Pistol_Kneeling_Idle_2","Pistol_Run_2","Pistol_Run_Arc","Pistol_Run_Arc_2","Pistol_Run_Backward","Pistol_Run_Backward_Arc","Pistol_Run_Backward_Arc_2","Pistol_Stand_To_Kneel","Pistol_Strafe","Pistol_Strafe_Left","Pistol_Strafe_Right","Pistol_Walk_2","Pistol_Walk_Arc_2","Pistol_Walk_Arc_3","Pistol_Walk_Backward","Pistol_Walk_Backward_Arc","Pistol_Walk_Backward_Arc_2","Pistol_Whip","Reload","Rifle_Crouch_Turn","Rifle_Crouch_Walk_2","Rifle_Crouch_Walk_3","Rifle_Jump_In_Place","Rifle_Kneel_To_Aim","Rifle_Shielding_Face","Rifle_Turn","Right_Cover_Sneak","Right_Cover_Sneak_2","Right_Cover_Sneak_W_Rifle","Shoot_Rifle","Shooting","Shooting_Pistol","Shooting_Short","Stand_To_Cover","Standing_Cover_To_Cover","Standing_Disarm_Over_Shoulder","Standing_Melee_Attack_360_Low","Stomping","Stop_Walking_With_Rifle","Sword_And_Shield_Slash_Left_Hand","Sword_Attack","Sword_Regular_Combo","Thrust_Slash","Walk_With_Rifle","Big_Jump","Cautious_Backward_Walk","Climbing","Crawling","Crouch_To_Prone","Crouch_To_Stand","Crouch_Walk","Crouch_Walk_Strafe_Left","Crouched_Sneaking_Left","Crouched_Sneaking_Left_2","Crouched_Sneaking_Right","Crouched_Sneaking_Right_2","Crouching_Turn_90_Right","Dodging","Driving_Short","Fall_Flat","Getting_Up","Goofy_Running","Idle_To_Sprint","Jog_Strafe_Left","Jog_Strafe_Right","Jump_Over","Jumping","Jumping_Down","Jumping_Out_Of_A_Plane","Kneeling_Idle","Left_Strafe","Low_Crawl_2","Quick_180_Turn","Right_Strafe","Right_Turn","Run_And_Throw_Grenade","Run_To_Dive","Run_To_Flip","Running_Jump","Running_Up_Stairs","Running_Up_Stairs_2","Single_Step_Right","Sit_To_Stand","Sitting","Sneak_Walk","Sneak_Walk_2","Sneaking_Forward_2","Stand_To_Roll","Stand_To_Sit","Standard_Run","Step_Backward","Stop_Walking","Strafe","Strafe_2","Strafe_3","Strafe_4","Strafing","Stumble_Backwards","Swing_To_Land","Swinging","Throw","Throw_Object","Tripping","Tripping_2","Walk_Rifle_Forward","Walk_Unarmed_Backward","Walk_Unarmed_Forward_2","Walk_Strafe_Right","Walk_To_Stop","Walking_Turn_180","Being_Carried","Being_Carried_2","Being_Carried_3","Being_Electrocuted","Convulsing","Hit_By_Car","Hit_Reaction_2","Knocked_Unconscious","Light_Hit_To_Head","Medium_Hit_To_Head","Rifle_Kneel_Hit_To_Back","Shoulder_Hit_And_Fall","Spat_In_Face","Wall_Crash","Entering_Code","Female_Crouch_Pose_2","Female_Crouch_Pose_3","Female_Laying_Pose","Female_Sitting_Pose","Female_Standing_Pose","Female_Standing_Pose_2","Hostage_Situation_Idle_Hostage","Kiss","Kiss_Long","Kiss_Wide_Arms","Looking_Around_2","Male_Crouch_Pose_2","Male_Crouch_Pose_3","Male_Crouch_Pose_4","Male_Sitting_Pose","Ninja_Idle","Open_Door_Outwards","Pacing_And_Talking_On_A_Phone","Playing_The_Violin","Rumba_Dancing","Crouch_Cover_Turn","Female_Peek_And_Aim","Femme_Peek_Around_Corner","Prone_Left_Turn","Prone_Right_Turn","Standing_Cover_Turn","Looking_Through_Files_Low","Opening_A_Filing_Cabinet","Searching_Files_High","Braced_Hang_Drop","Braced_To_Free_Hang","Climbing_2","Climbing_Down","Climbing_Down_Wall","Climbing_Ladder_2","Climbing_To_Top","Climbing_Up_Wall","Diagonal_Wall_Run","Drop_To_Freehang","Free_Hang_To_Braced","Idle_To_Braced_Hang","Jump_From_Wall","Jump_To_Freehang","Jump_To_Hang","Jumping_To_Hanging","Moving_While_Hanging","Rope_Climb","Sprint_To_Wall_Climb","Stand_To_Freehang","Wall_Run","Wall_Run_2","Box_Idle","Box_Turn","Box_Turn_2","Box_Walk_Arc","Carrying_Turn","Holding_Down","Holding_Turn_Left","Holding_Turn_Right","Holding_Walk","Jogging_With_Box","Lifting_Object","Pull_Heavy_Object","Pull_Heavy_Object_Start","Pulling_A_Rope","Walk_Carry_Heavy_Front"];
+const ANIMS = ["Standing_Idle","Walk_Unarmed_Forward","Carrying","Climbing_Ladder","Crouch_Idle","Crouched_Walking","Falling","Grabbing_Pistol","Idle_To_Running","Jump","Landing","Low_Crawl","Moving_Backward_In_Crawl_Position","Picking_Up_Object","Prone_Firing_Rifle","Run_To_Rolling","Running","Sneaking_Forward","Standing_Sprint_Forward","Strafe_Left","Strafe_Right","Taking_Cover_Idle","Turn_Left","Turn_Right","Turning","Vault_Over_Box","Being_Strangled_Choked","Firing_Rifle","Firing_Rifle_Crouch_Walking","Hook","Idle_Crouching","Lead_Jab","Melee_Hook","Pistol_Aim","Pistol_Fire_Recoil","Pistol_Idle","Pistol_Kneeling_Idle","Pistol_Run","Pistol_Walk","Pistol_Walk_Arc","Punching","Reloading_Rifle","Reloading_Walking","Rifle_Aiming_Idle","Rifle_Crouch_Walk","Rifle_Idle","Rifle_Run","Rifle_Walk","Shooting_Pistol_Corner","Side_Kick","Sprint_Forward","Strangling_Choke","Suspense_And_Step_Forward_Then_Strangling","Suspense_Then_Being_Strangled","Takedown_Chokehold_Attacker","Takedown_Chokehold_Victim","Walking_While_Aiming_Rifle","Being_Cocky","Bow_1046932","Butterfly_Twirl","Flip_Kick","Flip_Kick_Front","Flying_Shoulder_Throw","Inverted_Double_Kick_To_Kip_Up","Jumping_Spin","Sword_And_Shield_Slash","Sword_And_Shield_Slash_Advancing","Sword_And_Shield_Slash_Advancing_Combo","Sword_And_Shield_Slash_Quick","Sword_And_Shield_Slash_Quick_Left_Hand","Sword_And_Sword_Attack","Aim_Pistol","Aiming_Gun","Gunplay_Stand_Hold","Drunk_Idle","Drunk_Stumbling_Walking","Drunk_Walk","Falling_Down","Head_Nod_Yes","Looking_Around","Opening_Door_Inwards","Female_Salsa_Dancing","Male_Partner_Salsa_Variation_Five","Male_Partner_Salsa_Variation_Two","Salsa_Dance_Variation_Five","Male_Partner_Salsa_Variation_One","Male_Salsa_Variation_Eight","Salsa_Dancing_Double_Twirl","Salsa_Dancing_Side_To_Side","Salsa_Dancing_Twirl_And_Clap","Salsa_Dancing_Up_And_Back","Shaking_Head_No","Shrugging","Talking","Waving","Female_Crouch_Pose","Male_Crouch_Pose","Crouch_Death","Death","Death_From_Front_Headshot","Dying_Backwards","Falling_Back_Death","Hit_Reaction","Knocked_Out","Rifle_Death","Standing_React_Death_Forward","Driving","Entering_Car","Exiting_Car","Honking_Horn","Pointing_Forward","Shoulder_Throw_Aggressor","Shoulder_Throw_Victim","Sitting_Idle","Standing_Up","Talking_On_A_Cell_Phone","Typing","Yawn","Big_Kidney_Hit","Body_Jab_Cross","Cover_To_Stand","Cover_To_Stand_2","Cover_To_Stand_3","Crouch_Cover_To_Cover","Crouch_Cover_Turn_2","Crouch_Rapid_Fire","Disarmed","Emerge_From_Cover","Firing_Rifle_Advancing","Firing_Rifle_Standing_Fire","Grabbing_Pistol_2","Gunplay_Crouch_Hold","Gunplay_Crouch_Right_Sweep","Gunplay_Crouch_Sweep","Gunplay_Crouch_Sweep_Long","Gunplay_Stand_Hold_Short","Gunplay_Stand_Left_Lead","Gunplay_Stand_Right_Sweep","Hook_Long","Idle_Crouching_2","Jab_Cross","Lead_Jab_Quick","Left_Cover_Sneak","Left_Cover_Sneak_2","Left_Cover_Sneak_W_Rifle","Leg_Sweep","Leg_Sweep_2","Lower_Pistol","Pistol_Aim_2","Pistol_Idle_2","Pistol_Idle_3","Pistol_Idle_4","Pistol_Jump","Pistol_Jump_2","Pistol_Kneel_To_Stand","Pistol_Kneeling_Idle_2","Pistol_Run_2","Pistol_Run_Arc","Pistol_Run_Arc_2","Pistol_Run_Backward","Pistol_Run_Backward_Arc","Pistol_Run_Backward_Arc_2","Pistol_Stand_To_Kneel","Pistol_Strafe","Pistol_Strafe_Left","Pistol_Strafe_Right","Pistol_Walk_2","Pistol_Walk_Arc_2","Pistol_Walk_Arc_3","Pistol_Walk_Backward","Pistol_Walk_Backward_Arc","Pistol_Walk_Backward_Arc_2","Pistol_Whip","Reload","Rifle_Crouch_Turn","Rifle_Crouch_Walk_2","Rifle_Crouch_Walk_3","Rifle_Jump_In_Place","Rifle_Kneel_To_Aim","Rifle_Shielding_Face","Rifle_Turn","Right_Cover_Sneak","Right_Cover_Sneak_2","Right_Cover_Sneak_W_Rifle","Shoot_Rifle","Shooting","Shooting_Pistol","Shooting_Short","Stand_To_Cover","Standing_Cover_To_Cover","Standing_Disarm_Over_Shoulder","Standing_Melee_Attack_360_Low","Stomping","Stop_Walking_With_Rifle","Sword_And_Shield_Slash_Left_Hand","Sword_Attack","Sword_Regular_Combo","Thrust_Slash","Walk_With_Rifle","Big_Jump","Cautious_Backward_Walk","Climbing","Crawling","Crouch_To_Prone","Crouch_To_Stand","Crouch_Walk","Crouch_Walk_Strafe_Left","Crouched_Sneaking_Left","Crouched_Sneaking_Left_2","Crouched_Sneaking_Right","Crouched_Sneaking_Right_2","Crouching_Turn_90_Right","Dodging","Driving_Short","Fall_Flat","Getting_Up","Goofy_Running","Idle_To_Sprint","Jog_Strafe_Left","Jog_Strafe_Right","Jump_Over","Jumping","Jumping_Down","Jumping_Out_Of_A_Plane","Kneeling_Idle","Left_Strafe","Low_Crawl_2","Quick_180_Turn","Right_Strafe","Right_Turn","Run_And_Throw_Grenade","Run_To_Dive","Run_To_Flip","Running_Jump","Running_Up_Stairs","Running_Up_Stairs_2","Single_Step_Right","Sit_To_Stand","Sitting","Sneak_Walk","Sneak_Walk_2","Sneaking_Forward_2","Stand_To_Roll","Stand_To_Sit","Standard_Run","Step_Backward","Stop_Walking","Strafe","Strafe_2","Strafe_3","Strafe_4","Strafing","Stumble_Backwards","Swing_To_Land","Swinging","Throw","Throw_Object","Tripping","Tripping_2","Walk_Rifle_Forward","Walk_Unarmed_Backward","Walk_Unarmed_Forward_2","Walk_Strafe_Right","Walk_To_Stop","Walking_Turn_180","Being_Carried","Being_Carried_2","Being_Carried_3","Being_Electrocuted","Convulsing","Hit_By_Car","Hit_Reaction_2","Knocked_Unconscious","Light_Hit_To_Head","Medium_Hit_To_Head","Rifle_Kneel_Hit_To_Back","Shoulder_Hit_And_Fall","Spat_In_Face","Wall_Crash","Entering_Code","Female_Crouch_Pose_2","Female_Crouch_Pose_3","Female_Laying_Pose","Female_Sitting_Pose","Female_Standing_Pose","Female_Standing_Pose_2","Hostage_Situation_Idle_Hostage","Kiss","Kiss_Long","Kiss_Wide_Arms","Looking_Around_2","Male_Crouch_Pose_2","Male_Crouch_Pose_3","Male_Crouch_Pose_4","Male_Sitting_Pose","Ninja_Idle","Open_Door_Outwards","Pacing_And_Talking_On_A_Phone","Playing_The_Violin","Rumba_Dancing","Crouch_Cover_Turn","Female_Peek_And_Aim","Femme_Peek_Around_Corner","Prone_Left_Turn","Prone_Right_Turn","Standing_Cover_Turn","Looking_Through_Files_Low","Opening_A_Filing_Cabinet","Searching_Files_High","Braced_Hang_Drop","Braced_To_Free_Hang","Climbing_2","Climbing_Down","Climbing_Down_Wall","Climbing_Ladder_2","Climbing_To_Top","Climbing_Up_Wall","Diagonal_Wall_Run","Drop_To_Freehang","Free_Hang_To_Braced","Idle_To_Braced_Hang","Jump_From_Wall","Jump_To_Freehang","Jump_To_Hang","Jumping_To_Hanging","Moving_While_Hanging","Rope_Climb","Sprint_To_Wall_Climb","Stand_To_Freehang","Wall_Run","Wall_Run_2","Box_Idle","Box_Turn","Box_Turn_2","Box_Walk_Arc","Carrying_Turn","Holding_Down","Holding_Turn_Left","Holding_Turn_Right","Holding_Walk","Jogging_With_Box","Lifting_Object","Pull_Heavy_Object","Pull_Heavy_Object_Start","Pulling_A_Rope","Walk_Carry_Heavy_Front"];
 // Animation categories (Kyle, 2026-11-26): every clip in ANIMS, filed under the
 // character/system that uses it in-game. Same categories as assets/animation-manifest.json.
 // 'Unwired' clips are on disk and in the viewer but no game page loads them yet.
@@ -409,7 +460,7 @@ const ANIM_CATEGORIES = {
   'Kyle combat': ['Being_Strangled_Choked', 'Firing_Rifle', 'Firing_Rifle_Crouch_Walking', 'Hook', 'Idle_Crouching', 'Lead_Jab', 'Melee_Hook', 'Pistol_Aim', 'Pistol_Fire_Recoil', 'Pistol_Idle', 'Pistol_Kneeling_Idle', 'Pistol_Run', 'Pistol_Walk', 'Pistol_Walk_Arc', 'Punching', 'Reloading_Rifle', 'Reloading_Walking', 'Rifle_Aiming_Idle', 'Rifle_Crouch_Walk', 'Rifle_Idle', 'Rifle_Run', 'Rifle_Walk', 'Shooting_Pistol_Corner', 'Side_Kick', 'Sprint_Forward', 'Strangling_Choke', 'Suspense_And_Step_Forward_Then_Strangling', 'Suspense_Then_Being_Strangled', 'Takedown_Chokehold_Attacker', 'Takedown_Chokehold_Victim', 'Walking_While_Aiming_Rifle'],
   'Rochelle sword & acrobatics': ['Being_Cocky', 'Bow_1046932', 'Butterfly_Twirl', 'Flip_Kick', 'Flip_Kick_Front', 'Flying_Shoulder_Throw', 'Inverted_Double_Kick_To_Kip_Up', 'Jumping_Spin', 'Sword_And_Shield_Slash', 'Sword_And_Shield_Slash_Advancing', 'Sword_And_Shield_Slash_Advancing_Combo', 'Sword_And_Shield_Slash_Quick', 'Sword_And_Shield_Slash_Quick_Left_Hand', 'Sword_And_Sword_Attack'],
   'Mall terrorists': ['Aim_Pistol', 'Aiming_Gun', 'Gunplay_Stand_Hold'],
-  'Ballroom guests & Donald': ['Drunk_Idle', 'Drunk_Stumbling_Walking', 'Drunk_Walk', 'Falling_Down', 'Head_Nod_Yes', 'Looking_Around', 'Opening_Door_Inwards', 'Salsa_Dancing_1', 'Salsa_Dancing_4', 'Salsa_Dancing_5', 'Salsa_Dancing_6', 'Salsa_Dancing_7', 'Shaking_Head_No', 'Shrugging', 'Talking', 'Waving'],
+  'Ballroom guests & Donald': ['Drunk_Idle', 'Drunk_Stumbling_Walking', 'Drunk_Walk', 'Falling_Down', 'Head_Nod_Yes', 'Looking_Around', 'Opening_Door_Inwards', 'Female_Salsa_Dancing', 'Male_Partner_Salsa_Variation_Five', 'Male_Partner_Salsa_Variation_Two', 'Salsa_Dance_Variation_Five', 'Male_Partner_Salsa_Variation_One', 'Male_Salsa_Variation_Eight', 'Salsa_Dancing_Double_Twirl', 'Salsa_Dancing_Side_To_Side', 'Salsa_Dancing_Twirl_And_Clap', 'Salsa_Dancing_Up_And_Back', 'Shaking_Head_No', 'Shrugging', 'Talking', 'Waving'],
   'Mall shoppers': ['Female_Crouch_Pose', 'Male_Crouch_Pose'],
   'Death & hit': ['Crouch_Death', 'Death', 'Death_From_Front_Headshot', 'Dying_Backwards', 'Falling_Back_Death', 'Hit_Reaction', 'Knocked_Out', 'Rifle_Death', 'Standing_React_Death_Forward'],
   'Vehicle': ['Driving', 'Entering_Car', 'Exiting_Car', 'Honking_Horn'],
@@ -470,11 +521,23 @@ const scrub = document.getElementById('scrub');
 // time (case-insensitive) so every menu reads A–Z no matter what order
 // the source arrays are in — new items sort themselves in.
 const alphaBy = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
-MODELS.forEach(g => {
-  const og = document.createElement('optgroup'); og.label = g.group;
-  [...g.items].sort((a, b) => alphaBy(a[0], b[0])).forEach(([name]) => { const o = document.createElement('option'); o.value = name; o.textContent = name; og.appendChild(o); });
-  modelSel.appendChild(og);
-});
+function rebuildModelOptions(allowedNames) {
+  modelSel.innerHTML = '';
+  if (allowedNames) {
+    // Part 6: inside a character-type library the model list holds only
+    // that type's models, under one group.
+    const og = document.createElement('optgroup'); og.label = 'Library';
+    [...allowedNames].sort(alphaBy).forEach(name => { const o = document.createElement('option'); o.value = name; o.textContent = name; og.appendChild(o); });
+    modelSel.appendChild(og);
+    return;
+  }
+  MODELS.forEach(g => {
+    const og = document.createElement('optgroup'); og.label = g.group;
+    [...g.items].sort((a, b) => alphaBy(a[0], b[0])).forEach(([name]) => { const o = document.createElement('option'); o.value = name; o.textContent = name; og.appendChild(o); });
+    modelSel.appendChild(og);
+  });
+}
+rebuildModelOptions(null);
 function setAnimOptions(names) {
   animSel.innerHTML = '';
   if (!names.length) { const o = document.createElement('option'); o.value = ''; o.textContent = '— no animations —'; animSel.appendChild(o); return; }
@@ -489,7 +552,13 @@ const animCatSel = document.getElementById('animCatSel');
 { const oAll = document.createElement('option'); oAll.value = ''; oAll.textContent = 'All categories'; animCatSel.appendChild(oAll);
   Object.keys(ANIM_CATEGORIES).forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c + ' (' + ANIM_CATEGORIES[c].length + ')'; animCatSel.appendChild(o); }); }
 function setAnimCategory(cat) {
-  const names = cat && ANIM_CATEGORIES[cat] ? ANIM_CATEGORIES[cat] : ANIMS;
+  let names = cat && ANIM_CATEGORIES[cat] ? ANIM_CATEGORIES[cat] : ANIMS;
+  // Part 6: inside a character-type library the category filter only
+  // narrows within that type's own animations, never another type's.
+  if (libTypeActive()) {
+    names = names.filter(n => libTypeAnims(libTypeId).indexOf(n) >= 0);
+    if (!names.length) names = libTypeAnims(libTypeId);
+  }
   const cur = animSel.value;
   setAnimOptions(names);
   if (names.includes(cur)) { animSel.value = cur; }
@@ -499,7 +568,9 @@ animCatSel.addEventListener('change', () => setAnimCategory(animCatSel.value));
 // If a model load wants to play an animation the current category hides,
 // reset the filter to All so the dropdown shows it.
 function showAnimInList(name) {
-  if (![...animSel.options].some(o => o.value === name)) { animCatSel.value = ''; setAnimOptions(ANIMS); }
+  // Part 6: never pull an animation in from outside the active library.
+  if (libTypeActive() && libTypeAnims(libTypeId).indexOf(name) < 0) return;
+  if (![...animSel.options].some(o => o.value === name)) { animCatSel.value = ''; setAnimOptions(libTypeActive() ? libTypeAnims(libTypeId) : ANIMS); }
 }
 // ---- Animation names (rename + naming registry, 2026-12-01) ----
 // The registry (assets/animation-names.json) is the single source of
@@ -645,7 +716,7 @@ function findModel(name) { for (const g of MODELS) for (const it of g.items) if 
 // anchors agree there.
 const MIXAMO_STAND_HIPS_Y = 0.538;
 let bindHipsY = null;
-function stripRootTravel(c) {
+function stripRootTravel(c, hipsY = bindHipsY) {
   const tracks = c.tracks.map(t => {
     const nt = t.clone(); const bone = t.name.split('.')[0].toLowerCase();
     if (bone.indexOf('hips') >= 0 && t.name.endsWith('.position') && nt.values && nt.values.length >= 3) {
@@ -653,11 +724,14 @@ function stripRootTravel(c) {
       for (let i = 0; i + 2 < nt.values.length; i += 3) { nt.values[i] = x0; nt.values[i + 2] = z0; }
       // Re-base Y to the model's own bind-pose Hips height: the clip's
       // Hips Y is absolute (authored for a 0.538 rig), so without this
-      // a long-legged character sinks by (bindHipsY - 0.538). The
+      // a long-legged character sinks by (hipsY - 0.538). The
       // relative motion is preserved (each frame keeps its offset from
       // the standard standing height), only the anchor changes.
-      if (bindHipsY !== null) {
-        for (let i = 1; i < nt.values.length; i += 3) nt.values[i] = nt.values[i] - MIXAMO_STAND_HIPS_Y + bindHipsY;
+      // hipsY defaults to the single model's bindHipsY; the dance mode
+      // passes each character's own value so one clip file can be
+      // stripped per character.
+      if (hipsY !== null) {
+        for (let i = 1; i < nt.values.length; i += 3) nt.values[i] = nt.values[i] - MIXAMO_STAND_HIPS_Y + hipsY;
       }
     } return nt;
   });
@@ -1617,6 +1691,9 @@ function afterModel(obj, info) {
   const mixamo = isMixamoRig(obj);
   let names = embeddedAnims.map(a => a.name);
   if (mixamo) names = names.concat(ANIMS.filter(n => names.indexOf(n) < 0));
+  // Part 6: inside a character-type library, only that type's own
+  // animations are offered — never another type's clips.
+  if (libTypeActive()) names = names.filter(n => libTypeAnims(libTypeId).indexOf(n) >= 0);
   if (!hasBones && !names.length) setAnimOptions([]);
   else setAnimOptions(names);
   if (mixamo && hasBones) { showAnimInList('Standing_Idle'); animSel.value = 'Standing_Idle'; playAnim('Standing_Idle'); }
@@ -1629,6 +1706,7 @@ function afterModel(obj, info) {
 }
 function loadModel(name) {
   const info = findModel(name); if (!info) return;
+  exitDanceMode(); // a single-model load leaves the paired sequence
   clearModel(); setStatus('Loading ' + info[1] + '…');
   // Rochelle (Combat) dual-wields: picking her defaults both weapon selects
   // to a katana, so she holds one in each hand. Any other model keeps the
@@ -1756,11 +1834,685 @@ document.querySelectorAll('#movePad button').forEach(b => {
   b.addEventListener('pointerleave', () => mv[k] = false);
 });
 
+// ---- Dance Sequences: paired two-character mode (viewer-only, 2026-12-06) ----
+// Loads Kyle + Rochelle together and plays the handoff dance outside the
+// game: Rumba as the talking dance, one lead/follow salsa flourish
+// between lines (Kyle leads, Rochelle follows — never both on a lead),
+// then both walk away and the sequence ends. No game page is touched;
+// the single-character viewer above is untouched (loading a single
+// model exits this mode, and loading this mode clears the single
+// model). Only Rumba + the ten salsa clips are used, never any other
+// dance clip.
+// Pair (verified in ballroom-handoff.html — the game itself uses these
+// two files for the handoff, NOT the tux/gown GLBs): Kyle_undercover.fbx
+// (the player; his model carries a PI turn, same as the game) and
+// Rochelle_undercover.fbx (the guest). The tux/gown GLBs are Tripo-rigged
+// (pelvis / spine_01 / hand_l / hand_r / root, no mixamorig bones), so
+// the shared Mixamo dance clips have no bones to drive on them and would
+// play as static mannequins — that is why this mode uses the undercover
+// FBXs, the files the handoff actually dances with.
+// Dialogue is HANDOFF_LINES + DISCUSSION_LINES from ballroom-handoff.html,
+// user-picked 2026-11-03, verbatim. The Donald beat is a game cinematic
+// and is NOT part of this sequence.
+const DANCE_PAIR = [
+  { key: 'kyle', name: 'Kyle', file: 'assets/characters/Kyle_undercover.fbx', tex: '', turn: Math.PI, home: [0.6, 0, 0] },
+  { key: 'rochelle', name: 'Rochelle', file: 'assets/characters/Rochelle_undercover.fbx', tex: 'assets/characters/textures/Rochelle_basecolor.jpg', turn: 0, home: [-0.6, 0, 0] },
+];
+const DANCE_LINES = [
+  ['Rochelle', 'Look what the cat dragged in…'],
+  ['Kyle', 'Miss me?'],
+  ['Rochelle', 'I was just getting started without you.'],
+  ['Kyle', 'Moxie and Mabel both look black and white at a glance.'],
+  ['Rochelle', 'So what gives them away?'],
+  ['Kyle', 'Ears and nose. Moxie is black on black, Mabel has white ears and a pink nose. Margo\'s the gray mottled one, and Margo likes to hide.'],
+];
+// All ten salsa clips, descriptive Mixamo names (the 5 originals renamed
+// 2026-12-06; the 5 downloaded 2026-12-06 arrived already named).
+// Lead/follow pairing (2026-12-06, same pairs as the game): one flourish
+// per gap between the 6 lines (5 gaps, 10 clips, each used exactly once
+// per run). Kyle leads with a Male Partner variation (+ Male Salsa
+// Variation Eight); Rochelle answers with the complementary follow —
+// Female Salsa Dancing + the four short variations. Salsa Dance
+// Variation Five is neutral and pairs with either side. The flourish
+// lasts one loop of the lead (19.0, 18.9, 28.1, 21.6, 12.0 s); the
+// shorter follow repeats so it never freezes mid-pose.
+const DANCE_SALSA = ['Female_Salsa_Dancing', 'Male_Partner_Salsa_Variation_Five', 'Male_Partner_Salsa_Variation_Two', 'Salsa_Dance_Variation_Five', 'Male_Partner_Salsa_Variation_One', 'Male_Salsa_Variation_Eight', 'Salsa_Dancing_Double_Twirl', 'Salsa_Dancing_Side_To_Side', 'Salsa_Dancing_Twirl_And_Clap', 'Salsa_Dancing_Up_And_Back'];
+const DANCE_FLOURISHES = [
+  ['Male_Partner_Salsa_Variation_One', 'Female_Salsa_Dancing'],
+  ['Male_Partner_Salsa_Variation_Two', 'Salsa_Dancing_Double_Twirl'],
+  ['Male_Partner_Salsa_Variation_Five', 'Salsa_Dancing_Side_To_Side'],
+  ['Male_Salsa_Variation_Eight', 'Salsa_Dancing_Twirl_And_Clap'],
+  ['Salsa_Dance_Variation_Five', 'Salsa_Dancing_Up_And_Back'],
+];
+const DANCE_WALK = 'Walk_Unarmed_Forward';
+const DANCE_IDLE = 'Standing_Idle';
+const DANCE_WALK_SPEED = 0.9; // m/s, group translation (the walk clip is root-stripped, so it walks in place)
+const DANCE_WALK_TIME = 2.5; // s of walking after the 0.6 s turn
+let danceActive = false, dancePlaying = false, dancePhase = 'idle'; // idle | loading | line | flourish | walkaway | done
+let danceChars = []; // {key, name, group, model, mixer, cur, bindHipsY, home, homeYaw, walkDir, walkYaw}
+let danceClips = {}; // clip name -> {kyle: stripped clip, rochelle: stripped clip}
+let danceClipsReady = false;
+let danceLineIdx = 0, danceTimer = 0, danceWalkT = 0;
+const danceSubEl = document.getElementById('danceSub');
+const danceSubNameEl = document.getElementById('danceSubName');
+const danceSubLineEl = document.getElementById('danceSubLine');
+const danceReadEl = document.getElementById('danceRead');
+const danceLoadBtn = document.getElementById('danceLoadBtn');
+const dancePlayBtn = document.getElementById('dancePlayBtn');
+const danceRestartBtn = document.getElementById('danceRestartBtn');
+const danceNextBtn = document.getElementById('danceNextBtn');
+const danceExitBtn = document.getElementById('danceExitBtn');
+function danceDwell(text) { return Math.min(8, Math.max(4, text.length * 0.06)); } // s per line, by length: 4–8 s
+function danceSyncButtons() {
+  danceLoadBtn.classList.toggle('on', danceActive);
+  dancePlayBtn.disabled = !danceActive;
+  danceRestartBtn.disabled = !danceActive;
+  danceNextBtn.disabled = !danceActive || dancePhase === 'done' || dancePhase === 'walkaway';
+  danceExitBtn.disabled = !danceActive;
+  dancePlayBtn.textContent = dancePlaying ? 'Pause' : 'Play';
+}
+function danceShowLine(idx) {
+  const [name, text] = DANCE_LINES[idx];
+  danceSubNameEl.textContent = name + ':';
+  danceSubLineEl.textContent = text;
+  danceSubEl.hidden = false;
+  danceReadEl.textContent = 'Line ' + (idx + 1) + ' of ' + DANCE_LINES.length + ' — Rumba';
+}
+function dancePlayChar(ch, clip, loopOnce) {
+  if (!ch.mixer || !clip) return;
+  const act = ch.mixer.clipAction(clip);
+  if (ch.cur === act && act.isRunning()) return;
+  if (ch.cur && ch.cur !== act) ch.cur.fadeOut(0.15);
+  act.reset();
+  if (loopOnce) { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; }
+  else { act.setLoop(THREE.LoopRepeat, Infinity); act.clampWhenFinished = false; }
+  act.fadeIn(0.15).play(); ch.cur = act;
+}
+function dancePlayBoth(name, loopOnce) {
+  danceChars.forEach(ch => dancePlayChar(ch, (danceClips[name] || {})[ch.key], loopOnce));
+}
+function dancePlayFlourish(lead, follow) {
+  // Kyle leads, Rochelle follows — different clips at the same time,
+  // both looping: the flourish runs one loop of the lead while the
+  // shorter follow repeats, so neither freezes mid-pose.
+  const kyle = danceChars.find(ch => ch.key === 'kyle');
+  const rochelle = danceChars.find(ch => ch.key === 'rochelle');
+  if (kyle) dancePlayChar(kyle, (danceClips[lead] || {}).kyle, false);
+  if (rochelle) dancePlayChar(rochelle, (danceClips[follow] || {}).rochelle, false);
+}
+// Face each other in a close hold at ±0.6 m, same yaw math as the game's
+// handoff (ballroom-handoff.html): Kyle's model carries a PI turn, so his
+// group yaw is atan2 − PI; Rochelle's group yaw is atan2 straight. The
+// pair stays in place — no orbit.
+function danceFaceEachOther() {
+  const [a, b] = danceChars;
+  if (!a || !b) return;
+  for (const [ch, other] of [[a, b], [b, a]]) {
+    ch.homeYaw = Math.atan2(other.group.position.x - ch.group.position.x, other.group.position.z - ch.group.position.z) - (ch.key === 'kyle' ? Math.PI : 0);
+    ch.group.rotation.y = ch.homeYaw;
+  }
+}
+function danceLoadClipFile(name) {
+  return new Promise((res, rej) => fbxLoader.load('assets/animations/' + name + '.fbx?v=' + ASSET_V, o => {
+    const raw = o.animations && o.animations[0];
+    if (raw) res(raw); else rej(new Error('no clip in ' + name));
+  }, undefined, () => rej(new Error('failed to load assets/animations/' + name + '.fbx'))));
+}
+function danceLoadModel(def) {
+  return new Promise((res, rej) => fbxLoader.load(def.file + '?v=' + ASSET_V, obj => {
+    if (def.tex) applyBasecolor(obj, def.tex);
+    fitModel(obj, 1.8);
+    obj.rotation.y = def.turn;
+    const group = new THREE.Group();
+    group.add(obj);
+    group.position.set(def.home[0], def.home[1], def.home[2]);
+    scene.add(group);
+    // Bind-pose Hips height in clip units, same measure as afterModel —
+    // each character keeps their own height (Rochelle ~0.603, Kyle ~0.537).
+    let hipsY = null, hips = null;
+    obj.traverse(o => { if (!hips && o.isBone && (o.name || '').toLowerCase().indexOf('hips') >= 0) hips = o; });
+    if (hips) {
+      obj.updateMatrixWorld(true);
+      const wp = new THREE.Vector3();
+      hips.getWorldPosition(wp);
+      hipsY = (wp.y - obj.position.y) / (obj.scale.x || 1);
+    }
+    res({ key: def.key, name: def.name, group, model: obj, mixer: new THREE.AnimationMixer(obj), cur: null, bindHipsY: hipsY, home: def.home.slice() });
+  }, undefined, () => rej(new Error('failed to load ' + def.file))));
+}
+async function startDanceMode() {
+  if (dancePhase === 'loading') return;
+  if (danceActive) { exitDanceMode(); loadModel(modelSel.value); return; } // Handoff toggles off, back to the single viewer
+  dancePhase = 'loading'; danceSyncButtons();
+  danceReadEl.textContent = 'Loading Handoff…';
+  setStatus('Loading dance sequence: Kyle + Rochelle…');
+  clearModel();
+  danceChars.forEach(ch => { if (ch.group) scene.remove(ch.group); });
+  danceChars = [];
+  try {
+    danceChars = await Promise.all(DANCE_PAIR.map(danceLoadModel));
+    if (!danceClipsReady) {
+      const names = ['Rumba_Dancing', ...DANCE_SALSA, DANCE_WALK, DANCE_IDLE];
+      const raws = await Promise.all(names.map(danceLoadClipFile));
+      names.forEach((n, i) => {
+        const key = n === 'Rumba_Dancing' ? 'rumba' : n === DANCE_WALK ? 'walk' : n === DANCE_IDLE ? 'idle' : n;
+        danceClips[key] = {};
+        // Always root-strip dance clips (like the game): the pair must
+        // stay in their close hold, never travel with the clip. This does
+        // not follow the single viewer's Strip root travel toggle.
+        danceChars.forEach(ch => { danceClips[key][ch.key] = stripRootTravel(raws[i], ch.bindHipsY); });
+      });
+      danceClipsReady = true;
+    }
+  } catch (e) {
+    dancePhase = 'idle';
+    danceChars.forEach(ch => { if (ch.group) scene.remove(ch.group); });
+    danceChars = [];
+    danceReadEl.textContent = 'Handoff failed to load: ' + e.message;
+    setStatus('Dance sequence failed to load: ' + e.message);
+    danceSyncButtons();
+    return;
+  }
+  danceFaceEachOther();
+  // Frame the pair: midpoint at the origin, camera pulled back past the
+  // single-model fit so both walk-away endpoints stay in view.
+  fitCenter.set(0, 0.9, 0); fitDist = 5;
+  resetView();
+  refreshGizmoTarget();
+  danceActive = true; dancePlaying = true;
+  danceStartFromTop();
+  setStatus('Dance Sequences — Handoff: Kyle + Rochelle\nRumba + 5 lead/follow flourishes (10 salsa clips), 6 lines, walk-away to finish.');
+}
+function danceStartFromTop() {
+  danceChars.forEach(ch => {
+    ch.group.position.set(ch.home[0], ch.home[1], ch.home[2]);
+    ch.group.rotation.y = ch.homeYaw;
+  });
+  danceLineIdx = 0;
+  dancePhase = 'line';
+  danceTimer = danceDwell(DANCE_LINES[0][1]);
+  danceShowLine(0);
+  dancePlayBoth('rumba', false);
+  dancePlaying = true;
+  danceSyncButtons();
+}
+function danceStartFlourish() {
+  const [lead, follow] = DANCE_FLOURISHES[danceLineIdx]; // gap after line N uses pair N (0..4)
+  danceSubEl.hidden = true; // no line speaking during the flourish
+  dancePhase = 'flourish';
+  // One loop of the longer side (in every pair that is the lead); the
+  // shorter follow repeats so it never freezes mid-pose.
+  danceTimer = Math.max(
+    (danceClips[lead] && danceClips[lead].kyle) ? danceClips[lead].kyle.duration : 5,
+    (danceClips[follow] && danceClips[follow].rochelle) ? danceClips[follow].rochelle.duration : 5);
+  danceReadEl.textContent = 'Flourish ' + (danceLineIdx + 1) + ' of 5 — Kyle: ' + lead + ' · Rochelle: ' + follow;
+  dancePlayFlourish(lead, follow);
+  danceSyncButtons();
+}
+function danceNextLine() {
+  danceLineIdx++;
+  dancePhase = 'line';
+  danceTimer = danceDwell(DANCE_LINES[danceLineIdx][1]);
+  danceShowLine(danceLineIdx);
+  dancePlayBoth('rumba', false);
+  danceSyncButtons();
+}
+function danceStartWalkAway() {
+  // After the last line: both turn away from each other and walk to
+  // different spots — Kyle toward the exit (+X), Rochelle back toward
+  // the dance floor (−X) — then stand idle. No more dancing.
+  danceSubEl.hidden = true;
+  dancePhase = 'walkaway';
+  danceWalkT = 0;
+  danceReadEl.textContent = 'Walk-away — Kyle to the exit, Rochelle to the dance floor';
+  const [a, b] = danceChars;
+  for (const [ch, other] of [[a, b], [b, a]]) {
+    const dir = new THREE.Vector3(ch.group.position.x - other.group.position.x, 0, ch.group.position.z - other.group.position.z).normalize();
+    ch.walkDir = dir;
+    ch.walkYaw = Math.atan2(dir.x, dir.z) - (ch.key === 'kyle' ? Math.PI : 0);
+    ch.walkFromYaw = ch.group.rotation.y;
+  }
+  dancePlayBoth('walk', false);
+  danceSyncButtons();
+}
+function danceFinishWalkAway() {
+  dancePhase = 'done';
+  danceSubEl.hidden = true;
+  danceReadEl.textContent = 'Finished — Handoff complete';
+  dancePlayBoth('idle', false);
+  danceSyncButtons();
+}
+// Step: advance to the next beat. During a line, jump to its flourish;
+// during a flourish, jump to the next line; on the last line, walk away.
+function danceStep() {
+  if (!danceActive || dancePhase === 'done' || dancePhase === 'walkaway' || dancePhase === 'loading') return;
+  if (dancePhase === 'line') {
+    if (danceLineIdx >= DANCE_LINES.length - 1) danceStartWalkAway();
+    else danceStartFlourish();
+  } else if (dancePhase === 'flourish') {
+    danceNextLine();
+  }
+  dancePlaying = true;
+  danceSyncButtons();
+}
+function danceTick(dt) {
+  if (!danceActive || !dancePlaying) return;
+  danceChars.forEach(ch => ch.mixer.update(dt));
+  if (dancePhase === 'line') {
+    danceTimer -= dt;
+    if (danceTimer <= 0) {
+      if (danceLineIdx >= DANCE_LINES.length - 1) danceStartWalkAway();
+      else danceStartFlourish();
+    }
+  } else if (dancePhase === 'flourish') {
+    danceTimer -= dt;
+    if (danceTimer <= 0) danceNextLine();
+  } else if (dancePhase === 'walkaway') {
+    danceWalkT += dt;
+    const turnT = Math.min(danceWalkT / 0.6, 1);
+    const ease = turnT * turnT * (3 - 2 * turnT);
+    danceChars.forEach(ch => { ch.group.rotation.y = ch.walkFromYaw + (ch.walkYaw - ch.walkFromYaw) * ease; });
+    if (danceWalkT > 0.6) {
+      const step = DANCE_WALK_SPEED * dt;
+      danceChars.forEach(ch => ch.group.position.addScaledVector(ch.walkDir, step));
+    }
+    if (danceWalkT >= 0.6 + DANCE_WALK_TIME) danceFinishWalkAway();
+  }
+}
+function exitDanceMode() {
+  if (!danceActive && !danceChars.length) { danceSyncButtons(); return; }
+  danceChars.forEach(ch => { if (ch.mixer) ch.mixer.stopAllAction(); if (ch.group) scene.remove(ch.group); });
+  danceChars = [];
+  danceActive = false; dancePlaying = false; dancePhase = 'idle';
+  danceSubEl.hidden = true;
+  danceReadEl.textContent = '';
+  danceSyncButtons();
+  refreshGizmoTarget();
+}
+danceLoadBtn.addEventListener('click', startDanceMode);
+dancePlayBtn.addEventListener('click', () => {
+  if (!danceActive) return;
+  dancePlaying = !dancePlaying;
+  danceSyncButtons();
+});
+danceRestartBtn.addEventListener('click', () => { if (danceActive) danceStartFromTop(); });
+danceNextBtn.addEventListener('click', danceStep);
+danceExitBtn.addEventListener('click', () => { exitDanceMode(); loadModel(modelSel.value); });
+danceSyncButtons();
+
+// ---- Character-type libraries (viewer-only, 2026-12-06, Part 6) ----
+// A separate library per character type. Picking a type narrows the Model
+// dropdown to that type's models and the Animation dropdown to that type's
+// animations only — a type never sees another type's models or clips.
+// The single-character viewer above is untouched: picking "All models &
+// animations" restores the full lists, and the Part 5 Dance Sequences
+// mode is untouched (it loads its own pair, not the library lists).
+//
+// MODEL MAPPING — source of truth is the 45-character roster
+// (DM_CHARACTER_ROSTER in deathmatch.html / index.html / mall.html /
+// theater.html; the picker groups there are Agents, Guests, Trick or
+// Treaters, Terrorists, Hostages, Halloween Terrorists, Mall Terrorists,
+// Masquerade). Mapped to the 10 viewer types by character, using the
+// model files that actually exist in this repo's viewer (the roster
+// names some files with a different extension than the file on disk,
+// e.g. roster shopper1.fbx vs viewer shopper1.glb — same character):
+//  - Agents (4) split: Kyle_tux.glb + Agent_Kyle.fbx -> Kyle;
+//    Kyle_combat.fbx -> Combat Kyle; Rochelle_undercover.fbx (+ the
+//    textured/gown GLBs of the same character) -> Rochelle;
+//    Rochelle_combat.fbx -> Combat Rochelle.
+//  - Guests (4) split: Donald.fbx (+ both tux files) -> Donald (own
+//    section); Kristen.fbx + Vickie.fbx (+ their gown GLBs) -> Female
+//    guests; Eric.fbx (+ Eric_tux.glb) -> Male guests.
+//  - Terrorists (5) + Halloween Terrorists (5) + Mall Terrorists (5)
+//    -> Terrorists (15 models). The 4 Masquerade models are theater
+//    enemies, so they join Terrorists too (19 models total) — judgement
+//    call, flagged for Kyle: Masquerade Woman Blue is the only female
+//    model in that library.
+//  - Hostages (7) -> Hostages: the roster's Hostage 1-7 ARE the mall
+//    shoppers (shopper1-7.glb); the mall mission holds them hostage.
+//  - Trick or Treaters (11) -> Trick-or-treaters.
+// Cats, props and weapons are not characters and belong to no library.
+//
+// ANIMATION MAPPING — source of truth is assets/animation-names.json
+// (341 clips) and assets/animation-manifest.json, whose categories the
+// viewer already mirrors in ANIM_CATEGORIES. A type's library is built
+// from whole categories plus explicit include/exclude lists below:
+//  - Every type gets the generic pools: 'Shared locomotion' (plain idle
+//    + walk), 'Death & hit', 'Poses & gestures', 'Vehicle',
+//    'Unwired hits' (victim reactions), and 'Unwired movement' — the
+//    generic, unassigned locomotion pool (plain runs, jumps, sneaks,
+//    crawls, strafes). No type owns those clips, so every type draws
+//    its generic movement from them; each type's OWN movement/sneak
+//    comes from its named categories, never another type's.
+//  - Kyle / Combat Kyle: 'Kyle movement & stealth' + 'Kyle combat'.
+//  - Rochelle / Combat Rochelle: 'Rochelle sword & acrobatics'. There
+//    is NO separate Rochelle movement set in the manifest, so the four
+//    agents share the 'Kyle movement & stealth' pool (flagged for Kyle)
+//    — Rochelle sneaks/crouches with the same clips Kyle does.
+//  - Terrorists: 'Mall terrorists' + 'Unwired combat' + 'Unwired
+//    stealth & peek' (cover sneaks), minus the sword clips (those are
+//    Rochelle's) and the Drive bow.
+//  - Female guests / Male guests / Donald: 'Ballroom guests & Donald'
+//    (drunk walk, salsa, talking) + 'Unwired gestures & dance', minus
+//    the other sex's poses, minus the hostage idle and Ninja_Idle.
+//  - Hostages: 'Mall shoppers' (both crouch poses) + the hostage idle,
+//    the kneel, and the seated/crouch poses from 'Unwired gestures &
+//    dance' — no dancing, no kissing, no combat.
+//  - Trick-or-treaters: no category of their own exists in the
+//    manifest, so they get the generic pools plus the salsa/talking/
+//    waving gestures (judgement call — kids dancing at Halloween).
+//  - WEAPON EXCEPTION: the four agent types (both Kyles, both
+//    Rochelles) ALSO get every weapon-related clip (LIB_WEAPON_ANIMS:
+//    any clip whose name mentions Pistol, Rifle, Gunplay, Shoot,
+//    Firing, Reload, Aim, Sword, Grenade, Knife, or Bow). No other
+//    type gets weapon clips it does not own (terrorists keep their own
+//    gunplay clips; guests/hostages/trick-or-treaters get none).
+// To adjust an assignment, edit the cats/include/exclude lists in
+// LIB_TYPES below — the slot lists and dropdowns rebuild from them.
+const LIB_WEAPON_RE = /(Pistol|Rifle|Gunplay|Shoot|Firing|Reload|Aiming|Aim_|Sword|Grenade|Knife|Bow_)/;
+const LIB_WEAPON_ANIMS = ANIMS.filter(n => LIB_WEAPON_RE.test(n));
+const LIB_SHARED_CATS = ['Shared locomotion', 'Death & hit', 'Poses & gestures', 'Vehicle', 'Unwired hits', 'Unwired movement'];
+const LIB_NONAGENT_SLOTS = { run: 'Standard_Run', jump: 'Jumping', sneak: 'Sneak_Walk' };
+const LIB_TYPES = [
+  { id: 'terrorists', label: 'Terrorists', agent: false,
+    models: ['Enemy terror 1', 'Enemy terror 2', 'Enemy terror 3', 'Enemy terror 4', 'Enemy terror 5', 'Halloween Frankenstein', 'Halloween ghost', 'Halloween pumpkin', 'Halloween skeleton', 'Halloween witch', 'Mall Christmas sweater', 'Mall elf', 'Mall lights', 'Mall reindeer', 'Mall santa', 'Masquerade man black', 'Masquerade man navy', 'Masquerade red black', 'Masquerade woman blue'],
+    cats: ['Mall terrorists', 'Unwired combat', 'Unwired stealth & peek'],
+    // Courtyard guards fire the same rifle/pistol clips Kyle does
+    // (guard fire, wired 2026-11-23): the firing/aim/idle/walk/run/
+    // reload/prone gun clips from 'Kyle combat' belong to the
+    // terrorists too. The melee/takedown/choke clips from that
+    // category do NOT — they stay Kyle's.
+    include: ['Firing_Rifle', 'Firing_Rifle_Crouch_Walking', 'Rifle_Aiming_Idle', 'Rifle_Idle', 'Rifle_Walk', 'Rifle_Run', 'Rifle_Crouch_Walk', 'Reloading_Rifle', 'Pistol_Aim', 'Pistol_Fire_Recoil', 'Pistol_Idle', 'Pistol_Walk', 'Pistol_Run', 'Pistol_Kneeling_Idle', 'Pistol_Walk_Arc', 'Reloading_Walking', 'Walking_While_Aiming_Rifle', 'Shooting_Pistol_Corner', 'Prone_Firing_Rifle'],
+    exclude: ['Sword_Attack', 'Sword_Regular_Combo', 'Thrust_Slash', 'Sword_And_Shield_Slash_Left_Hand', 'Bow_1046932'],
+    extraSlots: Object.assign({}, LIB_NONAGENT_SLOTS, { aimPistol: 'Aim_Pistol', aimGun: 'Aiming_Gun', gunplayHold: 'Gunplay_Stand_Hold' }) },
+  { id: 'femaleGuests', label: 'Female guests', agent: false,
+    models: ['Kristen', 'Kristen gown', 'Vickie', 'Vickie gown'],
+    cats: ['Ballroom guests & Donald', 'Unwired gestures & dance'],
+    include: [],
+    exclude: ['Male_Crouch_Pose', 'Male_Crouch_Pose_2', 'Male_Crouch_Pose_3', 'Male_Crouch_Pose_4', 'Male_Sitting_Pose', 'Hostage_Situation_Idle_Hostage', 'Ninja_Idle', 'Walk_Rifle_Forward', 'Run_And_Throw_Grenade'],
+    extraSlots: Object.assign({}, LIB_NONAGENT_SLOTS, { drunkIdle: 'Drunk_Idle', drunkWalk: 'Drunk_Walk', drunkStumble: 'Drunk_Stumbling_Walking', salsa: 'Female_Salsa_Dancing', rumba: 'Rumba_Dancing' }) },
+  { id: 'maleGuests', label: 'Male guests', agent: false,
+    models: ['Eric', 'Eric tux'],
+    cats: ['Ballroom guests & Donald', 'Unwired gestures & dance'],
+    include: [],
+    exclude: ['Female_Crouch_Pose', 'Female_Crouch_Pose_2', 'Female_Crouch_Pose_3', 'Female_Laying_Pose', 'Female_Sitting_Pose', 'Female_Standing_Pose', 'Female_Standing_Pose_2', 'Hostage_Situation_Idle_Hostage', 'Ninja_Idle', 'Walk_Rifle_Forward', 'Run_And_Throw_Grenade'],
+    extraSlots: Object.assign({}, LIB_NONAGENT_SLOTS, { drunkIdle: 'Drunk_Idle', drunkWalk: 'Drunk_Walk', drunkStumble: 'Drunk_Stumbling_Walking', salsa: 'Female_Salsa_Dancing', rumba: 'Rumba_Dancing' }) },
+  { id: 'donald', label: 'Donald', agent: false,
+    models: ['Donald', 'Donald (tux FBX)', 'Donald tux'],
+    cats: ['Ballroom guests & Donald', 'Unwired gestures & dance'],
+    include: [],
+    exclude: ['Female_Crouch_Pose', 'Female_Crouch_Pose_2', 'Female_Crouch_Pose_3', 'Female_Laying_Pose', 'Female_Sitting_Pose', 'Female_Standing_Pose', 'Female_Standing_Pose_2', 'Hostage_Situation_Idle_Hostage', 'Ninja_Idle', 'Walk_Rifle_Forward', 'Run_And_Throw_Grenade'],
+    extraSlots: Object.assign({}, LIB_NONAGENT_SLOTS, { drunkIdle: 'Drunk_Idle', drunkWalk: 'Drunk_Walk', drunkStumble: 'Drunk_Stumbling_Walking', salsa: 'Female_Salsa_Dancing', rumba: 'Rumba_Dancing' }) },
+  { id: 'hostages', label: 'Hostages', agent: false,
+    models: ['Mall shopper 1', 'Mall shopper 2', 'Mall shopper 3', 'Mall shopper 4', 'Mall shopper 5', 'Mall shopper 6', 'Mall shopper 7'],
+    cats: ['Mall shoppers'],
+    include: ['Hostage_Situation_Idle_Hostage', 'Kneeling_Idle', 'Crouch_Walk', 'Crouch_To_Stand', 'Sitting', 'Sit_To_Stand', 'Stand_To_Sit', 'Female_Crouch_Pose_2', 'Female_Crouch_Pose_3', 'Female_Sitting_Pose', 'Female_Standing_Pose', 'Female_Standing_Pose_2', 'Male_Crouch_Pose_2', 'Male_Crouch_Pose_3', 'Male_Crouch_Pose_4', 'Male_Sitting_Pose'],
+    exclude: ['Walk_Rifle_Forward', 'Run_And_Throw_Grenade'],
+    extraSlots: Object.assign({}, LIB_NONAGENT_SLOTS, { hostageIdle: 'Hostage_Situation_Idle_Hostage', kneelIdle: 'Kneeling_Idle' }) },
+  { id: 'trickOrTreaters', label: 'Trick-or-treaters', agent: false,
+    models: ['Trick-or-treater Frankenstein', 'Trick-or-treater ghost', 'Trick-or-treater hero', 'Trick-or-treater mummy', 'Trick-or-treater pirate', 'Trick-or-treater princess', 'Trick-or-treater pumpkin', 'Trick-or-treater skeleton', 'Trick-or-treater vampire', 'Trick-or-treater werewolf', 'Trick-or-treater witch'],
+    cats: [],
+    include: ['Female_Salsa_Dancing', 'Male_Partner_Salsa_Variation_Five', 'Male_Partner_Salsa_Variation_Two', 'Salsa_Dance_Variation_Five', 'Male_Partner_Salsa_Variation_One', 'Male_Salsa_Variation_Eight', 'Salsa_Dancing_Double_Twirl', 'Salsa_Dancing_Side_To_Side', 'Salsa_Dancing_Twirl_And_Clap', 'Salsa_Dancing_Up_And_Back', 'Talking', 'Waving', 'Shrugging', 'Head_Nod_Yes', 'Shaking_Head_No', 'Looking_Around', 'Rumba_Dancing'],
+    exclude: ['Walk_Rifle_Forward', 'Run_And_Throw_Grenade'],
+    extraSlots: Object.assign({}, LIB_NONAGENT_SLOTS, { salsa: 'Female_Salsa_Dancing' }) },
+  { id: 'kyle', label: 'Kyle', agent: true,
+    models: ['Agent Kyle', 'Kyle', 'Kyle tux'],
+    cats: ['Kyle movement & stealth', 'Kyle combat', 'Unwired traversal', 'Unwired carrying', 'Unwired search', 'Unwired stealth & peek'],
+    include: [],
+    exclude: [],
+    extraSlots: { swordSlash: 'Sword_And_Shield_Slash', swordCombo: 'Sword_And_Shield_Slash_Advancing_Combo', swordQuick: 'Sword_And_Shield_Slash_Quick', bow: 'Bow_1046932', flipKick: 'Flip_Kick' } },
+  { id: 'combatKyle', label: 'Combat Kyle', agent: true,
+    models: ['Kyle (Combat)'],
+    cats: ['Kyle movement & stealth', 'Kyle combat', 'Unwired traversal', 'Unwired carrying', 'Unwired search', 'Unwired stealth & peek'],
+    include: [],
+    exclude: [],
+    extraSlots: { swordSlash: 'Sword_And_Shield_Slash', swordCombo: 'Sword_And_Shield_Slash_Advancing_Combo', swordQuick: 'Sword_And_Shield_Slash_Quick', bow: 'Bow_1046932', flipKick: 'Flip_Kick' } },
+  { id: 'rochelle', label: 'Rochelle', agent: true,
+    models: ['Rochelle', 'Rochelle gown', 'Rochelle undercover textured'],
+    cats: ['Kyle movement & stealth', 'Rochelle sword & acrobatics', 'Unwired traversal', 'Unwired carrying', 'Unwired search', 'Unwired stealth & peek'],
+    include: [],
+    exclude: [],
+    extraSlots: { swordSlash: 'Sword_And_Shield_Slash', swordCombo: 'Sword_And_Shield_Slash_Advancing_Combo', swordQuick: 'Sword_And_Shield_Slash_Quick', bow: 'Bow_1046932', flipKick: 'Flip_Kick' } },
+  { id: 'combatRochelle', label: 'Combat Rochelle', agent: true,
+    models: ['Rochelle (Combat)'],
+    cats: ['Kyle movement & stealth', 'Rochelle sword & acrobatics', 'Unwired traversal', 'Unwired carrying', 'Unwired search', 'Unwired stealth & peek'],
+    include: [],
+    exclude: [],
+    extraSlots: { swordSlash: 'Sword_And_Shield_Slash', swordCombo: 'Sword_And_Shield_Slash_Advancing_Combo', swordQuick: 'Sword_And_Shield_Slash_Quick', bow: 'Bow_1046932', flipKick: 'Flip_Kick' } },
+];
+// Slot defaults — the game slots from assets/animation-manifest.json
+// (actions) plus its extraClips, clip names without the .fbx suffix.
+// A type only gets the slots whose default clip is in its own library
+// (plus its extraSlots above, which override/add per type); a slot
+// whose default belongs to another type never appears for this type.
+const LIB_SLOT_DEFAULTS = {
+  aimIdle: 'Rifle_Aiming_Idle', aimPistol: 'Pistol_Aim', aimWalk: 'Walking_While_Aiming_Rifle',
+  carryHold: 'Carrying', carryWalk: 'Walk_Carry_Heavy_Front', climb: 'Climbing_Ladder',
+  cover: 'Taking_Cover_Idle', crawl: 'Low_Crawl', crawlBack: 'Moving_Backward_In_Crawl_Position',
+  crawlIdle: 'Prone_Firing_Rifle', crouchIdle: 'Crouch_Idle', crouchWalk: 'Crouched_Walking',
+  death: 'Death', deathBack: 'Dying_Backwards', deathCrouch: 'Crouch_Death',
+  deathFallBack: 'Falling_Back_Death', deathForward: 'Standing_React_Death_Forward',
+  deathHeadshot: 'Death_From_Front_Headshot', deathRifle: 'Rifle_Death',
+  drive: 'Driving', enterCar: 'Entering_Car', exitCar: 'Exiting_Car', fall: 'Falling',
+  femaleCrouchPose: 'Female_Crouch_Pose', firePistol: 'Pistol_Fire_Recoil', fireRifle: 'Firing_Rifle',
+  fireRifleCrouch: 'Firing_Rifle_Crouch_Walking', firePistolCorner: 'Shooting_Pistol_Corner',
+  grabPistol: 'Grabbing_Pistol', headNodYes: 'Head_Nod_Yes', hitReaction: 'Hit_Reaction',
+  honkingHorn: 'Honking_Horn', idle: 'Standing_Idle',
+  idleCrouchingRifle: 'Idle_Crouching', jump: 'Jump', kick: 'Side_Kick', knockedOut: 'Knocked_Out',
+  land: 'Landing', lookingAround: 'Looking_Around', maleCrouchPose: 'Male_Crouch_Pose',
+  openingDoor: 'Opening_Door_Inwards', pickingUp: 'Picking_Up_Object', pistolIdle: 'Pistol_Idle',
+  pistolKneelingIdle: 'Pistol_Kneeling_Idle', pistolRun: 'Pistol_Run', pistolWalk: 'Pistol_Walk',
+  pistolWalkArc: 'Pistol_Walk_Arc', punch: 'Punching', reloadPistol: 'Reloading_Walking',
+  reloadRifle: 'Reloading_Rifle', rifleCrouchWalk: 'Rifle_Crouch_Walk', rifleIdle: 'Rifle_Idle',
+  rifleRun: 'Rifle_Run', rifleSprint: 'Sprint_Forward', rifleWalk: 'Rifle_Walk',
+  rifleWalkForward: 'Walk_Rifle_Forward', roll: 'Run_To_Rolling', run: 'Running',
+  shakingHeadNo: 'Shaking_Head_No', shrugging: 'Shrugging', sittingIdle: 'Sitting_Idle',
+  sneak: 'Sneaking_Forward', sprint: 'Standing_Sprint_Forward', standingUp: 'Standing_Up',
+  talk: 'Talking', talkPhone: 'Talking_On_A_Cell_Phone', toRun: 'Idle_To_Running',
+  turn: 'Turning', typing: 'Typing', vault: 'Vault_Over_Box', walk: 'Walk_Unarmed_Forward',
+  walkBack: 'Walk_Unarmed_Backward', walkForward2: 'Walk_Unarmed_Forward_2', wave: 'Waving',
+};
+function libTypeDef(id) { return LIB_TYPES.find(t => t.id === id) || null; }
+const _libAnimsCache = {};
+function libTypeAnims(id) {
+  if (_libAnimsCache[id]) return _libAnimsCache[id];
+  const def = libTypeDef(id); if (!def) return ANIMS;
+  const set = new Set();
+  [...LIB_SHARED_CATS, ...def.cats].forEach(c => (ANIM_CATEGORIES[c] || []).forEach(n => set.add(n)));
+  (def.include || []).forEach(n => set.add(n));
+  // Weapon exception — the four agent types only.
+  if (def.agent) LIB_WEAPON_ANIMS.forEach(n => set.add(n));
+  (def.exclude || []).forEach(n => set.delete(n));
+  const out = [...set].filter(n => ANIMS.indexOf(n) >= 0).sort(alphaBy);
+  _libAnimsCache[id] = out;
+  return out;
+}
+function libSlotsForType(id) {
+  const anims = new Set(libTypeAnims(id));
+  const def = libTypeDef(id);
+  const defaults = Object.assign({}, LIB_SLOT_DEFAULTS, (def && def.extraSlots) || {});
+  const out = {};
+  Object.keys(defaults).sort(alphaBy).forEach(slot => { if (anims.has(defaults[slot])) out[slot] = defaults[slot]; });
+  return out;
+}
+// Picks persist in localStorage (the Names panel keeps its state only
+// in memory; this is the clearly-named equivalent for libraries):
+//   doubleAgentViewerLibChoices.v1 = { typeId: { slot: clipName } }
+//   doubleAgentViewerLibType.v1   = last picked type id ('' = all)
+const LIB_STORE_KEY = 'doubleAgentViewerLibChoices.v1';
+const LIB_TYPE_KEY = 'doubleAgentViewerLibType.v1';
+let libChoices = {};
+let libTypeId = '';
+function libLoadChoices() {
+  try { libChoices = JSON.parse(localStorage.getItem(LIB_STORE_KEY) || '{}') || {}; } catch (_) { libChoices = {}; }
+}
+function libSaveChoices() {
+  try { localStorage.setItem(LIB_STORE_KEY, JSON.stringify(libChoices)); } catch (_) {}
+}
+function libTypeActive() { return !!libTypeId; }
+function libChangedCount(id) {
+  const picks = libChoices[id] || {};
+  const slots = libSlotsForType(id);
+  return Object.keys(picks).filter(s => picks[s] && picks[s] !== slots[s]).length;
+}
+function libUpdateInfo() {
+  const info = document.getElementById('libInfo');
+  if (!info) return;
+  if (!libTypeId) {
+    info.textContent = 'Pick a character type above — the model and animation lists narrow to that type only. Swaps apply to that type only.';
+    return;
+  }
+  const def = libTypeDef(libTypeId);
+  const slots = libSlotsForType(libTypeId);
+  const changed = libChangedCount(libTypeId);
+  info.textContent = def.label + ' — ' + Object.keys(slots).length + ' slots, ' + libTypeAnims(libTypeId).length + ' animations in this library'
+    + (def.agent ? '\nAgents also use any weapon animation.' : '')
+    + (changed ? '\n' + changed + ' swap' + (changed === 1 ? '' : 's') + ' picked for this type.' : '\nNo swaps yet for this type.');
+}
+function libPreviewClip(clip) {
+  if (!model || !libTypeId) return;
+  animCatSel.value = '';
+  setAnimOptions(libTypeAnims(libTypeId));
+  if ([...animSel.options].some(o => o.value === clip)) { animSel.value = clip; playAnim(clip); }
+}
+function renderLibPanel() {
+  const box = document.getElementById('libSlots');
+  if (!box) return;
+  box.innerHTML = '';
+  libUpdateInfo();
+  if (!libTypeId) return;
+  const slots = libSlotsForType(libTypeId);
+  const anims = libTypeAnims(libTypeId);
+  const picks = libChoices[libTypeId] || {};
+  Object.keys(slots).forEach(slot => {
+    const row = document.createElement('label');
+    const span = document.createElement('span');
+    span.textContent = slot + ' — ' + slots[slot] + '.fbx';
+    const sel = document.createElement('select');
+    sel.dataset.slot = slot;
+    anims.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
+    sel.value = picks[slot] || slots[slot];
+    if (picks[slot] && picks[slot] !== slots[slot]) sel.classList.add('changed');
+    sel.addEventListener('change', () => {
+      const v = sel.value;
+      if (!libChoices[libTypeId]) libChoices[libTypeId] = {};
+      if (v === slots[slot]) delete libChoices[libTypeId][slot];
+      else libChoices[libTypeId][slot] = v;
+      libSaveChoices();
+      sel.classList.toggle('changed', v !== slots[slot]);
+      libUpdateInfo();
+      libPreviewClip(v);
+    });
+    row.appendChild(span);
+    row.appendChild(sel);
+    box.appendChild(row);
+  });
+}
+function libSetType(id) {
+  libTypeId = libTypeDef(id) ? id : '';
+  try { localStorage.setItem(LIB_TYPE_KEY, libTypeId); } catch (_) {}
+  const sel = document.getElementById('libTypeSel');
+  if (sel) sel.value = libTypeId;
+  if (libTypeId) {
+    const def = libTypeDef(libTypeId);
+    rebuildModelOptions(def.models);
+    modelSel.value = def.models[0];
+    animCatSel.value = '';
+    setAnimOptions(libTypeAnims(libTypeId));
+    loadModel(def.models[0]);
+    document.getElementById('libRead').textContent = def.label + ' — ' + def.models.length + ' models, ' + libTypeAnims(libTypeId).length + ' animations';
+  } else {
+    const cur = modelSel.value;
+    rebuildModelOptions(null);
+    if ([...modelSel.options].some(o => o.value === cur)) modelSel.value = cur;
+    animCatSel.value = '';
+    setAnimCategory('');
+    document.getElementById('libRead').textContent = '';
+  }
+  renderLibPanel();
+}
+function libRestoreSavedType() {
+  let saved = '';
+  try { saved = localStorage.getItem(LIB_TYPE_KEY) || ''; } catch (_) {}
+  if (saved && libTypeDef(saved)) { libSetType(saved); return true; }
+  return false;
+}
+// Copy choices: changed slots only, grouped by type, plain text plus
+// JSON. Each line names the slot, the picked file, and the original file
+// it replaced, so the change is unambiguous when pasted to the agent.
+// Example output:
+//   Double Agent — viewer library choices
+//   Changed slots only. Each line: type / slot: picked file (was original file).
+//
+//   Terrorists:
+//     walk: Sneak_Walk.fbx (was Walk_Unarmed_Forward.fbx)
+//   {"tool":"viewer-libraries","version":1,"changed":{"terrorists":{"walk":{"pick":"Sneak_Walk.fbx","was":"Walk_Unarmed_Forward.fbx"}}}}
+function libBuildOutput() {
+  const changedTypes = LIB_TYPES.filter(t => libChangedCount(t.id) > 0);
+  const lines = ['Double Agent — viewer library choices', 'Changed slots only. Each line: type / slot: picked file (was original file).'];
+  if (!changedTypes.length) lines.push('(No swaps picked yet.)');
+  changedTypes.forEach(t => {
+    const slots = libSlotsForType(t.id);
+    const picks = libChoices[t.id] || {};
+    lines.push('');
+    lines.push(t.label + ':');
+    Object.keys(slots).sort(alphaBy).forEach(slot => {
+      if (picks[slot] && picks[slot] !== slots[slot]) lines.push('  ' + slot + ': ' + picks[slot] + '.fbx (was ' + slots[slot] + '.fbx)');
+    });
+  });
+  const text = lines.join('\n') + '\n';
+  const json = { tool: 'viewer-libraries', version: 1, changed: {} };
+  changedTypes.forEach(t => {
+    const slots = libSlotsForType(t.id);
+    const picks = libChoices[t.id] || {};
+    json.changed[t.id] = {};
+    Object.keys(slots).sort(alphaBy).forEach(slot => {
+      if (picks[slot] && picks[slot] !== slots[slot]) json.changed[t.id][slot] = { pick: picks[slot] + '.fbx', was: slots[slot] + '.fbx' };
+    });
+  });
+  return { text: text + '\n--- JSON ---\n' + JSON.stringify(json, null, 2) + '\n', jsonText: JSON.stringify(json, null, 2) + '\n' };
+}
+libLoadChoices();
+{ const sel = document.getElementById('libTypeSel');
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'All models & animations'; sel.appendChild(o0);
+  LIB_TYPES.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.label + ' (' + t.models.length + ' models)'; sel.appendChild(o); });
+  sel.addEventListener('change', () => libSetType(sel.value)); }
+document.getElementById('libBtn').addEventListener('click', () => {
+  const panel = document.getElementById('libPanel');
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) renderLibPanel();
+});
+document.getElementById('libCopyBtn').addEventListener('click', async (e) => {
+  const out = libBuildOutput();
+  const ta = document.getElementById('libOut');
+  ta.value = out.text;
+  const ok = await copyTextToClipboard(out.text);
+  const btn = e.target;
+  btn.textContent = ok ? 'Copied' : 'Copy failed — select the text above';
+  if (!ok) ta.select();
+  setTimeout(() => { btn.textContent = 'Copy choices'; }, 3000);
+  const dl = document.getElementById('libDownload');
+  if (dl) {
+    const blob = new Blob([out.jsonText], { type: 'application/json' });
+    dl.href = URL.createObjectURL(blob);
+  }
+  setStatus(libChangedCount(libTypeId) || Object.keys(libChoices).length ? 'Library choices copied.' : 'Nothing to copy yet — pick a swap first.');
+});
+document.getElementById('libResetBtn').addEventListener('click', () => {
+  if (!libTypeId) return;
+  delete libChoices[libTypeId];
+  libSaveChoices();
+  renderLibPanel();
+  setStatus(libTypeDef(libTypeId).label + ' swaps cleared — slots back to their defaults.');
+});
+renderLibPanel();
+
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   if (mixer && playing) mixer.update(dt);
+  if (danceActive) danceTick(dt);
   if (action && clip && !scrubbing) scrub.value = Math.round((action.time / clip.duration) * 1000);
   if (camMode === 'free') {
     camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch; camera.rotation.z = 0;
@@ -1781,7 +2533,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
-modelSel.value = 'Kyle'; loadModel('Kyle');
+if (!libRestoreSavedType()) { modelSel.value = 'Kyle'; loadModel('Kyle'); }
 animate();
 addEventListener('contextmenu', e => e.preventDefault());
 </script>

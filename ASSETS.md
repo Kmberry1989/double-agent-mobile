@@ -1,6 +1,6 @@
 # Double Agent — Asset Inventory
 
-Generated from `assets/` in Kmberry1989/double-agent-mobile. 269 files, 207.8 MB total. The folders are the categories: characters, cats, weapons, vehicles, props, animations, textures (with subfolders), audio. Status notes are only stated where they are established; a blank note means no claim is made about whether a page uses the file.
+Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB total. The folders are the categories: characters, cats, weapons, vehicles, props, animations, textures (with subfolders), audio. Status notes are only stated where they are established; a blank note means no claim is made about whether a page uses the file.
 
 ## Contents
 - Characters — 17 files, 62.7 MB
@@ -19,7 +19,7 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 269 files, 207.8 MB
 - Animations — deaths — 9 files, 5.3 MB
 - Animations — stealth & interaction — 3 files, 2.2 MB
 - Animations — gestures & talk — 8 files, 7.7 MB
-- Animations — dance — 6 files, 5.3 MB
+- Animations — dance — 11 files, 9.1 MB
 - Animations — drunk — 4 files, 1.6 MB
 - Animations — driving — 4 files, 2.6 MB
 - Animations — ActionForge clips (unreferenced) — 4 files, 2.6 MB
@@ -283,16 +283,21 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 269 files, 207.8 MB
 | `animations/Typing.fbx` | 1.5 MB |  |
 | `animations/Waving.fbx` | 299.2 KB |  |
 
-## Animations — dance (6 files, 5.3 MB)
+## Animations — dance (11 files, 9.1 MB)
 
 | File | Size | Note |
 | --- | --- | --- |
 | `animations/Rumba_Dancing.fbx` | 331.0 KB |  |
-| `animations/Salsa_Dancing_1.fbx` | 386.7 KB |  |
-| `animations/Salsa_Dancing_4.fbx` | 1.6 MB |  |
-| `animations/Salsa_Dancing_5.fbx` | 1.1 MB |  |
-| `animations/Salsa_Dancing_6.fbx` | 704.9 KB |  |
-| `animations/Salsa_Dancing_7.fbx` | 1.1 MB |  |
+| `animations/Female_Salsa_Dancing.fbx` | 386.7 KB |  |
+| `animations/Male_Partner_Salsa_Variation_Five.fbx` | 1.6 MB |  |
+| `animations/Male_Partner_Salsa_Variation_Two.fbx` | 1.1 MB |  |
+| `animations/Salsa_Dance_Variation_Five.fbx` | 704.9 KB |  |
+| `animations/Male_Partner_Salsa_Variation_One.fbx` | 1.1 MB |  |
+| `animations/Male_Salsa_Variation_Eight.fbx` | 1.8 MB |  |
+| `animations/Salsa_Dancing_Double_Twirl.fbx` | 535.2 KB |  |
+| `animations/Salsa_Dancing_Side_To_Side.fbx` | 501.1 KB |  |
+| `animations/Salsa_Dancing_Twirl_And_Clap.fbx` | 502.2 KB |  |
+| `animations/Salsa_Dancing_Up_And_Back.fbx` | 512.1 KB |  |
 
 ## Animations — drunk (4 files, 1.6 MB)
 

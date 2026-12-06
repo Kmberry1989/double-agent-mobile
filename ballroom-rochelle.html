@@ -362,16 +362,12 @@ balcGlass.position.set(0, 8.25, 14.7); balcGlass.rotation.y = Math.PI; scene.add
 // their outlined border texture never lined up. The wood floor is
 // continuous now. The bar rug (medallion, single rug) stays.
 flatPlane(14, 0.04, 6, 6, 4, 0x5a2a3a, 'assets/textures/ballroom/ballroom_rug_medallion_large_1024.webp', 1, 1);
-// Straight staircase + second-story balcony, NE corner (replaces the
-// spiral staircase — its top ran into a wall). A straight flight, 24
-// steps, 0.25 m rise, 0.35 m tread, floor (y=0) to balcony (y=6). It runs
-// south-to-north at x 15..17 and lands on the balcony through the
-// stairwell opening (x 15..17, z -12.5..-10.5); the top step arrives at
-// the open gap in the south railing (x 15.5-16.5), not at a wall.
-// Treads are wood (same honey-brown as the balcony floor); stringers and
-// railings are dark wood, like the balcony. No hint text.
-const STAIR_TOP = 6; // balcony level
-const STAIR = { x0: 15, x1: 17, zTop: -10.5, zBot: -2.1, steps: 24, rise: 0.25, depth: 0.35 };
+// Straight NE staircase REMOVED (2026-12-06, Kyle's call: incomplete —
+// saved to assets/levels/staircase-ne-saved.js for reuse later). The
+// balcony stays but is decorative-only (unreachable): no flight, no
+// stair colliders, and the south-railing gap the stairs used to arrive
+// through is closed (see the south rail below).
+const STAIR_TOP = 6; // balcony level (decorative-only now — nothing climbs to it)
 const BALC = { x0: 5, x1: 17, z0: -14, z1: -10.5 }; // balcony floor rectangle
 // South balcony + walkways (2026-11-06): a second-floor balcony above the
 // entrance, reached from the north balcony by a walkway along the east wall.
@@ -381,52 +377,24 @@ const BALC2 = [
   { x0: 6, x1: 17, z0: 12.5, z1: 13.9 },     // south strip along the south wall
   { x0: 17, x1: 19.9, z0: -13.9, z1: 13.9 }, // east walkway
 ];
-// Treads: step i (0..23) tops at y=(i+1)*0.25, centred at
-// z = -10.5 + (23-i)*0.35 (bottom step z=-2.45, top step z=-10.5, y=6).
-// Treads are 0.4 deep on a 0.35 spacing, so they overlap and read as one
-// continuous stepped surface.
-for (let i = 0; i < STAIR.steps; i++) {
-  const st = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.18, 0.4), new THREE.MeshStandardMaterial({ color: 0x6b4a26 }));
-  st.position.set(16, (i + 1) * STAIR.rise - 0.09, STAIR.zTop + (STAIR.steps - 1 - i) * STAIR.depth);
-  scene.add(st);
-  applyTex(st, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 1, 1);
-}
-// Stringers: solid sloped boards under the treads on both sides, so the
-// flight reads as a real staircase, not floating steps. Slope angle
-// atan(6/8.4) = 35.5 deg; length sqrt(8.4^2+6^2) = 10.32 m. Centred just
-// below the tread line (0.3 m down the slope normal).
-const STAIR_ANG = Math.atan2(6, 8.4), STAIR_LEN = Math.hypot(8.4, 6);
-for (const sx of [STAIR.x0, STAIR.x1]) {
-  const str = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, STAIR_LEN + 0.1), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
-  str.position.set(sx, 2.75, -6.47); str.rotation.x = STAIR_ANG; scene.add(str);
-}
-// Handrails: sloped top rails 1 m above the tread line on both sides,
-// plus vertical balusters every 1.5 m from the treads up to the rail.
-for (const sx of [STAIR.x0, STAIR.x1]) {
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, STAIR_LEN + 0.1), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
-  rail.position.set(sx, 4.0, -6.3); rail.rotation.x = STAIR_ANG; scene.add(rail);
-  for (let z = -3; z >= -10; z -= 1.5) {
-    const ty = (STAIR.zBot - z) / (STAIR.zBot - STAIR.zTop) * STAIR_TOP; // tread height at this z
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 0.08), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
-    post.position.set(sx, ty + 0.5, z); scene.add(post);
-  }
-}
-// Balcony floor at y=6: two boxes (west floor + north strip) leaving the
-// stairwell open where the top of the straight flight arrives, so the
-// climber's head never passes through the floor. North edge inset 0.1 from the wall (no coplanar face).
+// Balcony floor at y=6: two boxes (west floor + north strip) plus the
+// stairwell infill (x 15..17, z -12.5..-10.5), floored over 2026-12-06
+// when the straight flight was removed — no opening, no climber. North
+// edge inset 0.1 from the wall (no coplanar face).
 const balcW = box(10, 5.9, -12.2, 10, 0.2, 3.4, 0x6b4a26); // x 5-15, z -13.9..-10.5
 applyTex(balcW, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 3, 1);
 const balcN = box(16, 5.9, -13.2, 2, 0.2, 1.4, 0x6b4a26); // x 15-17, z -13.9..-12.5
 applyTex(balcN, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 1, 1);
+const balcStairInfill = box(16, 5.9, -11.5, 2, 0.2, 2, 0x6b4a26); // x 15-17, z -12.5..-10.5 — the old stairwell, floored over (2026-12-06)
+applyTex(balcStairInfill, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 1, 1);
 // Balcony railings (dark wood): top rails + posts on the south edge, the west
-// edge, and the north strip's east edge. The stair arrival (x 15.5-16.5 on the
-// south edge) stays open — that is how he steps on and off the stairs. The
-// centre column guards the east side of the stairwell.
-box(10.25, 7.0, -10.5, 10.5, 0.08, 0.08, 0x3a2a18); // south rail, x 5-15.5
-box(16.75, 7.0, -10.5, 0.5, 0.08, 0.08, 0x3a2a18); // south rail stub, x 16.5-17
+// edge, and the north strip's east edge. The south rail runs the full edge
+// now — the stair-arrival gap (x 15.5-16.5) closed with the staircase
+// (2026-12-06); the balcony is decorative-only.
+box(11, 7.0, -10.5, 12, 0.08, 0.08, 0x3a2a18); // south rail, x 5-17 (gap x 15.5-16.5 closed 2026-12-06 — the stair arrival is gone)
 box(5, 7.0, -11.25, 0.08, 0.08, 1.5, 0x3a2a18); // west rail, z -12..-10.5 (bedroom 1 west wall covers z -14..-12)
 // North strip east rail removed (2026-11-06): this edge is now the open step from the north balcony onto the east walkway.
-for (let x = 5.75; x <= 14.75; x += 1.5) box(x, 6.5, -10.5, 0.08, 1, 0.08, 0x3a2a18);
+for (let x = 5.75; x <= 16.25; x += 1.5) box(x, 6.5, -10.5, 0.08, 1, 0.08, 0x3a2a18);
 box(17, 6.5, -10.5, 0.08, 1, 0.08, 0x3a2a18);
 box(5, 6.5, -11.75, 0.08, 1, 0.08, 0x3a2a18); // west rail post (the z=-13.25 post is inside bedroom 1)
 // Second-floor balcony above the entrance + walkways (2026-11-06).
@@ -434,8 +402,9 @@ box(5, 6.5, -11.75, 0.08, 1, 0.08, 0x3a2a18); // west rail post (the z=-13.25 po
 // player can stand above the entrance and look down into the ballroom.
 // South strip (x 6..17, z 12.5..13.9) joins it to the east walkway
 // (x 17..19.9, z -13.9..13.9), which runs along the east wall from the north
-// balcony. Route: straight stairs -> north balcony -> east walkway -> south
-// strip -> south balcony. The wood floor stays open below.
+// balcony. The old route was straight stairs -> north balcony -> east
+// walkway -> south strip -> south balcony; the stairs are gone (2026-12-06),
+// so the balcony is unreachable and decorative-only. The wood floor stays open below.
 const balcS = box(0, 5.9, 12.2, 12, 0.2, 3.4, 0x6b4a26); // x -6..6, z 10.5..13.9
 applyTex(balcS, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 4, 1);
 const walkS = box(11.5, 5.9, 13.2, 11, 0.2, 1.4, 0x6b4a26); // south strip, x 6..17, z 12.5..13.9
@@ -480,7 +449,7 @@ const b1w = box(5, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(b1w, ROOM_TEX, 1, 2); 
 const b2sA = box(12.2, 9, -12, 2.4, 6, 0.2, 0x5a2f22); applyTex(b2sA, ROOM_TEX, 1, 2);
 const b2sB = box(14.8, 9, -12, 0.4, 6, 0.2, 0x5a2f22); applyTex(b2sB, ROOM_TEX, 1, 2);
 const b2sL = box(14, 10.05, -12, 1.2, 3.9, 0.2, 0x5a2f22); applyTex(b2sL, ROOM_TEX, 1, 2); // lintel over the door (opening y 6..8.1)
-const b2e = box(15, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(b2e, ROOM_TEX, 1, 2); // east wall (landing x 15..17 stays open for the stairs)
+const b2e = box(15, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(b2e, ROOM_TEX, 1, 2); // east wall (the landing x 15..17 is floored over now that the stairs are gone)
 // Partition wall between the bedrooms (x=11, z -14..-12).
 const bPart = box(11, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(bPart, ROOM_TEX, 1, 2);
 // --- Bathroom (south, west part): x -6..-2, z 10.5..13.9. Door on its east wall at z 11.6..12.8.
@@ -611,20 +580,14 @@ gltfLoader.load('assets/props/ballroom_chair.glb', (gltf)=>{
   chairProc.forEach((m)=>{ m.visible = false; });
 }, undefined, ()=>{});
 colliders.push({ x: 17.5, z: 6, r: 2.6, y: 0 }); // bar, ground floor only
-// Staircase + balcony colliders (2026-11-06, ported from ballroom-handoff.html):
-// the straight flight's stringers block at every height (they are solid
-// boards from the ground up), so the climber cannot walk off the side of
-// the flight; balcony railings (yMin) only block up on the balcony, never
-// the climber below. Room walls (yMin) only block up on the second story;
-// the door gaps have no colliders.
+// Balcony colliders (2026-12-06: the straight staircase is removed, so the
+// flight-side colliders are gone with it): balcony railings (yMin) only
+// block up on the balcony, never the player below. Room walls (yMin) only
+// block up on the second story; the door gaps have no colliders.
 // Flight sides: circles along both stringers (x=15 and x=17), r=0.45,
 // spaced 0.7 m so they overlap into a solid wall; the bottom entry
 // (z=-2.1) and top exit (z=-10.5) stay open.
-for (let z = -10; z >= -2.8; z -= 0.7) {
-  colliders.push({ x: STAIR.x0, z, r: 0.45 });
-  colliders.push({ x: STAIR.x1, z, r: 0.45 });
-}
-[5.75, 7.25, 8.75, 10.25, 11.75, 13.25, 14.75, 17].forEach((x)=>colliders.push({ x, z: -10.5, r: 0.8, yMin: 5.5 })); // south railing (gap x 15.5-16.5 is the stair arrival)
+[5.75, 7.25, 8.75, 10.25, 11.75, 13.25, 14.75, 16.25, 17].forEach((x)=>colliders.push({ x, z: -10.5, r: 0.8, yMin: 5.5 })); // south railing, full edge (gap closed 2026-12-06)
 colliders.push({ x: 5, z: -11.75, r: 0.8, yMin: 5.5 }); // west railing (the z=-13.25 post is inside bedroom 1)
 [-0.75, 0.75, 2.25, 3.75, 5.25].forEach((x)=>colliders.push({ x, z: 10.5, r: 0.8, yMin: 5.5 })); // south balcony north railing (bathroom north wall covers x -6..-2)
 colliders.push({ x: 6, z: 11.25, r: 0.8, yMin: 5.5 }); // south balcony east railing (opening z 12.5..13.9 has none)
@@ -668,19 +631,20 @@ colliders.push({ x: -3.7, z: 13.6, r: 0.5, yMin: 5.5 }); // toilet-paper holder 
 // aisle with a flat tin ceiling at y~4.3, and a railed walkway spanning
 // the shell at y~3.5 with the chandeliers hanging from it. At scale 1.0
 // that shell sat as a smaller room inside the 40 x 28 m room: its walls
-// cut across the dance floor, blocked the NE staircase, and (no wall
+// cut across the dance floor, blocked the NE corner, and (no wall
 // colliders — the pieces are >4 m across) NPCs clipped through them.
 // So the pack is used as furniture + dance floor, NOT as a room: the
 // shell, aisle, walkway, ceiling slabs, and pack windows are hidden by
 // name below (23 meshes); the room keeps its own walls, ceiling
-// (y=11.95), balconies, staircase, bar, windows, and paintings. The
+// (y=11.95), balconies, bar, windows, and paintings. The
 // chandeliers (4 named assemblies + 2 long-chain) stay at ~2 m; their
 // rods/chains end at ~4.5 m in open air — thin, high, reads as hanging
 // lamps. The parquet is plank strips with gaps, so the Oak Subfloor
 // stays as its backing (hiding it stripes the floor black). The group
 // sits 1 cm up so the parquet clears the room floor without z-fighting.
-// Omitted from the pack: the spiral stair (the room keeps its straight
-// NE staircase; the pack stair rose only ~2.3 m to nowhere) and the
+// Omitted from the pack: the spiral stair (the room's own straight NE
+// staircase was removed 2026-12-06; the pack stair rose only ~2.3 m to
+// nowhere) and the
 // pressed-tin ceiling (4.5 m up, below the y=6 balconies — it would
 // block balcony sightlines).
 // This block is byte-identical in all three ballroom pages — the room is
@@ -697,7 +661,7 @@ function addPackColliders(group, floorY) {
   // framework the chairs and piano sit inside, not a solid blocker.
   // Hanging decor (chandeliers, drops) starts above the floor and is
   // skipped; flat rugs/floor slabs are too short. Colliders within 0.5 m
-  // of a mission-critical spot (cats' waypoints, guests, bar, stair entry,
+  // of a mission-critical spot (cats' waypoints, guests, bar,
   // door, player start) are skipped so the photo mission stays reachable,
   // and overlapping circles dedupe within 0.8 m (the chair parts of one
   // chair merge into a single collider).
@@ -705,7 +669,7 @@ function addPackColliders(group, floorY) {
   const bb = new THREE.Box3();
   const added = [];
   const KEEP_CLEAR = [
-    [-17, 11], [0, 14], [16, -2.45], [17.5, 6], [0, 8], // Margo, door, stair entry, bar, player start
+    [-17, 11], [0, 14], [17.5, 6], [0, 8], // Margo, door, bar, player start
     [-12, 8], [6, -10], [-8, -3], // guests Vickie, Eric, Kristen
     [4, 8], [7, 9], [5, 5], [-5, 9], [10, 2], [-3, 10], // Moxie waypoints
     [-1, -7], [2, -6], [-2, -4], [-8, -8], [6, -3], [-6, 2], // Mabel waypoints
@@ -733,6 +697,64 @@ function addPackColliders(group, floorY) {
     colliders.push({ x: c.x, z: c.z, r, y: 0 }); // ground floor only — the balcony player at y=6 walks over the pack furniture
   });
 }
+// ---- Pack furniture repositioning (2026-12-06) ----
+// Measured from the GLB's own accessor bounds (Draco-compressed, so sizes
+// come from the JSON min/max): the grand piano (0000__Mesh) is 1.30 x 1.11
+// x 1.12 m at (2.46, 0.51); the 3 bistro tables are 0.46 x 0.42 x 0.45 m;
+// the 10 chairs are 0.40 x 0.57 x 0.40 m — all of them in a diagonal line
+// across the dance floor, doll-sized next to the 1.8 m characters. A real
+// grand piano is ~2.7 m long, a real chair ~0.95 m tall, a bistro table
+// ~0.7 m across and ~0.75 m tall. So: the piano scales up to 2.73 x 1.11
+// x 1.51 m and moves to the NE corner against the north wall (13.5, -12.0);
+// the tables scale up to 0.69 x 0.76 x 0.68 m and move to the room corners
+// with 3 chairs each (0.46 x 0.94 x 0.46 m, turned to face the table); the
+// 10th chair sits by the piano. The sideboard stays where the pack put it
+// (north wall, sensible already). Each piece is re-parented into a group
+// centred on its measured centre, so scale/rotation act about the piece,
+// not the pack origin. Chair rotY values are the measured seat-vs-back
+// facing, turned to face the table (chair forward is +x at rotY 0).
+function packPieceGroup(g, names, center, to, scale, rotY) {
+  const grp = new THREE.Group();
+  grp.position.set(to[0], to[1], to[2]);
+  grp.scale.set(scale[0], scale[1], scale[2]);
+  grp.rotation.y = rotY || 0;
+  const found = [];
+  g.traverse((o) => { if (o.isMesh && names.includes(o.name)) found.push(o); });
+  if (!found.length) return;
+  for (const m of found) { m.position.set(-center[0], -center[1], -center[2]); grp.add(m); }
+  g.add(grp);
+}
+function packChairNames(i) {
+  // Chair i's 9 meshes: seat/frame/buttons share suffix i, the 4 legs
+  // share suffixes 4i..4i+3, the 2 backs share 2i..2i+1 (suffix '' = 0).
+  const suf = (n) => n === 0 ? '' : '.' + String(n).padStart(3, '0');
+  const names = ['Padded Velvet Seat', 'Carved Seat Frame', 'Tuft Buttons'].map((b) => b + suf(i));
+  for (let j = 0; j < 4; j++) names.push('Sweep Taper Leg' + suf(i * 4 + j));
+  for (let j = 0; j < 2; j++) names.push('Shield Back' + suf(i * 2 + j));
+  return names;
+}
+function adjustBallroomPackFurniture(g) {
+  // Piano: 1.30 x 1.11 x 1.12 m -> 2.73 x 1.11 x 1.51 m, NE corner.
+  packPieceGroup(g, ['0000__Mesh'], [2.46, 0.56, 0.51], [13.5, 0.56, -12.0], [2.1, 1.0, 1.35], 0);
+  // Bistro tables: 0.46 x 0.42 x 0.45 m -> 0.69 x 0.76 x 0.68 m, corners.
+  const tableCenters = [[2.66, 0.21, -4.90], [4.06, 0.21, -2.74], [5.10, 0.21, -1.13]];
+  const tableTos = [[-14.5, 0.38, -12.5], [-12, 0.38, 12.5], [16, 0.38, 12]];
+  tableCenters.forEach((c, i) => {
+    const suf = i === 0 ? '' : '.' + String(i).padStart(3, '0');
+    packPieceGroup(g, ['Table Pedestal' + suf, 'Pleated Brocade Drape' + suf], c, tableTos[i], [1.5, 1.8, 1.5], 0);
+  });
+  // Chairs: 0.40 x 0.57 x 0.40 m -> 0.46 x 0.94 x 0.46 m, 3 per table + 1 by the piano.
+  const chairCenters = [[0.48, 0.27, 2.12], [0.79, 0.285, 3.03], [1.43, 0.285, 1.79], [1.76, 0.285, 2.49], [2.32, 0.30, -5.26], [2.86, 0.30, -4.45], [3.71, 0.30, -3.09], [4.26, 0.30, -2.29], [4.75, 0.30, -1.49], [5.30, 0.30, -0.68]];
+  const chairTos = [
+    [[-15.35, 0.4455, -12.5], 0.420], [[-14.5, 0.4703, -13.35], -2.718], [[-13.65, 0.4703, -12.5], -1.059],
+    [[-12.85, 0.4703, 12.5], -2.998], [[-12, 0.495, 13.35], 2.845], [[-11.15, 0.495, 12.5], -0.191],
+    [[15.15, 0.495, 12], 1.274], [[16, 0.495, 12.85], -1.761], [[16.85, 0.495, 12], -1.868],
+    [[13.5, 0.495, -10.6], -1.761],
+  ];
+  chairCenters.forEach((c, i) => {
+    packPieceGroup(g, packChairNames(i), c, chairTos[i][0], [1.15, 1.65, 1.15], chairTos[i][1]);
+  });
+}
 function loadEnvPack(path, opts) {
   gltfLoader.load(path, (gltf) => {
     const g = new THREE.Group();
@@ -748,6 +770,7 @@ function loadEnvPack(path, opts) {
         if (o.isMesh && opts.hide.some((h) => norm(o.name).includes(norm(h)))) o.visible = false;
       });
     }
+    if (opts.adjust) opts.adjust(g);
     g.scale.setScalar(opts.scale || 1);
     if (opts.rotY) g.rotation.y = opts.rotY;
     g.position.set(opts.x, opts.y, opts.z);
@@ -758,7 +781,7 @@ function loadEnvPack(path, opts) {
 // Ballroom pack (ground floor). Pack floor at local y=0, so the group sits
 // 0.01 m up to put the parquet just above the room floor (no z-fighting).
 // 6 auto-colliders: piano, sideboard, 3 bistro tables, wrought filigree.
-loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.01, z: 0, colliderFloorY: 0, hide: [
+loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.01, z: 0, colliderFloorY: 0, adjust: adjustBallroomPackFurniture, hide: [
   'burgundy damask', 'walnut moulding', 'walnut joinery', 'ochre cornice', // main wall shell (17.1 x 12.7 m)
   'aisle damask', 'walnut trim', 'raised walnut', 'gilt capital', 'aisle tin', 'column plaster', 'fluted aisle column', 'moulded capital', // west aisle + colonnade + ceiling slabs
   'dark iron', 'gilt tin relief', 'gallery iron', // railed walkway framework
@@ -1700,32 +1723,18 @@ function nearestTalk() {
 
 // ---- Loop ----
 const clock = new THREE.Clock();
-// Straight-stair + balcony heights (replaces the spiral helix):
-// on the flight, y follows the ramp (0.25 m rise per step); on a
-// balcony/walkway/room rectangle, y=6; everywhere else, y=0.
-// The flight is engaged only from its bottom entry (ground level, south)
-// or its top exit (balcony level, north), so walking under it on the
-// ground floor stays at y=0 and walking the balcony past the stairwell
-// stays at y=6. The balcony check is y-gated (y>=5), so a ground-floor
-// player under the balcony is never teleported up. The balcony rectangles
-// are BALC (north) + BALC2 (south + strips + east walkway) — the rooms sit
-// inside those rectangles, so they are walkable.
-let stairOn = false;
+// Balcony heights (2026-12-06: the straight staircase is removed, so the
+// balcony is decorative-only and unreachable — the player never gets to
+// y>=5 and the flight logic is gone with the stairs). On a balcony /
+// walkway / room rectangle at y>=5, y=6; everywhere else, y=0. The check
+// is y-gated (y>=5), so a ground-floor player under the balcony is never
+// teleported up. The balcony rectangles are BALC (north) + BALC2 (south +
+// strips + east walkway) — the rooms sit inside those rectangles, so they
+// are walkable if anything ever gets up there.
 function stairBalconyY(p) {
   if (p.y >= 5) {
-    if (p.x >= BALC.x0 && p.x <= BALC.x1 && p.z >= BALC.z0 && p.z <= BALC.z1) { stairOn = false; return STAIR_TOP; }
-    for (const r of BALC2) if (p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1) { stairOn = false; return STAIR_TOP; }
-  }
-  const onFlight = p.x >= STAIR.x0 && p.x <= STAIR.x1 && p.z >= STAIR.zTop && p.z <= STAIR.zBot;
-  if (!stairOn && onFlight) {
-    if ((p.y < 0.5 && p.z > STAIR.zBot - 1.2) || (p.y > 5.5 && p.z < STAIR.zTop + 1.2)) stairOn = true;
-  }
-  if (stairOn) {
-    if (!onFlight) { stairOn = false; }
-    else {
-      const t = (STAIR.zBot - p.z) / (STAIR.zBot - STAIR.zTop);
-      return Math.min(Math.max(t * STAIR_TOP, 0), STAIR_TOP);
-    }
+    if (p.x >= BALC.x0 && p.x <= BALC.x1 && p.z >= BALC.z0 && p.z <= BALC.z1) return STAIR_TOP;
+    for (const r of BALC2) if (p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1) return STAIR_TOP;
   }
   return 0;
 }
@@ -1786,7 +1795,7 @@ function orbitCamPos(out) {
 // Render-only: the walls stay in the scene (collision untouched), and
 // the raycaster intersects meshes regardless of visibility.
 // Occluders: the four ground-floor hall walls, the five upper walls,
-// the second-story bedroom/bathroom walls, and the staircase column.
+// the second-story bedroom/bathroom walls.
 // The balcony floors, ceiling, railings, trim, windows and furniture
 // are NOT occluders (the floors/ceiling never sit on the camera ray;
 // the rest are too thin or too low to block it).
