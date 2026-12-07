@@ -662,10 +662,17 @@ function normalizeCharacter(obj, targetHeight, yawOffset){
 function fitWeapon(obj){
   // Kyle's Blender sizes (2026-11-06): the file's own size is used as-is —
   // NO length normalization. The old pistol 0.32 m / rifle 0.60 m targets
-  // are superseded. The Y-rotation below still aligns the long axis to Z.
+  // are superseded. The rotations below align the long axis to Z: an
+  // X-longest model is rotated about Y, a Y-longest model about X.
   obj.traverse((o)=>{ if (o.isMesh) o.castShadow = true; });
   let box = new THREE.Box3().setFromObject(obj); const size = new THREE.Vector3(); box.getSize(size);
   if (size.x > size.z && size.x >= size.y) obj.rotation.y = Math.PI / 2;
+  // Y-longest (Kai's saber, blade along local +Y, ~1.0 m): rotate about X
+  // by +90 deg. Rx(+90) maps +Y onto +Z, so the blade tip points forward
+  // instead of straight up. The rotation is about the origin (the grip),
+  // so the grip stays exactly at the pivot — same guarantee as the
+  // Y-rotation case above.
+  else if (size.y > size.z && size.y >= size.x) obj.rotation.x = Math.PI / 2;
   box = new THREE.Box3().setFromObject(obj); box.getSize(size);
   const longest = Math.max(size.x, size.y, size.z);
   if (!longest || longest <= 0) return false;
@@ -2673,16 +2680,16 @@ function updateGuardAnimation(g, dt){
 // the boss: Kai opens at range with DUAL GOLD LUGERS and draws his SABER
 // when his squad is gone or he is half beaten (see kaiSetPhase).
 //
-// REAL MODELS DO NOT EXIST IN THE REPO YET (checked assets/weapons/:
-// no saber, no Luger, no gold weapon). STAND-INS, one-line swap:
-//   saber  -> katana.glb (a sword; the real saber replaces this file)
-//   lugers -> ppk.glb x2, one per hand (the real gold Lugers replace it)
-// When the real models arrive, change only the `file` values below —
-// the phase logic, the swap, the fight, and the HUD all keep working.
-// The stand-ins are real repo assets (katana.glb, ppk.glb), not invented.
+// REAL MODELS ARE NOW IN USE (Kyle supplied them 2026-12-07):
+//   saber  -> saber.glb (blade along local +Y, ~1.0 m; fitWeapon rotates
+//             Y-longest models about X by +90 deg so the blade points
+//             forward along +Z, grip staying at the pivot)
+//   lugers -> gold-luger.glb x2, one per hand (barrel along local +Z,
+//             ~0.286 m; no rotation needed, same as the old ppk stand-in)
+// The old stand-ins were katana.glb (saber) and ppk.glb (lugers).
 const KAI_WEAPONS = {
-  lugers: { label: 'DUAL GOLD LUGERS', file: 'ppk.glb',    dual: true,  standIn: true },
-  saber:  { label: 'SABER',            file: 'katana.glb', dual: false, standIn: true },
+  lugers: { label: 'DUAL GOLD LUGERS', file: 'gold-luger.glb', dual: true,  standIn: false },
+  saber:  { label: 'SABER',            file: 'saber.glb',     dual: false, standIn: false },
 };
 const KAI_SABER_HP = 150; // phase switch at/below half health (150/300)
 function findLeftHandBone(model){

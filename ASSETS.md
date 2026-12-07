@@ -156,12 +156,14 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 | --- | --- | --- |
 | `weapons/aks74u.glb` | 46.1 KB | Enemy weapons; unprefixed = enemies |
 | `weapons/cufflinks.glb` | 81.5 KB | Enemy weapons; unprefixed = enemies |
+| `weapons/gold-luger.glb` | 1.9 MB | Kai's dual gold Lugers in the Kai mission (`kai.html`, KAI_WEAPONS, one per hand); barrel along local +Z, ~0.286 m; supplied by Kyle 2026-12-07 |
 | `weapons/katana.glb` | 862.8 KB | Rochelle (Combat) dual-wield katana in the viewer; origin re-set to the grip (handle centre 0.022 m off), blade along local -Z, Draco |
 | `weapons/mp5k.glb` | 32.2 KB | Enemy weapons; unprefixed = enemies |
 | `weapons/ppk.glb` | 78.2 KB | Enemy weapons; unprefixed = enemies |
 | `weapons/ppk_magazine.glb` | 51.0 KB | Enemy weapons; unprefixed = enemies |
 | `weapons/ppk_suppressor.glb` | 31.4 KB | Enemy weapons; unprefixed = enemies |
 | `weapons/rpg.glb` | 40.8 KB | Enemy weapons; unprefixed = enemies |
+| `weapons/saber.glb` | 1.3 MB | Kai's saber in the Kai mission (`kai.html`, KAI_WEAPONS); blade along local +Y, ~1.0 m — fitWeapon rotates Y-longest models about X by +90 deg so the blade points forward; supplied by Kyle 2026-12-07 |
 | `weapons/suppressor.glb` | 27.4 KB | Enemy weapons; unprefixed = enemies |
 
 ## Vehicles (3 files, 203.6 KB)
