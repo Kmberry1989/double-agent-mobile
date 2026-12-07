@@ -34,7 +34,7 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 - Audio — 15 files, 560.5 KB
 - Data — 1 files, 5.1 KB
 
-## Characters (17 files, 62.7 MB)
+## Characters (18 files, 64.1 MB)
 
 | File | Size | Note |
 | --- | --- | --- |
@@ -44,6 +44,7 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 | `characters/Donald_tux.glb` | 2.4 MB | ActionForge, unreferenced by game pages |
 | `characters/Eric.fbx` | 1.2 MB |  |
 | `characters/Eric_tux.glb` | 8.4 MB | ActionForge, unreferenced by game pages |
+| `characters/Kai.fbx` | 1.4 MB | ARCH NEMESIS — doppelganger of Kyle, created by a terrorist organization from cloned AI files of Kyle's military training and data breaches over his life. Mixamo-rigged, military officer uniform (kai_military_officer_basecolor.png). In the viewer + Terrorists library; NOT in the deathmatch picker (playable/boss call still Kyle's). Added 2026-12-07. |
 | `characters/Kristen.fbx` | 1.1 MB |  |
 | `characters/Kristen_gown.glb` | 10.9 MB | ActionForge, unreferenced by game pages |
 | `characters/Kyle_combat.fbx` | 1.2 MB |  |
@@ -65,7 +66,7 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 | `characters/enemy-terror3.fbx` | 1.7 MB |  |
 | `characters/enemy-terror4.fbx` | 1.7 MB |  |
 
-## Character textures (13 files, 17.2 MB)
+## Character textures (14 files, 20.9 MB)
 
 | File | Size | Note |
 | --- | --- | --- |
@@ -74,6 +75,7 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 | `characters/textures/Kristen_basecolor.png` | 2.5 MB |  |
 | `characters/textures/Rochelle_basecolor.jpg` | 581.1 KB |  |
 | `characters/textures/Vickie_basecolor.png` | 2.5 MB |  |
+| `characters/textures/kai_military_officer_basecolor.png` | 3.7 MB | Kai's military officer uniform (dark navy/black, gold trim, red accents). Applied as the base color map in the viewer (applyBasecolor); the FBX ships with no materials. |
 | `characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG` | 1.5 MB |  |
 | `characters/textures/cyberpunk_warrior_3d_model_metallic.JPEG` | 971.2 KB |  |
 | `characters/textures/cyberpunk_warrior_3d_model_normal.PNG` | 1.8 MB |  |
