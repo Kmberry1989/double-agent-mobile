@@ -44,7 +44,7 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 | `characters/Donald_tux.glb` | 2.4 MB | ActionForge, unreferenced by game pages |
 | `characters/Eric.fbx` | 1.2 MB |  |
 | `characters/Eric_tux.glb` | 8.4 MB | ActionForge, unreferenced by game pages |
-| `characters/Kai.fbx` | 1.4 MB | ARCH NEMESIS — doppelganger of Kyle, created by a terrorist organization from cloned AI files of Kyle's military training and data breaches over his life. Mixamo-rigged, military officer uniform (kai_military_officer_basecolor.png). In the viewer + Terrorists library; NOT in the deathmatch picker (playable/boss call still Kyle's). Added 2026-12-07. |
+| `characters/Kai.fbx` | 1.4 MB | ARCH NEMESIS — doppelganger of Kyle, created by a terrorist organization from cloned AI files of Kyle's military training and data breaches over his life. Mixamo-rigged, military officer uniform (kai_military_officer_basecolor.png). In the viewer + Terrorists library; boss of the Kai mission (`kai.html`, added 2026-12-07). NOT in the deathmatch picker (playable/boss call still Kyle's). |
 | `characters/Kristen.fbx` | 1.1 MB |  |
 | `characters/Kristen_gown.glb` | 10.9 MB | ActionForge, unreferenced by game pages |
 | `characters/Kyle_combat.fbx` | 1.2 MB |  |
@@ -75,7 +75,7 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 | `characters/textures/Kristen_basecolor.png` | 2.5 MB |  |
 | `characters/textures/Rochelle_basecolor.jpg` | 581.1 KB |  |
 | `characters/textures/Vickie_basecolor.png` | 2.5 MB |  |
-| `characters/textures/kai_military_officer_basecolor.png` | 3.7 MB | Kai's military officer uniform (dark navy/black, gold trim, red accents). Applied as the base color map in the viewer (applyBasecolor); the FBX ships with no materials. |
+| `characters/textures/kai_military_officer_basecolor.png` | 3.7 MB | Kai's military officer uniform (dark navy/black, gold trim, red accents). Applied as the base color map in the viewer (applyBasecolor) and in the Kai mission (applyKaiTexture); the FBX ships with no materials. |
 | `characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG` | 1.5 MB |  |
 | `characters/textures/cyberpunk_warrior_3d_model_metallic.JPEG` | 971.2 KB |  |
 | `characters/textures/cyberpunk_warrior_3d_model_normal.PNG` | 1.8 MB |  |
