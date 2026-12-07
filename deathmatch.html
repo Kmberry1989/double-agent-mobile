@@ -19,6 +19,9 @@
 <option value="Rochelle_undercover.fbx">Rochelle (undercover)</option>
 <option value="Rochelle_combat.fbx">Rochelle (combat)</option>
 </optgroup>
+<optgroup label="Arch Nemesis">
+<option value="Kai.fbx">Kai</option>
+</optgroup>
 <optgroup label="Guests">
 <option value="Donald.fbx">Donald</option>
 <option value="Eric.fbx">Eric</option>
@@ -303,6 +306,16 @@ function previewApplyPBR(obj, set) {
     m.metalness = 1; m.roughness = 1; m.needsUpdate = true;
   }); } });
 }
+// Kai ships with no materials, so his uniform texture is applied as a
+// basecolor map (same path as viewer.html's applyBasecolor).
+const PREVIEW_BASECOLOR = {
+  'Kai.fbx': 'assets/characters/textures/kai_military_officer_basecolor.png',
+};
+function previewApplyBasecolor(obj, texPath) {
+  if (!texPath) return;
+  const tex = previewTex.load(texPath); tex.colorSpace = THREE.SRGBColorSpace;
+  obj.traverse((o) => { if (o.isMesh) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach((m) => { m.map = tex; m.color.set(0xffffff); m.needsUpdate = true; }); } });
+}
 const previewCharCache = new Map(); // file -> fitted character Object3D
 const previewWeaponCache = new Map(); // loadout:weapon -> fitted weapon scene
 let previewModel = null, previewModelFile = null, previewLoadSeq = 0;
@@ -447,6 +460,7 @@ function previewOnCharLoaded(obj, file, seq) {
   previewModel = obj; previewModelFile = file;
   previewGroup.add(obj);
   if (PREVIEW_PBR[file]) previewApplyPBR(obj, PREVIEW_PBR[file]);
+  else if (PREVIEW_BASECOLOR[file]) previewApplyBasecolor(obj, PREVIEW_BASECOLOR[file]);
   previewStatus.hidden = true;
   // Duel mode needs both hands for the katanas — a pick without hand
   // bones falls back to Rochelle_combat (the theater's rule), so the

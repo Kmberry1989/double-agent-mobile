@@ -2354,10 +2354,11 @@ danceSyncButtons();
 //    model in that library. Kai joins Terrorists too (20 models total):
 //    he is the arch nemesis, a doppelganger of Kyle created by a
 //    terrorist organization from cloned AI files of Kyle's military
-//    training and data breaches over his life. Kai.fbx IS in the roster
-//    Sets (DM_CHARACTER_ROSTER / DUEL_CHARACTER_ROSTER) so the game
-//    knows him, but he is NOT in the deathmatch picker — playable or
-//    boss is Kyle's call, not yet made (2026-12-07).
+//    training and data breaches over his life. He also joins the Kyle
+//    library (4 models) as Kyle's doppelganger, so he stays reachable
+//    even when the saved library type is Kyle. Kai.fbx IS in the roster
+//    Sets (DM_CHARACTER_ROSTER / DUEL_CHARACTER_ROSTER) and in the
+//    deathmatch picker (Kyle, 2026-12-07: everyone goes in deathmatch).
 //  - Hostages (7) -> Hostages: the roster's Hostage 1-7 ARE the mall
 //    shoppers (shopper1-7.glb); the mall mission holds them hostage.
 //  - Trick or Treaters (11) -> Trick-or-treaters.
@@ -2446,7 +2447,7 @@ const LIB_TYPES = [
     exclude: ['Walk_Rifle_Forward', 'Run_And_Throw_Grenade'],
     extraSlots: Object.assign({}, LIB_NONAGENT_SLOTS, { salsa: 'Female_Salsa_Dancing' }) },
   { id: 'kyle', label: 'Kyle', agent: true,
-    models: ['Agent Kyle', 'Kyle', 'Kyle tux'],
+    models: ['Agent Kyle', 'Kyle', 'Kyle tux', 'Kai'],
     cats: ['Kyle movement & stealth', 'Kyle combat', 'Unwired traversal', 'Unwired carrying', 'Unwired search', 'Unwired stealth & peek'],
     include: [],
     exclude: [],
