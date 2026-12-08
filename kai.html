@@ -113,7 +113,7 @@
   <div class="bar"><i id="healthBar" style="width:100%"></i></div>
   <div class="bar" id="detectBar"><i id="detectFill" style="width:0%"></i></div>
 </div>
-<div id="objectives"><p id="obj1">○ Defeat Kai and his squad — 0 / 6 down</p><p class="small">Kai fights at range with dual gold Lugers — when his squad falls or he is half beaten, he draws his saber.</p></div>
+<div id="objectives"><p id="obj1">○ Defeat Kai and his squad — 0 / 6 down</p><p class="small">Three phases in the dojo — dual gold Lugers, then his saber, then bare fists. Kai draws his saber when his squad falls or he is half beaten; beat him down further and he drops the blade and comes at you with his fists.</p></div>
 <div id="kaiBar"><div id="kaiBarName">KAI — THE DOPPELGÄNGER</div><div class="bar"><i id="kaiBarFill"></i></div><div id="kaiPhase" style="font-size:12px;color:#ffd27a;margin-top:4px">DUAL GOLD LUGERS — RANGED</div></div>
 <div id="kaiFlash"></div>
 <div id="dmHud"><strong id="dmScore">Deathmatch · connecting</strong><div id="dmStatus">Waiting for relay</div><div id="dmAmmo">Glock · 12 / 12</div></div>
@@ -139,10 +139,10 @@
 <div id="overlay"><div class="box">
   <h1>DOPPELGANGER</h1>
   <button id="startBtn">Face the doppelganger</button>
-  <p class="padControls">KAI — your double, built from your own training files and data breaches — is in the courtyard with his squad. Defeat all six. Kai fights at range with dual gold Lugers; when his squad falls or he is half beaten, he draws his saber and comes for you. Takedowns do not work on him — he knows every move you know.</p>
+  <p class="padControls">KAI — your double, built from your own training files and data breaches — is waiting in the dojo with his squad. Defeat all six. Three phases: he opens at range with dual gold Lugers; when his squad falls or he is half beaten, he draws his saber and comes for you; beat him down to a quarter and he drops the saber and fights you bare-handed. Takedowns do not work on him — he knows every move you know.</p>
   <p class="padControls">PS4 controller — Left stick move · Right stick look · X Use · Square Melee · Circle Roll · Triangle Loadout · L2 Aim (hold) · R2 Fire (hold) · L1 Melee · R1 Sneak · R3 Reload · L3 Sprint · D-pad Wave / Kick / Lean</p>
   <p class="padControls">Keyboard — WASD move · mouse look · E use · click fire · 1 Glock / 2 MP5K · Shift sprint · C stance · R reload. Touch — joystick move/look · action buttons.</p>
-  <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html" class="cur" aria-current="page">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html" class="cur" aria-current="page">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
+  <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html" class="cur" aria-current="page">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
 </div></div>
 <script>
 if(new URLSearchParams(location.search).get('mode')==='deathmatch'&&(!new URLSearchParams(location.search).get('code')||!new URLSearchParams(location.search).get('token')))location.replace('deathmatch.html');
@@ -185,9 +185,10 @@ function dmCharacter(){ return dmAnyMode && DM_CHARACTER_ROSTER.has(dmParams.get
 // Deathmatch spawns per map (mirror the relay's MAPS in workers/deathmatch).
 // The welcome handler places the player here; the relay's state broadcast
 // is authoritative afterwards.
-const DM_MAP_SPAWNS = { courtyard: [{x:-14,z:20,yaw:-0.61},{x:14,z:-20,yaw:2.53}], ballroom: [{x:-14,z:9,yaw:-0.61},{x:14,z:-9,yaw:2.53}], theater: [{x:-10,z:16,yaw:-0.61},{x:10,z:-16,yaw:2.53}], mall: [{x:-14,z:24,yaw:-0.61},{x:14,z:-24,yaw:2.53}] };
+// Dojo arena spawns (this page is the dojo, not the courtyard)
+const DM_MAP_SPAWNS = { courtyard: [{x:-10,z:12,yaw:-0.61},{x:10,z:-12,yaw:2.53}], ballroom: [{x:-14,z:9,yaw:-0.61},{x:14,z:-9,yaw:2.53}], theater: [{x:-10,z:16,yaw:-0.61},{x:10,z:-16,yaw:2.53}], mall: [{x:-14,z:24,yaw:-0.61},{x:14,z:-24,yaw:2.53}] };
 function dmSpawn(){ const m = DM_MAP_SPAWNS[dmParams.get('map')] || DM_MAP_SPAWNS.courtyard; return m[dmSlot] || m[0]; }
-if(dmAnyMode){document.body.classList.add('deathmatch');document.title=(soloAiMode?'Courtyard Solo vs AI — ':(coopMode?'Courtyard Co-op vs Bots — ':'Courtyard Deathmatch — '))+'Undercover: Double Agent';document.querySelector('#overlay h1').textContent=soloAiMode?'COURTYARD SOLO VS AI':(coopMode?'COURTYARD CO-OP VS BOTS':'COURTYARD DEATHMATCH');document.getElementById('startBtn').textContent=soloAiMode?'Start match':'Join match';document.querySelectorAll('.padControls')[0].textContent='WASD / left stick move · Mouse / right stick look · Fire to shoot · Tab cycle weapon · 1–9, 0 select weapon · F / wheel zoom (sniper) · First to 10 takedowns';document.querySelectorAll('.padControls')[1].textContent=soloAiMode?('You vs '+dmBotCount+' BOT'+(dmBotCount>1?'s':'')+' ('+dmBotDifficulty+') · no guards, cameras or mission objectives'):(coopMode?('Humans vs '+dmBotCount+' BOT'+(dmBotCount>1?'s':'')+' ('+dmBotDifficulty+') · first team to 10 · 30 second reconnect window'):'Two agents · private room · no guards, cameras or mission objectives · 30 second reconnect window');}
+if(dmAnyMode){document.body.classList.add('deathmatch');document.title=(soloAiMode?'Dojo Solo vs AI — ':(coopMode?'Dojo Co-op vs Bots — ':'Dojo Deathmatch — '))+'Undercover: Double Agent';document.querySelector('#overlay h1').textContent=soloAiMode?'DOJO SOLO VS AI':(coopMode?'DOJO CO-OP VS BOTS':'DOJO DEATHMATCH');document.getElementById('startBtn').textContent=soloAiMode?'Start match':'Join match';document.querySelectorAll('.padControls')[0].textContent='WASD / left stick move · Mouse / right stick look · Fire to shoot · Tab cycle weapon · 1–9, 0 select weapon · F / wheel zoom (sniper) · First to 10 takedowns';document.querySelectorAll('.padControls')[1].textContent=soloAiMode?('You vs '+dmBotCount+' BOT'+(dmBotCount>1?'s':'')+' ('+dmBotDifficulty+') · no guards, cameras or mission objectives'):(coopMode?('Humans vs '+dmBotCount+' BOT'+(dmBotCount>1?'s':'')+' ('+dmBotDifficulty+') · first team to 10 · 30 second reconnect window'):'Two agents · private room · no guards, cameras or mission objectives · 30 second reconnect window');}
 
 // Human characters stand 5 cm off the floor (feet less likely to clip
 // into / sink below it). Added to every human character's standing Y:
@@ -274,6 +275,44 @@ fbxAssetManager.setURLModifier((url)=>{
   return url;
 });
 const fbxLoader = new FBXLoader(fbxAssetManager);
+// Full PBR sets for the two combat characters (same mapping as
+// viewer.html / mall.html — the FBX files carry no texture references,
+// so the maps are applied by hand after load). Kyle_combat.fbx and
+// Rochelle_combat.fbx reference NO texture at all (verified by binary
+// inspection — zero 'Texture'/'Material' strings), which is why Kyle
+// rendered as a plain gray mannequin here: the LoadingManager URL
+// modifier above can only rewrite a texture the FBX actually references.
+const KYLE_COMBAT_PBR = {
+  base: 'assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',
+  metal: 'assets/characters/textures/tactical_combat_suit_3d_model_metallic.JPEG',
+  rough: 'assets/characters/textures/tactical_combat_suit_3d_model_roughness.JPEG',
+  normal: 'assets/characters/textures/tactical_combat_suit_3d_model_normal.PNG',
+};
+const ROCHELLE_COMBAT_PBR = {
+  base: 'assets/characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG',
+  metal: 'assets/characters/textures/cyberpunk_warrior_3d_model_metallic.JPEG',
+  rough: 'assets/characters/textures/cyberpunk_warrior_3d_model_roughness.JPEG',
+  normal: 'assets/characters/textures/cyberpunk_warrior_3d_model_normal.PNG',
+};
+function applyPBR(obj, set) {
+  const base = texLoader.load(set.base); base.colorSpace = THREE.SRGBColorSpace;
+  const normal = texLoader.load(set.normal);
+  const rough = texLoader.load(set.rough);
+  const metal = texLoader.load(set.metal);
+  obj.traverse((o) => { if (o.isMesh) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach((m) => {
+    m.map = base; m.normalMap = normal; m.roughnessMap = rough; m.metalnessMap = metal;
+    m.metalness = 1; m.roughness = 1; m.needsUpdate = true;
+  }); } });
+}
+// Apply the matching PBR set for a combat character file, if it has one.
+// Only Kyle_combat / Rochelle_combat need it (their FBX files reference
+// no texture); other FBX characters resolve through the URL modifier,
+// and GLB characters carry their own materials.
+function applyCombatPBR(file, obj) {
+  const f = (file || '').toLowerCase();
+  if (f === 'kyle_combat.fbx') applyPBR(obj, KYLE_COMBAT_PBR);
+  else if (f === 'rochelle_combat.fbx') applyPBR(obj, ROCHELLE_COMBAT_PBR);
+}
 const fbxClips = {};        // action -> processed THREE.AnimationClip
 const fbxClipLoading = {};  // action -> Promise<clip|null>
 const ANIM_LOOPS = new Set(['idle','walk','run','sprint','crouchIdle','crouchWalk','sneak','crawl','crawlBack','crawlIdle','cover','strafeLeft','strafeRight','turnLeft','turnRight',
@@ -693,23 +732,23 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 enableSoftShadows(THREE, renderer);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87a5a0);
-scene.fog = new THREE.Fog(0x87a5a0, 60, 140);
-const skybox = createSkybox(THREE, 'courtyard');
+scene.background = new THREE.Color(0x0a0806);
+scene.fog = new THREE.Fog(0x0a0806, 25, 70); // dark dojo interior — fog closes in fast
+const skybox = createSkybox(THREE, 'halloween'); // dark, stars + moon — dramatic backdrop behind the dojo walls
 scene.add(skybox);
 const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 300);
-const hemi = new THREE.HemisphereLight(0xdfefff, 0x334433, 0.9); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(30,50,20); sun.castShadow = true; scene.add(sun);
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x334433, 0.45); scene.add(hemi); // dimmed — the dojo reads dark, lanterns + light shaft carry it
+const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(30,50,20); sun.castShadow = true; scene.add(sun);
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -55; sun.shadow.camera.right = 55; sun.shadow.camera.top = 55; sun.shadow.camera.bottom = -55;
-sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 150; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02;
+sun.shadow.camera.left = -22; sun.shadow.camera.right = 22; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
+sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 80; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02;
 sun.shadow.camera.updateProjectionMatrix();
-// Shadow camera must cover the whole 90 m courtyard — the default
+// Shadow camera covers the ~36 m dojo — the default
 // ortho box is only ±5 m around the origin, so ground shadows were
-// invisible almost everywhere. 2048 map for crisp building/prop shadows.
+// invisible almost everywhere. 2048 map for crisp shadows.
 sun.shadow.camera.left = -55; sun.shadow.camera.right = 55;
 sun.shadow.camera.top = 55; sun.shadow.camera.bottom = -55;
-sun.shadow.camera.near = 1; sun.shadow.camera.far = 160;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 80;
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005;
 sun.shadow.camera.updateProjectionMatrix();
 
@@ -862,979 +901,74 @@ function updateWallOcclusion() {
   const hit = new Set(hits.map(h => h.object));
   for (const w of walls) w.visible = !hit.has(w);
 }
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(90,90), texturedMat(0x6f7d5a, 'assets/textures/ground/ground_concrete_slab_1024.webp', 12, 12));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40,40), texturedMat(0x6b4a2a, 'assets/textures/props/prop_crate_wood_pine_no_stains_1024.webp', 10, 10)); // dojo wood floor, 40x40 under the 36x36 hall
 ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
 wetMats.push(ground.material);
-// Perimeter + courtyard structures. Coordinates are in metres, centre is (0,0).
-box(0,-42,90,2,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(0,42,90,2,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(-42,-13,2,64,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(-42,33,2,24,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]}); box(42,0,2,90,4,0x555a55,undefined,{texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',texRepeat:[12,1]});
-// ---------- Crawl duct entry (prototype, Hard Entry v1.17) ----------
-// A low duct through the west perimeter wall at z 19..21, opening onto an
-// outside lot (x -58..-42, z 12..28). The duct is 1.1 m tall — the player
-// must crouch (C) or crawl to pass through; standing players are blocked
-// at the mouth (see the duct gate in collides()). Inside the duct the
-// player is hidden from guards and cameras (see inDuct). The outside lot
-// is open ground, so the patrol guard out there gets a long, clear
-// sightline — the tradeoff for using the duct instead of the normal spawn.
-// Duct channel (walkable): x -45..-39, z 19.2..20.8.
-const DUCT = { x0:-45, x1:-39, z0:19.2, z1:20.8 };
-function inDuctZone(x, z){ return x >= DUCT.x0 && x <= DUCT.x1 && z >= DUCT.z0 && z <= DUCT.z1; }
-// Duct side walls (1.2 m tall, low enough to read as a crawl space).
-box(-42, 21, 6, 0.4, 1.2, 0x4a4a44, undefined, { material:'metal', texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp', texRepeat:[1,1] });
-box(-42, 19, 6, 0.4, 1.2, 0x4a4a44, undefined, { material:'metal', texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp', texRepeat:[1,1] });
-// Duct roof: a low dark slab over the channel. Visual only (not an
-// obstacle) so it never blocks movement; the duct gate + inDuct flag
-// handle the crawl/hide rules.
-const ductRoof = new THREE.Mesh(new THREE.BoxGeometry(6, 0.15, 2.4), mat(0x2a2a26));
-ductRoof.position.set(-42, 1.18, 20); ductRoof.castShadow = true; ductRoof.receiveShadow = true; scene.add(ductRoof);
-// Outside lot ground (concrete, matches the courtyard slab).
-const lotGround = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), texturedMat(0x6f7d5a, 'assets/textures/ground/ground_concrete_slab_1024.webp', 2, 2));
-lotGround.rotation.x = -Math.PI/2; lotGround.position.set(-50, 0.02, 20); lotGround.receiveShadow = true; scene.add(lotGround); wetMats.push(lotGround.material);
-// Outside lot fences (west / north / south). East side is the courtyard
-// west wall — the duct is the only way in or out.
-box(-58, 20, 2, 16, 3, 0x555a55, undefined, { texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp', texRepeat:[2,1] });
-box(-50, 12, 16, 2, 3, 0x555a55, undefined, { texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp', texRepeat:[2,1] });
-box(-50, 28, 16, 2, 3, 0x555a55, undefined, { texture:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp', texRepeat:[2,1] });
-brokenBrickWall(-20,-18,14,2,3,true); brokenBrickWall(18,-12,16,2,3,false); box(-8,10,16,2,3,0x777777,undefined,{destructible:true,hp:250,texture:'assets/textures/props/prop_sandbag_wall_hessian_1024.webp',texRepeat:[5,1]});
-box(22,18,12,2,3,0x777777,undefined,{destructible:true,hp:250,texture:'assets/textures/props/prop_sandbag_wall_sagging_spill_1024.webp',texRepeat:[5,1]}); brokenBrickWall(-28,24,12,2,3,false); brokenBrickWall(8,-26,18,2,3,true);
-box(-14,0,3,3,1.2,0xa0824a,undefined,{destructible:true,hp:150,material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp',texRepeat:[1,1]}); box(-10,2,3,3,1.2,0xa0824a,undefined,{destructible:true,hp:150,material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_no_stains_1024.webp',texRepeat:[1,1]}); box(12,6,3,3,1.2,0xa0824a,undefined,{destructible:true,hp:150,material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp',texRepeat:[1,1]});
-box(30,-24,4,4,2,0x9a6a3a,undefined,{destructible:true,hp:150,material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_no_stains_1024.webp',texRepeat:[1,1]}); box(-34,-28,4,4,2,0x9a6a3a,undefined,{destructible:true,hp:150,material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp',texRepeat:[1,1]}); box(0,-34,10,6,5,0x5a6a7a,undefined,{material:'metal',texture:'assets/textures/walls/wall_metal_flat_blue_painted_1024.webp',texRepeat:[2,1]});
-box(-32,8,8,8,6,0x5a6a7a,undefined,{material:'metal',texture:'assets/textures/raw/painted-metal-red.jpg',texRepeat:[2,1]}); box(34,28,8,8,6,0x5a6a7a,undefined,{material:'metal',texture:'assets/textures/raw/painted-metal-olive.jpg',texRepeat:[2,1]});
-// SILENT START: a walled alcove in the southwest corner. The player spawns here,
-// alone — no guard patrol waypoint and no security camera is within 30 m of it.
-// The only way out is east, around the end of the north wall, into the courtyard.
-brokenBrickWall(-38,32,12,2,3,true);
-// ---------- Environment GLBs (user uploads, assets/props/) ----------
-// Pattern: the existing box() obstacle stays as the gameplay mesh (collision,
-// LOS, destructible damage — its scale and removal already drive those), and
-// the GLB is added as its child. On a successful load the box material goes
-// invisible so only the GLB shows; the child then shrinks and disappears
-// with the box when it is destroyed. If a GLB fails to load, the box stays
-// visible — the game never loses a wall or crate to a missing model.
-function fitPropChild(obj, targetW, targetH, targetD){
-  obj.traverse((o)=>{ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
-  let bb = new THREE.Box3().setFromObject(obj); const size = new THREE.Vector3(); bb.getSize(size);
-  if (!size.x || !size.y || !size.z) return null;
-  obj.scale.set(targetW / size.x, targetH / size.y, targetD / size.z);
-  bb = new THREE.Box3().setFromObject(obj); const c = new THREE.Vector3(); bb.getCenter(c);
-  obj.position.set(-c.x, -c.y, -c.z);
-  return obj;
-}
-function addGLBToObstacle(obstacle, path, targetW, targetH, targetD, placements, onLoad){
-  if (!obstacle) return;
-  // One retry on failure: a failed GLB load used to fail silently (empty
-  // error callback) and leave the fallback box visible forever. Log the
-  // failure with the path and error so it leaves a trace, and retry once
-  // after 2 s in case the decoder/fetch was not ready yet.
-  let tries = 0;
-  const attempt = ()=>{
-    gltfLoader.load(path, (gltf)=>{
-      // Optional material fix, applied to the loaded scene BEFORE cloning so
-      // every clone inherits it (clones share the material). Used by the
-      // white Lambo: its single material is metalness 1.0 and this page has
-      // no scene.environment, so without the fix it reads solid black.
-      if (onLoad) onLoad(gltf.scene);
-      (placements || [[0, 0, 0, 0]]).forEach(([px, py, pz, rotY])=>{
-        const child = fitPropChild(gltf.scene.clone(), targetW, targetH, targetD); if (!child) return;
-        const g = new THREE.Group(); g.add(child); g.position.set(px, py, pz); if (rotY) g.rotation.y = rotY;
-        obstacle.mesh.add(g);
-      });
-      obstacle.mesh.material.transparent = true; obstacle.mesh.material.opacity = 0; obstacle.mesh.material.depthWrite = false;
-    }, undefined, (err)=>{
-      console.warn('[double-agent] GLB failed to load:', path, err);
-      if (tries++ < 1) setTimeout(attempt, 2000);
-    });
-  };
-  attempt();
-}
-// Sandbag walls (destructible): sandbag stacks repeated along the wall,
-// 3 rows high. Wall boxes are 16x2x3 at (-8,10) and 12x2x3 at (22,18).
-[[-8, 10, 16], [22, 18, 12]].forEach(([cx, cz, w])=>{
-  const o = obstacles.find((x)=>x.cx === cx && x.cz === cz); if (!o) return;
-  const placements = [];
-  for (let i = 0; i < w / 2; i++) for (let r = 0; r < 3; r++) placements.push([-w / 2 + (i + 0.5) * 2, -1 + r, 0, 0]);
-  addGLBToObstacle(o, 'assets/props/sandbags.glb', 2, 1, 2, placements);
-});
-// Destructible crates: 3x3x1.2 at (-14,0), (-10,2), (12,6) and 4x4x2 at (30,-24), (-34,-28).
-[[-14, 0], [-10, 2], [12, 6], [30, -24], [-34, -28]].forEach(([cx, cz])=>{
-  const o = obstacles.find((x)=>x.cx === cx && x.cz === cz); if (!o) return;
-  addGLBToObstacle(o, 'assets/props/crate.glb', o.ow, o.oh, o.od);
-});
-// Barrels: a cluster against the east face of the blue building (0,-34).
-[[7, -34], [8, -32.5], [7, -36]].forEach(([x, z])=>{
-  const o = box(x, z, 0.7, 0.7, 0.9, 0x5a6a7a, undefined, { material: 'metal' });
-  addGLBToObstacle(o, 'assets/props/barrel.glb', 0.7, 0.9, 0.7);
-});
-// Courtyard extras (2026-11-17, Kyle's "all" visual pass): a trash-bin
-// pair west of the security office, and a second barrel cluster on the
-// olive building's west face. (The two extra lit windows on the blue
-// building's east face are in the lit-windows section below, where
-// litWindow is defined.)
-[[6, -28, 'assets/props/trash_bin_green.glb'], [6.8, -27.2, 'assets/props/trash_bin_blue.glb']].forEach(([x, z, p])=>{
-  const o = box(x, z, 0.6, 0.6, 0.9, 0x2a4a2a, undefined, { material: 'metal' });
-  addGLBToObstacle(o, p, 0.6, 0.9, 0.6);
-});
-[[29, 26], [29, 30]].forEach(([x, z])=>{
-  const o = box(x, z, 0.7, 0.7, 0.9, 0x5a6a7a, undefined, { material: 'metal' });
-  addGLBToObstacle(o, 'assets/props/barrel.glb', 0.7, 0.9, 0.7);
-});
-// Roadblocks: flanking the perimeter, not blocking the EXFIL path — one by
-// the north wall, one by the west wall.
-[[0, -40], [-40, 0]].forEach(([x, z])=>{
-  const o = box(x, z, 2, 0.8, 1.3, 0xcc8822, undefined, { material: 'metal' });
-  addGLBToObstacle(o, 'assets/props/roadblock.glb', 2, 1.3, 0.8);
-});
-// Office cluster: a workstation row in front of the blue building's south
-// face (z=-31), so desks, chairs and a filing cabinet form new cover there.
-// Keyboard/mouse/binders sit on top of the plain desk, not as obstacles.
-const desk1 = box(-4, -29, 1.6, 0.8, 0.75, 0x6a4a2a, undefined, { material: 'wood' });
-addGLBToObstacle(desk1, 'assets/props/desk_plain.glb', 1.6, 0.75, 0.8);
-gltfLoader.load('assets/props/desk_keyboard.glb', (gltf)=>{
-  const c = fitPropChild(gltf.scene, 0.5, 0.05, 0.25); if (!c) return;
-  const g = new THREE.Group(); g.add(c); g.position.set(0, 0.4, 0.1); desk1.mesh.add(g);
-}, undefined, ()=>{});
-gltfLoader.load('assets/props/desk_mouse.glb', (gltf)=>{
-  const c = fitPropChild(gltf.scene, 0.12, 0.03, 0.08); if (!c) return;
-  const g = new THREE.Group(); g.add(c); g.position.set(0.55, 0.4, 0.1); desk1.mesh.add(g);
-}, undefined, ()=>{});
-gltfLoader.load('assets/props/desk_binders.glb', (gltf)=>{
-  const c = fitPropChild(gltf.scene, 0.35, 0.25, 0.3); if (!c) return;
-  const g = new THREE.Group(); g.add(c); g.position.set(-0.55, 0.5, -0.1); desk1.mesh.add(g);
-}, undefined, ()=>{});
-const desk2 = box(0, -29, 1.6, 0.8, 0.75, 0x6a4a2a, undefined, { material: 'wood' });
-addGLBToObstacle(desk2, 'assets/props/desk_and_monitor.glb', 1.6, 0.9, 0.8);
-const desk3 = box(4, -29, 1.6, 0.8, 0.75, 0x6a4a2a, undefined, { material: 'wood' });
-addGLBToObstacle(desk3, 'assets/props/desk_keyboard_monitor_pencup.glb', 1.6, 0.8, 0.8);
-[[-4, -27.5], [0, -27.5], [4, -27.5]].forEach(([x, z])=>{
-  const o = box(x, z, 0.6, 0.6, 1.0, 0x333333, undefined, {});
-  addGLBToObstacle(o, 'assets/props/desk_chair.glb', 0.6, 1.0, 0.6, [[0, 0, 0, Math.PI]]);
-});
-[[-6.5, -29], [6.5, -29]].forEach(([x, z])=>{
-  const o = box(x, z, 0.8, 0.8, 1.0, 0x2a5a2a, undefined, {});
-  addGLBToObstacle(o, 'assets/props/desk_plant.glb', 0.8, 1.0, 0.8);
-});
-const filing = box(8, -29, 0.8, 0.5, 1.2, 0x777777, undefined, { material: 'metal' });
-addGLBToObstacle(filing, 'assets/props/filing_cabinet.glb', 0.8, 1.2, 0.5);
-// ---------- Security office (2026-11-10, Kyle's 37 GLBs) ----------
-// A defined security office east of the office cluster, in the zone
-// x 10..18, z -31..-25, against the blue building's south face line.
-// The south side is open (entrance at x=14, z=-25, framed by a doorframe
-// with the security door swung open beside it); the east wall has a
-// second exit (doorframe at x=18, z=-28). The player walks in from the
-// courtyard, looks around, and leaves either way — this is not a sealed
-// room. Nothing here blocks the EXFIL (38,-38), the spawn (-38,38), or
-// any guard patrol (nearest waypoint is G4's (25,-30), 7 m east of the
-// east wall). All 37 GLBs are Kyle's uploads (assets/props/), measured
-// in three.js 0.160.0 — all ~1 m in their longest axis, 1 mesh / 1
-// material / 1 embedded image each, all with normals. The fit targets
-// below (targetW, targetH, targetD) come from those measurements.
-// Collision pieces use the box()+addGLBToObstacle() pattern (the box is
-// the gameplay mesh; it goes invisible when the GLB loads). Overhead and
-// floor pieces are visual-only (placeGLB) — they sit above head height
-// or flush on the floor and block nothing.
-function placeGLB(path, targetW, targetH, targetD, x, y, z, rotY){
-  gltfLoader.load(path, (gltf)=>{
-    const c = fitPropChild(gltf.scene, targetW, targetH, targetD); if (!c) return;
-    const g = new THREE.Group(); g.add(c); g.position.set(x, y, z); if (rotY) g.rotation.y = rotY; scene.add(g);
-  }, undefined, ()=>{});
-}
-// --- Walls (security-walls.glb, 0.992 x 0.793 x 0.801 raw) ---
-// Butt-jointed, no overlap: north wall x 10.4..17.6, west wall z -30.6..-25,
-// east wall split around the east exit (gap z -28.5..-27.5).
-const secWallN = box(14, -31, 7.2, 0.8, 2.2, 0x555555, undefined, { material: 'metal' });
-addGLBToObstacle(secWallN, 'assets/props/security-walls.glb', 1.8, 2.2, 0.8, [[-2.7, 0, 0, 0], [-0.9, 0, 0, 0], [0.9, 0, 0, 0], [2.7, 0, 0, 0]]);
-const secWallW = box(10, -27.8, 0.8, 5.6, 2.2, 0x555555, undefined, { material: 'metal' });
-addGLBToObstacle(secWallW, 'assets/props/security-walls.glb', 0.8, 2.2, 1.87, [[0, 0, -1.87, 0], [0, 0, 0, 0], [0, 0, 1.87, 0]]);
-const secWallEN = box(18, -29.55, 0.8, 2.1, 2.2, 0x555555, undefined, { material: 'metal' });
-addGLBToObstacle(secWallEN, 'assets/props/security-walls.glb', 0.8, 2.2, 1.05, [[0, 0, -0.525, 0], [0, 0, 0.525, 0]]);
-const secWallES = box(18, -26.25, 0.8, 2.5, 2.2, 0x555555, undefined, { material: 'metal' });
-addGLBToObstacle(secWallES, 'assets/props/security-walls.glb', 0.8, 2.2, 1.25, [[0, 0, -0.625, 0], [0, 0, 0.625, 0]]);
-// North wall cap (security-wall-panels.glb is a flat horizontal panel,
-// 1.001 x 0.023 x 0.317 raw — used here as a cap, not a vertical wall).
-placeGLB('assets/props/security-wall-panels.glb', 7.2, 0.05, 0.9, 14, 2.25, -31, 0);
-// Control panel on the north wall's interior face (dials-switches-wall.glb,
-// 0.708 x 1.001 x 0.2 raw). 5 cm proud of the wall face, no overlap.
-placeGLB('assets/props/dials-switches-wall.glb', 0.8, 1.1, 0.1, 16, 1.5, -30.5, 0);
-// Control console strip on the north wall's interior face (2026-11-20,
-// new intake), east of the monitor wall and west of the dials panel —
-// not below the monitor wall, which would hide it behind the desk. 1.5 m
-// long at y 1.0 (spans 0.82..1.18): below the pipe run (y 1.96), clear of
-// the monitor wall (ends x 13.5) and the dials panel (starts x 15.6).
-// 2.5 cm proud of the wall face.
-placeGLB('assets/props/console_control_panel.glb', 1.5, 0.36, 0.25, 14.55, 1.0, -30.45, 0);
-// Pipe run along the north wall's interior face (pipe.glb, 1 m long in Z;
-// rotated so the length runs along X). Overhead at y=2.0, visual-only.
-[11, 13, 15, 17].forEach((x)=>{
-  placeGLB('assets/props/pipe.glb', 0.1, 0.1, 2, x, 2.0, -30.5, Math.PI / 2);
-});
-// --- Entrances ---
-// South entrance: doorframe + the security door swung open beside it
-// (the entrance stays open — the player walks straight in).
-const secDoorFrameS = box(14, -25, 1.4, 0.2, 2.3, 0x444444, undefined, { material: 'metal' });
-addGLBToObstacle(secDoorFrameS, 'assets/props/metal-doorframe.glb', 1.4, 2.3, 0.15);
-const secDoorOpen = box(14.9, -25.5, 0.15, 0.9, 2.1, 0x444444, undefined, { material: 'metal' });
-addGLBToObstacle(secDoorOpen, 'assets/props/metal-security-door.glb', 0.9, 2.1, 0.15, [[0, 0, 0, Math.PI / 2]]);
-// East exit: doorframe only (open, no door) in the east wall gap.
-const secDoorFrameE = box(18, -28, 0.2, 1.0, 2.3, 0x444444, undefined, { material: 'metal' });
-addGLBToObstacle(secDoorFrameE, 'assets/props/metal-doorframe.glb', 1.0, 2.3, 0.15, [[0, 0, 0, Math.PI / 2]]);
-// Low brick walls flanking the south entrance (brick-industrial-hollow.glb,
-// 0.996 x 0.243 x 0.914 raw). Knee-high boundary markers, not a seal —
-// the player walks in through the doorway or around either end.
-const secBrickW = box(11.5, -25, 2, 0.25, 0.5, 0x8a7a5a, undefined, { texture: 'assets/textures/walls/wall_brick_running_bond_red_brown_1024.webp', texRepeat: [1, 1] });
-addGLBToObstacle(secBrickW, 'assets/props/brick-industrial-hollow.glb', 2, 0.5, 0.25);
-const secBrickE = box(16.5, -25, 2, 0.25, 0.5, 0x8a7a5a, undefined, { texture: 'assets/textures/walls/wall_brick_running_bond_red_brown_1024.webp', texRepeat: [1, 1] });
-addGLBToObstacle(secBrickE, 'assets/props/brick-industrial-hollow.glb', 2, 0.5, 0.25);
-// --- Security workstation ---
-// Security desk + surveillance monitors + chair + servers + radio +
-// mousepad + mouse + clipboard. The desk faces the same way as the
-// existing office desks (chair on the south side, facing north).
-const secDesk = box(12.5, -29, 1.6, 0.8, 0.75, 0x6a4a2a, undefined, { material: 'wood' });
-addGLBToObstacle(secDesk, 'assets/props/security-desk.glb', 1.6, 0.75, 0.8);
-// CCTV monitor wall on the north wall's interior face, facing south into
-// the office (2026-11-20, new intake: monitor_wall_cctv.glb replaces the
-// old desk-top monitor bank that sat on the desk's back edge).
-// 2.0 m wide, centre y 1.3 (spans 0.67..1.94) — top stays below the pipe
-// run (bottom y 1.96) and clear of the dials panel (x 15.6..16.4). 2 cm
-// proud of the wall face (z -30.6) so it does not sit coplanar with it.
-placeGLB('assets/props/monitor_wall_cctv.glb', 2.0, 1.27, 0.2, 12.5, 1.3, -30.48, 0);
-const secChair = box(12.5, -27.5, 0.6, 0.6, 1.0, 0x333333, undefined, {});
-addGLBToObstacle(secChair, 'assets/props/chair_office_gray.glb', 0.6, 1.0, 0.6, [[0, 0, 0, Math.PI]]);
-// Server racks (2026-11-20, new intake): real rack GLBs replace the three
-// stacked server units. Rack 1 (glass front door) at the old rack
-// position; rack 2 (slatted front, glass rear) beside it. Both 2.0 m tall,
-// doors facing south (+Z) into the room so they read from the south
-// entrance. Neither blocks the east-exit path (z -28): both end at
-// z -28.65, 0.65 m clear. Rack 2 clears the (16.5,-30) crate by 0.15 m
-// in z and the east wall by 0.65 m in x.
-const secServers = box(15, -29, 0.9, 0.7, 2.0, 0x333333, undefined, { material: 'metal' });
-addGLBToObstacle(secServers, 'assets/props/server_rack_black.glb', 0.85, 2.0, 0.65, [[0, 0, 0, 0]]);
-const secServers2 = box(16.5, -29, 0.9, 0.7, 2.0, 0x333333, undefined, { material: 'metal' });
-addGLBToObstacle(secServers2, 'assets/props/server_rack_black_slatted.glb', 0.85, 2.0, 0.65, [[0, 0, 0, 0]]);
-// Storage cabinet along the west wall interior (2026-11-20, new intake),
-// doors facing east into the room. rotY +PI/2: the cabinet's front is +Z
-// and +PI/2 turns it to +X/east (a -PI/2 would face it west into the
-// wall). 1.6 m wide in the gap between the duct post (z -28.8) and the
-// south crate (z -27.0), 0.1 m clear each side.
-const secCabinet = box(10.68, -27.9, 0.55, 1.6, 1.5, 0x8a8a8a, undefined, { material: 'metal' });
-addGLBToObstacle(secCabinet, 'assets/props/cabinet_storage_4door_gray.glb', 1.6, 1.49, 0.51, [[0, 0, 0, Math.PI / 2]]);
-// Desk items sit on the security desk's top (local y = 0.375 is the top
-// surface; each item's centre is top + half its fitted height, same
-// pattern as the existing desk_keyboard / desk_mouse / desk_binders).
-gltfLoader.load('assets/props/security-radio.glb', (gltf)=>{
-  const c = fitPropChild(gltf.scene, 0.35, 0.25, 0.25); if (!c) return;
-  const g = new THREE.Group(); g.add(c); g.position.set(-0.55, 0.5, -0.15); secDesk.mesh.add(g);
-}, undefined, ()=>{});
-gltfLoader.load('assets/props/mousepad.glb', (gltf)=>{
-  const c = fitPropChild(gltf.scene, 0.45, 0.02, 0.3); if (!c) return;
-  const g = new THREE.Group(); g.add(c); g.position.set(0.45, 0.385, 0.15); secDesk.mesh.add(g);
-}, undefined, ()=>{});
-gltfLoader.load('assets/props/mouse-computer.glb', (gltf)=>{
-  const c = fitPropChild(gltf.scene, 0.08, 0.03, 0.12); if (!c) return;
-  const g = new THREE.Group(); g.add(c); g.position.set(0.45, 0.41, 0.15); secDesk.mesh.add(g);
-}, undefined, ()=>{});
-gltfLoader.load('assets/props/clipboard.glb', (gltf)=>{
-  const c = fitPropChild(gltf.scene, 0.25, 0.02, 0.35); if (!c) return;
-  const g = new THREE.Group(); g.add(c); g.position.set(-0.1, 0.385, 0.15); secDesk.mesh.add(g);
-}, undefined, ()=>{});
-// All-in-one computer on the desk top (2026-11-20, new intake), screen
-// facing the chair (south). Back-right of the desk top, clear of the radio
-// (x -0.55), the mousepad/mouse (z +0.15) and the clipboard (x -0.1).
-gltfLoader.load('assets/props/computer_allinone_silver.glb', (gltf)=>{
-  const c = fitPropChild(gltf.scene, 0.58, 0.58, 0.33); if (!c) return;
-  const g = new THREE.Group(); g.add(c); g.position.set(0.45, 0.67, -0.18); secDesk.mesh.add(g);
-}, undefined, ()=>{});
-// --- Vents ---
-// Real vent on the blue building's south face, beside the existing vent
-// grille panel at (0,1.5,-30.98) — the panel stays as the fallback.
-// (vent-wall.glb, 0.999 x 0.713 x 0.097 raw.)
-placeGLB('assets/props/vent-wall.glb', 1.2, 0.85, 0.1, -3, 1.5, -30.93, 0);
-// Duct run from the building face to above the security desk (vent-tunnel
-// .glb, 0.999 x 0.388 x 0.382 raw), four 1.8 m sections at y=2.8.
-// Overhead, visual-only — the duct bottom (2.575 m) is above head height.
-[6.5, 8.3, 10.1, 11.9].forEach((x)=>{
-  placeGLB('assets/props/vent-tunnel.glb', 1.8, 0.45, 0.45, x, 2.8, -29, 0);
-});
-// Ceiling vent hanging below the duct's east end, above the security desk
-// (vent-ceiling.glb, 0.997 x 0.077 x 0.995 raw). Its top sits just under
-// the duct bottom so it reads as connected.
-placeGLB('assets/props/vent-ceiling.glb', 1.2, 0.08, 1.2, 12.5, 2.55, -29, 0);
-// Beam under the duct (metal-structure.glb, 1.0 x 0.644 x 0.3 raw),
-// running north-south; its top (2.55 m) sits just under the duct bottom.
-placeGLB('assets/props/metal-structure.glb', 0.3, 0.3, 3, 12.5, 2.4, -29, 0);
-// Duct support post (metal-structures.glb, 0.522 x 1.001 x 0.735 raw),
-// ground to just under the duct bottom.
-const secPost = box(10.8, -29, 0.4, 0.4, 2.55, 0x555555, undefined, { material: 'metal' });
-addGLBToObstacle(secPost, 'assets/props/metal-structures.glb', 0.4, 2.55, 0.4);
-// Ceiling wires + mesh overhead in the office (visual-only).
-placeGLB('assets/props/ceiling-wires.glb', 3, 0.15, 0.15, 12.5, 2.9, -29, 0);
-placeGLB('assets/props/ceiling-mesh.glb', 2, 0.1, 0.3, 15, 2.9, -27, 0);
-// --- Cover (destructible crates, like the existing ones) ---
-const secCratesPallet = box(11, -30, 1.0, 1.0, 0.6, 0xa0824a, undefined, { destructible: true, hp: 150, material: 'wood', texture: 'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp', texRepeat: [1, 1] });
-addGLBToObstacle(secCratesPallet, 'assets/props/crates-on-pallet.glb', 1.0, 0.6, 1.0);
-const secCrateHollow = box(11, -26.5, 1.0, 1.0, 0.6, 0xa0824a, undefined, { destructible: true, hp: 150, material: 'wood', texture: 'assets/textures/props/prop_crate_wood_pine_no_stains_1024.webp', texRepeat: [1, 1] });
-addGLBToObstacle(secCrateHollow, 'assets/props/crate-hollow.glb', 1.0, 0.6, 1.0);
-const secCrateSolid = box(16.5, -26.5, 0.6, 0.6, 0.6, 0xa0824a, undefined, { destructible: true, hp: 150, material: 'wood', texture: 'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp', texRepeat: [1, 1] });
-addGLBToObstacle(secCrateSolid, 'assets/props/crate-solid.glb', 0.6, 0.6, 0.6);
-const secCrates = box(16.5, -30, 1.0, 1.0, 0.6, 0xa0824a, undefined, { destructible: true, hp: 150, material: 'wood', texture: 'assets/textures/props/prop_crate_wood_pine_no_stains_1024.webp', texRepeat: [1, 1] });
-addGLBToObstacle(secCrates, 'assets/props/crates.glb', 1.0, 0.6, 1.0);
-// --- Spare doors stored flat against the east wall's interior face ---
-// (heavy-door / metal-door / metal-door-simple, each ~0.5 x 1.0 x 0.1 raw).
-// Fitted wide-in-Z then rotated so the face points west into the office.
-// (2026-11-20: the two doors that were at (17.5,-30) and (17.5,-29) moved
-// to the south wall section so the warehouse shelf below gets the whole
-// north section. All three doors are kept.)
-// Warehouse shelf along the east wall interior, north of the east exit
-// (2026-11-20, new intake). 2.0 m long, open shelves facing west into
-// the room (rotY PI/2 turns the open ±Z faces to ±X). Spans z -30.55..
-// -28.55, 0.05 m clear of the north wall and the exit gap.
-const secShelf = box(17.44, -29.55, 0.3, 2.0, 0.8, 0x6a5a3a, undefined, { material: 'wood' });
-addGLBToObstacle(secShelf, 'assets/props/shelf_warehouse_3tier.glb', 2.0, 0.8, 0.284, [[0, 0, 0, Math.PI / 2]]);
-[[17.5, -27.15, 'assets/props/heavy-door.glb'], [17.5, -26, 'assets/props/metal-door.glb'], [17.5, -25.65, 'assets/props/metal-door-simple.glb']].forEach(([x, z, path])=>{
-  const o = box(x, z, 0.15, 0.6, 2.0, 0x444444, undefined, { material: 'metal' });
-  addGLBToObstacle(o, path, 0.6, 2.0, 0.1, [[0, 0, 0, Math.PI / 2]]);
-});
-// SKIPPED (2026-11-20, new intake): grille_vent_strip.glb and
-// server_rack_door_glass.glb. The vent grille has no clean spot — the
-// north wall ends at y 2.2 (nothing to mount it on above the pipes), and
-// the floor already has a mesh grate at the south entrance. The glass
-// door panel has no clean spot on the west wall — the cabinet, both
-// crates and the duct post fill it (the panel would overlap the (11,-30)
-// or (11,-26.5) crate from either end).
-// --- Floor pieces (visual-only, flush on the ground, no collision) ---
-// Floor slab under the workstation (floor-white.glb, 0.999 x 0.229 x
-// 0.919 raw) and two pallets + a floor grate by the south entrance.
-placeGLB('assets/props/floor-white.glb', 3, 0.08, 2.5, 12.5, 0.04, -29, 0);
-placeGLB('assets/props/pallet.glb', 1.2, 0.08, 0.6, 12.5, 0.04, -26, 0);
-placeGLB('assets/props/pallets.glb', 1.2, 0.08, 0.5, 15.5, 0.04, -27, 0);
-placeGLB('assets/props/mesh.glb', 0.6, 0.05, 1.2, 14, 0.025, -25.5, 0);
-// Visual-only ground patches (no collision, no LOS, no shooting — see groundPatch).
-// They sit on open ground, clear of walls, crates, and buildings.
-groundPatch(0, 36, 40, 3, 0x8a7a5a, 'assets/textures/ground/ground_dirt_path_1024.webp', 10, 1);      // south dirt path
-groundPatch(31, -32, 14, 12, 0x6f7d5a, 'assets/textures/ground/ground_grass_1024.webp', 3, 3);         // NE grass
-groundPatch(-31, -31, 14, 14, 0x8a857a, 'assets/textures/ground/ground_gravel_1024.webp', 4, 4);       // NW gravel
-groundPatch(8, -14, 16, 12, 0x333333, 'assets/textures/ground/ground_asphalt_1024.webp', 4, 3);       // central asphalt pad
-// Vent grille: flat panel on the south face of the blue building (0,-34; face z=-31).
-(function ventPanel(){
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), texturedMat(0x888888, 'assets/textures/walls/wall_metal_vent_grille_dark_louvre_1024.webp', 1, 1));
-  m.position.set(0, 1.5, -30.98); scene.add(m);
+// Dojo perimeter walls are built in the DOJO ARENA block below (shoji screens at ±18).
+// ---------- DOJO ARENA (Kai mission — dedicated level, 36x36 m) ----------
+// A dark dramatic martial-arts hall built for this duel: wood floor with
+// a central dueling circle, shoji-screen perimeter walls, pillars for
+// cover, a raised platform at the north end where Kai holds, wall
+// benches + weapon racks, warm hanging lanterns and a cool light shaft
+// over the circle. Built with the file's existing helpers (box,
+// groundPatch, obstacles, losMeshes) like the other levels.
+// No crawl duct in the dojo — the stub below keeps the duct checks
+// elsewhere (inDuct, guard/camera vision, collides) working: it always
+// returns false, so inDuct stays false.
+function inDuctZone(x, z){ return false; }
+// No-op mist/splash updaters: the courtyard's rain-mist system is gone
+// with the courtyard, but updateSky still calls these every frame.
+function updateMist(dt){}
+function updateSplashes(dt){}
+// Central dueling circle / mat: pale tatami disc with a red ring, where
+// the fight happens. Visual only (not an obstacle).
+const dojoMat = new THREE.Mesh(new THREE.CircleGeometry(6, 40), new THREE.MeshStandardMaterial({ color: 0xcbb98a, roughness: 0.95 }));
+dojoMat.rotation.x = -Math.PI/2; dojoMat.position.set(0, 0.03, 0); dojoMat.receiveShadow = true; scene.add(dojoMat);
+const dojoRing = new THREE.Mesh(new THREE.RingGeometry(6, 6.7, 40), new THREE.MeshStandardMaterial({ color: 0x8a2a20, roughness: 0.9 }));
+dojoRing.rotation.x = -Math.PI/2; dojoRing.position.set(0, 0.035, 0); dojoRing.receiveShadow = true; scene.add(dojoRing);
+// Perimeter walls: shoji-style screens (pale) in dark wood frames, 5.5 m
+// high. Walls sit at ±18; the hall inside is 36x36 m.
+box(0,-18,37,1,5.5,0xd8cdb0); box(0,18,37,1,5.5,0xd8cdb0); box(-18,0,1,37,5.5,0xd8cdb0); box(18,0,1,37,5.5,0xd8cdb0);
+// Dark wood frame beams along the walls (visual only — plain meshes, not
+// box(), so they add no collision).
+(function dojoWallFrames(){
+  const beamMat = mat(0x3a2416);
+  const mk = (w,h,d,x,y,z)=>{ const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), beamMat); m.position.set(x,y,z); scene.add(m); };
+  for (const x of [-13.5,-9,-4.5,0,4.5,9,13.5]){ mk(0.18,5.5,0.12,x,2.75,-17.4); mk(0.18,5.5,0.12,x,2.75,17.4); }
+  for (const z of [-13.5,-9,-4.5,0,4.5,9,13.5]){ mk(0.12,5.5,0.18,-17.4,2.75,z); mk(0.12,5.5,0.18,17.4,2.75,z); }
+  mk(37,0.3,0.15,0,5.35,-17.4); mk(37,0.3,0.15,0,5.35,17.4);
+  mk(0.15,0.3,37,-17.4,5.35,0); mk(0.15,0.3,37,17.4,5.35,0);
 })();
-// Tinted window on the same face, tire marks on the asphalt pad, and two
-// small lights over the new office cluster and the EXFIL gate. The courtyard
-// is already sun-lit, so these are accent lights, not a relight.
-(function courtyardExtras(){
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), texturedMat(0x334455, 'assets/textures/facility/facility_window_tinted_smoky_grey_blue_mullions_1024.webp', 1, 1));
-  win.position.set(4, 2, -30.98); scene.add(win);
-  const officeLight = new THREE.PointLight(0xffe6b0, 20, 14); officeLight.position.set(0, 3, -28); scene.add(officeLight);
-  // (Kai mission: the old exfil gate light is gone with the exfil.)
+// Ceiling: dark timber plane at 6 m so the hall reads indoor (the
+// halloween skybox stays behind the walls as the dark backdrop).
+const dojoCeiling = new THREE.Mesh(new THREE.PlaneGeometry(40,40), new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 1 }));
+dojoCeiling.rotation.x = Math.PI/2; dojoCeiling.position.set(0, 6, 0); scene.add(dojoCeiling);
+// Pillars for cover: four dark-wood pillars around the dueling circle.
+box(-9,-9,0.9,0.9,5.5,0x4a3220); box(9,-9,0.9,0.9,5.5,0x4a3220); box(-9,9,0.9,0.9,5.5,0x4a3220); box(9,9,0.9,0.9,5.5,0x4a3220);
+// Raised platform at the north end where Kai holds (dais 0.9 m + step).
+box(0,-15.8,13,2.6,0.9,0x5a3a22); box(0,-14.2,13,0.8,0.45,0x6b4a2a);
+// Wall benches (low, sit/cover) + weapon racks (tall) along both sides.
+box(-16.5,-6,1.2,5,0.9,0x6b4a2a,undefined,{material:'wood'}); box(-16.5,8,1.2,5,0.9,0x6b4a2a,undefined,{material:'wood'});
+box(16.5,-6,1.2,5,0.9,0x6b4a2a,undefined,{material:'wood'}); box(16.5,8,1.2,5,0.9,0x6b4a2a,undefined,{material:'wood'});
+box(-16.5,-13,1,2.5,2.2,0x3a2416,undefined,{material:'wood'}); box(16.5,13,1,2.5,2.2,0x3a2416,undefined,{material:'wood'});
+// Warm hanging lanterns: glowing paper spheres + point lights.
+(function dojoLanterns(){
+  const glow = new THREE.MeshBasicMaterial({ color: 0xffc27a });
+  for (const [x,z] of [[-8,-8],[8,-8],[-8,8],[8,8]]){
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,1.6,6), mat(0x1a1a1a));
+    cord.position.set(x,5.2,z); scene.add(cord);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.45,12,10), glow);
+    lamp.position.set(x,4.3,z); scene.add(lamp);
+    const li = new THREE.PointLight(0xffb36b, 14, 13); li.position.set(x,4.3,z); scene.add(li);
+  }
 })();
-groundPatch(8, -14, 6, 4, 0x222222, 'assets/textures/ground/ground_asphalt_tire_marks_oil_stains_1024.webp', 1, 1);
-// Ground mist + rain splashes (populated by courtyardGraphicalUpdate
-// below; updated every frame from updateSky).
-const mistPlanes = [];
-function updateMist(dt){
-  for (const m of mistPlanes){
-    m.position.x += m.userData.vx * dt;
-    m.position.z += m.userData.vz * dt;
-    if (m.position.x > 45) m.position.x = -45;
-    if (m.position.x < -45) m.position.x = 45;
-    if (m.position.z > 45) m.position.z = -45;
-    if (m.position.z < -45) m.position.z = 45;
-    // Fog only forms in the distance: near the player it would wash out
-    // the foreground and flatten the scene. Fade each bank in with its
-    // distance from the player — invisible within 15 m, full opacity
-    // past 35 m — so the mist reads as depth, not a flat wash.
-    const dx = m.position.x - player.position.x, dz = m.position.z - player.position.z;
-    const dist = Math.sqrt(dx * dx + dz * dz);
-    const distF = Math.max(0, Math.min(1, (dist - 15) / 20));
-    // Gentle breathing so the fog never reads as a static decal.
-    m.material.opacity = m.userData.baseOp * distF * (0.85 + 0.15 * Math.sin(performance.now() * 0.0004 + m.userData.phase));
-  }
-}
-const splashRings = [];
-function updateSplashes(dt){
-  for (const s of splashRings){
-    s.t += dt / 0.35;
-    if (s.t >= 1){
-      // Respawning near the player keeps splashes visible in view.
-      s.mesh.position.set(
-        Math.max(-40, Math.min(40, player.position.x + (Math.random() - 0.5) * 50)),
-        0.04,
-        Math.max(-40, Math.min(40, player.position.z + (Math.random() - 0.5) * 50)));
-      s.t = 0;
-    }
-    const sc = 0.25 + s.t * 1.1;
-    s.mesh.scale.set(sc, sc, 1);
-    s.mesh.material.opacity = 0.65 * (1 - s.t);
-  }
-}
-// ---------- Courtyard graphical update (2026-11-16) ----------
-// Visual pass found the courtyard's mid/background empty, the sky a
-// black void, and a sourceless orange halo. Additions, all visual-only
-// (NOT in obstacles/losMeshes — they block no movement, vision, or
-// shots): a distant city skyline to close the horizon, rain puddles,
-// lit windows on the three buildings, and scattered ground debris.
-// The halo fix is in setWeather (the sun-core sprite no longer has a
-// 0.25 opacity floor at night).
-(function courtyardGraphicalUpdate(){
-  // --- Distant skyline: dark buildings outside the walls, with lit
-  // windows. Two layers for depth: a near ring pushed out to ~70-80 m
-  // and a far ring at ~105-125 m, taller and dimmer (fewer, dimmer
-  // windows) so it reads as farther away. One canvas facade texture
-  // per layer (dark + scattered warm windows) keeps it to a single
-  // material each; buildings are ~2:1 tall:wide so the texture does
-  // not stretch. MeshBasicMaterial with fog:false so the silhouette
-  // and windows read clearly as a backdrop (the scene fog would
-  // otherwise wash them to grey at this range).
-  function facadeTexture(litFrac, base, dim){
-    const c = document.createElement('canvas'); c.width = 128; c.height = 256;
-    const g = c.getContext('2d');
-    g.fillStyle = base; g.fillRect(0, 0, 128, 256);
-    for (let r = 0; r < 14; r++) for (let cc = 0; cc < 7; cc++){
-      if (Math.random() < litFrac){
-        g.fillStyle = ['#ffc46b', '#ffd98a', '#ff9d4d'][Math.floor(Math.random() * 3)];
-        g.globalAlpha = dim * (0.55 + Math.random() * 0.45);
-        g.fillRect(8 + cc * 17, 10 + r * 17, 9, 12);
-      }
-    }
-    g.globalAlpha = 1;
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  }
-  const nearMat = new THREE.MeshBasicMaterial({ map: facadeTexture(0.28, '#0a0f16', 1.0), fog: false });
-  const farMat = new THREE.MeshBasicMaterial({ map: facadeTexture(0.10, '#04070a', 0.45), fog: false });
-  // Near ring [x, z, w, d, h] — outside the ±42 walls, 18-30 m tall.
-  const skylineNear = [
-    [-68, -74, 12, 12, 24], [-42, -78, 10, 10, 18], [-16, -74, 14, 12, 28],
-    [10, -78, 10, 10, 16], [36, -74, 12, 12, 22], [62, -76, 10, 10, 18],
-    [-74, -50, 12, 12, 20], [-76, -16, 10, 10, 16], [-74, 18, 12, 12, 26],
-    [-76, 50, 10, 10, 18], [74, -50, 12, 12, 22], [76, -16, 10, 10, 16],
-    [74, 18, 12, 12, 28], [76, 50, 10, 10, 20],
-    [-68, 74, 12, 12, 18], [-40, 78, 10, 10, 26], [-10, 74, 14, 12, 20],
-    [18, 78, 10, 10, 16], [46, 74, 12, 12, 24], [70, 76, 10, 10, 18],
-  ];
-  for (const [x, z, w, d, h] of skylineNear){
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), nearMat);
-    b.position.set(x, h / 2, z); scene.add(b);
-  }
-  // Far ring — taller (32-55 m), dimmer, a second depth layer.
-  const skylineFar = [
-    [-96, -102, 16, 16, 40], [-58, -110, 14, 14, 34], [-18, -104, 18, 16, 48],
-    [24, -110, 14, 14, 32], [64, -104, 16, 16, 42], [98, -108, 14, 14, 36],
-    [-104, -68, 16, 16, 38], [-108, -22, 14, 14, 32], [-104, 26, 16, 16, 44],
-    [-108, 70, 14, 14, 34], [104, -68, 16, 16, 40], [108, -22, 14, 14, 32],
-    [104, 26, 16, 16, 46], [108, 70, 14, 14, 36],
-    [-96, 102, 16, 16, 34], [-56, 110, 14, 14, 42], [-14, 104, 18, 16, 36],
-    [28, 110, 14, 14, 32], [68, 104, 16, 16, 44], [100, 108, 14, 14, 36],
-  ];
-  for (const [x, z, w, d, h] of skylineFar){
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), farMat);
-    b.position.set(x, h / 2, z); scene.add(b);
-  }
-  // --- Rain puddles: lighter blue-grey ellipses on open concrete so
-  // they read as water at night (a real puddle reflects the sky and is
-  // LIGHTER than the dark ground, not darker). Unlit basic material so
-  // the colour reads regardless of the dim night lighting — a standard
-  // material with metalness and no env map renders near-black. y=0.03
-  // sits above the ground slab (0) and the patches (0.02). Larger now
-  // (2.5-4 m) with one near the spawn so they are visible from it.
-  const puddleMat = new THREE.MeshBasicMaterial({ color: 0x5a7a9a, transparent: true, opacity: 0.85, fog: true });
-  const puddles = [
-    [-20, 18, 2.8, 2.0], [12, 28, 3.2, 2.4], [-8, -8, 3.5, 2.6],
-    [24, 8, 2.6, 3.0], [-28, -12, 3.0, 2.2], [5, -32, 3.4, 2.5],
-    [-25, 30, 3.0, 2.2],
-  ];
-  for (const [x, z, rx, rz] of puddles){
-    const p = new THREE.Mesh(new THREE.CircleGeometry(1, 28), puddleMat);
-    p.rotation.x = -Math.PI / 2; p.position.set(x, 0.03, z); p.scale.set(rx, rz, 1);
-    scene.add(p);
-  }
-  // --- Lit windows on the three courtyard buildings (warm, fog:false
-  // so they stay visible as lights). Offset 0.03 off each face. Sized
-  // 1.3x1.7 so they read at distance. The red building's windows are
-  // on its SOUTH face (z=12) — the face toward the spawn — not the east
-  // face, which is hidden from the spawn view.
-  const litWinMat = new THREE.MeshBasicMaterial({ color: 0xffc46b, fog: false });
-  function litWindow(x, y, z, rotY){
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.0), litWinMat);
-    w.position.set(x, y, z); if (rotY) w.rotation.y = rotY; scene.add(w);
-  }
-  // Blue building south face (z=-31), clear of the vent (x=0) and the
-  // existing tinted window (4, 2).
-  litWindow(-3.5, 3.5, -30.97, 0); litWindow(3.5, 3.5, -30.97, 0);
-  // Red building south face (z=12), toward the spawn.
-  litWindow(-34, 3.5, 12.03, 0); litWindow(-30, 3.5, 12.03, 0);
-  // Olive building west face (x=30).
-  litWindow(29.97, 3.5, 26, -Math.PI / 2); litWindow(29.97, 3.5, 30, -Math.PI / 2);
-  // Blue building east face (x=5), above the barrel cluster — lights the
-  // office approach (2026-11-17 courtyard extras).
-  litWindow(5.03, 3.5, -32, Math.PI / 2); litWindow(5.03, 3.5, -36, Math.PI / 2);
-  // --- Ground debris: rubble chunks on open concrete, visual only —
-  // too low to read as cover or an obstacle. Unlit so the light tones
-  // show at night. Several placed near the spawn so they read in the
-  // opening view.
-  const debrisCols = [0xcccccc, 0xdddddd, 0xccbb88, 0xbbbbbb];
-  const debrisSpots = [
-    [-15, 25], [20, 20], [-5, 15], [28, -5], [-18, -18], [0, 5],
-    [15, -25], [-30, 10], [8, 18], [-12, -28], [32, 20], [-22, 2],
-    [5, 30], [18, -35], [-35, -15], [25, 30],
-    [-30, 28], [-22, 32], [-26, 20], [-12, 30], [0, 24], [14, 30], [-34, 20], [24, 20],
-  ];
-  debrisSpots.forEach(([x, z], i)=>{
-    const s = 0.8 + ((i * 37) % 10) / 10 * 0.6; // 0.8–1.4 m, deterministic
-    const hgt = 0.4 + ((i * 53) % 10) / 10 * 0.3; // 0.4–0.7 m tall, a real chunk
-    const d = new THREE.Mesh(new THREE.BoxGeometry(s, hgt, s * 0.7),
-      new THREE.MeshStandardMaterial({ color: debrisCols[i % debrisCols.length], roughness: 0.9, emissive: 0x2a2a2a }));
-    d.position.set(x, hgt / 2, z);
-    d.rotation.y = (i * 0.7) % Math.PI;
-    d.rotation.z = ((i * 13) % 10) / 10 * 0.2 - 0.1; // slight tilt so it reads as a chunk, not a slab
-    d.castShadow = true; d.receiveShadow = true;
-    scene.add(d);
-  });
-  // --- Low fog: soft ground-mist banks drifting just above the
-  // concrete. Sprites (always face the camera) — flat horizontal
-  // planes are nearly edge-on from a ground-level camera and read as
-  // a thin line, not fog. Each is a wide, tall, soft billboard at
-  // ankle-to-waist height, drifting slowly. Opacity breathes via
-  // updateMist(), and fades with distance from the player so the fog
-  // only forms in the distance — near mist would flatten the scene.
-  const mistTex = (function(){
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    const g = c.getContext('2d');
-    // A cloudy, uneven fog texture (not a smooth radial) so the bank
-    // reads as mist with body, not a faint wash. Several overlapping
-    // soft blobs with varying alpha.
-    g.clearRect(0, 0, 256, 256);
-    for (let i = 0; i < 14; i++){
-      const bx = 40 + Math.random() * 176, by = 60 + Math.random() * 136;
-      const br = 28 + Math.random() * 42;
-      const grad = g.createRadialGradient(bx, by, 2, bx, by, br);
-      grad.addColorStop(0, 'rgba(205,215,220,0.85)');
-      grad.addColorStop(1, 'rgba(205,215,220,0)');
-      g.fillStyle = grad;
-      g.fillRect(bx - br, by - br, br * 2, br * 2);
-    }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
-  const mistSpots = [
-    [-30, 30], [-18, 22], [-6, 28], [8, 20], [-28, 8], [-14, 2],
-    [0, 10], [16, 28], [24, 8], [-34, -8], [-20, -18], [-2, -12],
-    [12, -22], [28, -14], [-8, -30], [20, 32], [-38, 18], [32, 22],
-  ];
-  for (let i = 0; i < mistSpots.length; i++){
-    const [mx, mz] = mistSpots[i];
-    const w = 15 + Math.random() * 15, h = 6 + Math.random() * 4;
-    const baseOp = 0.30 + Math.random() * 0.15; // less dense: was 0.60-0.80, now 0.30-0.45
-    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, opacity: baseOp, depthWrite: false, fog: true }));
-    m.scale.set(w, h, 1);
-    m.position.set(mx, 1.5 + Math.random() * 1.0, mz);
-    m.userData.vx = (Math.random() - 0.5) * 0.9;
-    m.userData.vz = (Math.random() - 0.5) * 0.9;
-    m.userData.baseOp = baseOp;
-    m.userData.phase = Math.random() * Math.PI * 2;
-    m.renderOrder = 2;
-    scene.add(m); mistPlanes.push(m);
-  }
-  // --- Rain splashing: small rings that bloom and fade where drops
-  // hit the concrete. A pool of 24 cycles continuously; respawn near
-  // the player so splashes stay in view. Updated by updateSplashes().
-  const splashGeo = new THREE.RingGeometry(0.06, 0.18, 20);
-  for (let i = 0; i < 24; i++){
-    const s = new THREE.Mesh(splashGeo,
-      new THREE.MeshBasicMaterial({ color: 0xbfd8ea, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-    s.rotation.x = -Math.PI / 2;
-    s.position.set(-38 + Math.random() * 76, 0.04, -38 + Math.random() * 76);
-    s.renderOrder = 3;
-    scene.add(s);
-    splashRings.push({ mesh: s, t: Math.random() });
-  }
-  // --- Tire tracks + rooftop props (2026-11-18 visual pass, Kyle pick).
-  // Tire tracks: a car drove across the asphalt pad and turned. Two dark
-  // treaded tracks on a canvas texture, laid flat over the pad at y=0.04
-  // (above the asphalt patch and the oil-stains patch at 0.02). The
-  // existing 6x4 oil-stains patch stays underneath as the centre.
-  const tireTex = (function(){
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 768;
-    const g = c.getContext('2d');
-    g.clearRect(0, 0, 1024, 768);
-    // One wheel track: a smooth S-curve through points, stroked as a
-    // dark band plus a dashed tread overlay.
-    function wheelTrack(points, w){
-      function path(){
-        g.beginPath();
-        g.moveTo(points[0][0], points[0][1]);
-        for (let i = 1; i < points.length; i++){
-          const [x0, y0] = points[i-1], [x1, y1] = points[i];
-          const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-          g.quadraticCurveTo(x0, y0, mx, my);
-        }
-        g.lineTo(points[points.length-1][0], points[points.length-1][1]);
-      }
-      g.strokeStyle = 'rgba(10,10,10,0.7)';
-      g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
-      path(); g.stroke();
-      // Tread blocks: a dashed darker line on the same path.
-      g.strokeStyle = 'rgba(0,0,0,0.8)';
-      g.lineWidth = w;
-      g.setLineDash([16, 14]);
-      path(); g.stroke();
-      g.setLineDash([]);
-    }
-    // Canvas top = north (z=-20), bottom = south (z=-8); left = west
-    // (x=0), right = east (x=16). 64 px per metre. Two wheel tracks
-    // ~1.4 m apart, S-curving north across the pad.
-    const left = [[400, 768], [420, 600], [380, 450], [400, 300], [360, 150], [380, 0]];
-    const right = [[490, 768], [510, 600], [470, 450], [490, 300], [450, 150], [470, 0]];
-    wheelTrack(left, 34);
-    wheelTrack(right, 34);
-    // A second, fainter pair: a car that turned and parked facing east.
-    const left2 = [[700, 768], [720, 620], [780, 520], [860, 480], [950, 470]];
-    const right2 = [[700, 678], [720, 530], [780, 430], [860, 390], [950, 380]];
-    wheelTrack(left2, 28);
-    wheelTrack(right2, 28);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
-  const tireTracks = new THREE.Mesh(new THREE.PlaneGeometry(16, 12),
-    new THREE.MeshBasicMaterial({ map: tireTex, transparent: true, depthWrite: false }));
-  tireTracks.rotation.x = -Math.PI / 2;
-  tireTracks.position.set(8, 0.04, -14);
-  scene.add(tireTracks);
-  // --- Rooftop props: real GLB pipes and vents on the three building
-  // roofs, plus procedural AC units (no AC GLB exists in the repo).
-  // Roofs are 5-6 m up and out of reach, so these are visual only —
-  // no collision, no LOS. Metalness fix (0 / 0.6) so the metal reads
-  // by diffuse light — this page has no env map, so metalness 1.0
-  // would read black.
-  function roofProp(path, x, y, z, tw, th, td, rotY){
-    gltfLoader.load(path, (gltf)=>{
-      const m = fitPropChild(gltf.scene, tw, th, td); if (!m) return;
-      m.traverse((o)=>{ if (o.isMesh){ o.material.metalness = 0; o.material.roughness = 0.6; } });
-      m.position.set(x, y + th / 2, z); if (rotY) m.rotation.y = rotY; scene.add(m);
-    }, undefined, ()=>{});
-  }
-  function acUnit(x, y, z, rotY){
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 1.0),
-      new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.6, metalness: 0.3 }));
-    body.position.y = 0.35; body.castShadow = true; body.receiveShadow = true; g.add(body);
-    const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 24),
-      new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.8 }));
-    fan.position.y = 0.73; g.add(fan);
-    const grille = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0x3a3a3a, roughness: 0.9 }));
-    grille.position.set(0, 0.35, 0.51); g.add(grille);
-    g.position.set(x, y, z); if (rotY) g.rotation.y = rotY; scene.add(g);
-  }
-  // Blue building roof (y=5, x -5..5, z -37..-31).
-  roofProp('assets/props/pipe.glb', -2, 5, -36, 0.15, 0.15, 2.0, Math.PI / 2);
-  roofProp('assets/props/pipe.glb', 0, 5, -36, 0.15, 0.15, 2.0, Math.PI / 2);
-  roofProp('assets/props/vent-ceiling.glb', 3.5, 5, -35, 1.2, 0.1, 1.2, 0);
-  acUnit(-3.5, 5, -33, 0);
-  // Red building roof (y=6, x -36..-28, z 4..12).
-  roofProp('assets/props/vent-tunnel.glb', -34, 6, 6, 1.2, 0.5, 0.5, 0);
-  roofProp('assets/props/pipe.glb', -34, 6, 10, 0.15, 0.15, 2.0, Math.PI / 2);
-  roofProp('assets/props/pipe.glb', -32, 6, 10, 0.15, 0.15, 2.0, Math.PI / 2);
-  acUnit(-30, 6, 9, Math.PI / 2);
-  // Olive building roof (y=6, x 30..38, z 24..32).
-  roofProp('assets/props/vent-ceiling.glb', 32, 6, 27, 1.2, 0.1, 1.2, 0);
-  roofProp('assets/props/pipe.glb', 36, 6, 27, 0.15, 0.15, 2.0, 0);
-  roofProp('assets/props/pipe.glb', 36, 6, 29, 0.15, 0.15, 2.0, 0);
-  acUnit(33, 6, 30, -Math.PI / 2);
-})();
-// Chain-link fence: see-through panel mounted flush on the east face of the
-// red building (-32,8; face x=-28), so the building behind it already blocks
-// movement. The panel itself is in NO list: it blocks nothing — no movement
-// collision, no guard LOS, no shots (shots pass through to the building and
-// decal there). The PNG is genuinely transparent in the diamond gaps
-// (verified: ~82% of pixels have alpha 0), rendered with alphaTest so the
-// gaps are see-through, never an opaque white sheet. If it fails to load,
-// the panel hides instead of showing a white sheet.
-(function chainLinkPanel(){
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 3),
-    new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.9, transparent:true, alphaTest:0.5, side:THREE.DoubleSide }));
-  m.position.set(-27.98, 1.5, 8); m.rotation.y = Math.PI/2; scene.add(m);
-  texLoader.load('assets/textures/raw/chain-link-fence.png', function(tex){
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 2);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    m.material.map = tex; m.material.needsUpdate = true;
-  }, undefined, function(){ m.visible = false; });
-})();
-// ---------- New environment objects (2026-11-07) ----------
-// 1. WHITE LAMBO — replaces the procedural two-box car that was here.
-// The GLB is a real repo model (assets/vehicles/white_lambo.glb, 0.60 x
-// 0.27 x 1.00 m raw, fitted to 2.0 x 1.2 x 4.5). The box is the
-// collision/LOS mesh and goes invisible when the GLB loads.
-// NOTE: the box is 4.5 x 5.0, not 4.5 x 2.0 — the car's axis-aligned
-// footprint rotated 0.6 rad is 4.19 x 4.84, so a 4.5 x 2.0 box would
-// leave the nose and tail sticking ~1.4 m past the collision on each
-// Z side and the player could walk through them.
-const lamboBase = box(-24, 32, 4.5, 5.0, 1.2, 0x223344, undefined, { material: 'metal' });
-addGLBToObstacle(lamboBase, 'assets/vehicles/white_lambo.glb', 2.0, 1.2, 4.5, [[0, 0, 0, 0.6]], (scene) => {
-  console.info('[double-agent] white_lambo.glb loaded');
-  // White paint fix (same as ballroom-handoff.html): the GLB's single
-  // material is metalness 1.0 / roughness 1.0 with the white paint baked
-  // into its texture, and this page has no scene.environment — a metal
-  // with no env map reflects nothing, so the white car read solid black.
-  // Lower the metalness so the white paint gets diffuse light.
-  // ROOT CAUSE of the dark-navy-box read (2026-11-07, Blender/UV analysis):
-  // the geometry IS a real car (cabin bump, two wheels, 6,532 verts) and the
-  // load succeeds — but the baked texture, as UV-mapped, is dark: the sides
-  // (the largest visible area from ground level) sample ~0.28 albedo and the
-  // overall is ~0.33, with 68.6% of the UV area dark. In this page's dim
-  // Storm lighting (hemi 0.5 + sun 0.3, no ambient) the sides render at
-  // ~0.07-0.15, essentially black, so the car read as a flat dark mass and
-  // its cabin/wheels were invisible. The same GLB reads white on the
-  // handoff page because that page has a bright warm ambient (0.85) + hemi
-  // (0.6) + chandeliers, which lift the same dark texture into range.
-  // Fix: light the car with its own texture as the emissive map, so it
-  // reads as a white car in the storm while keeping its dark details
-  // (wheels, windshield). Material-only change; position/size/rotY and
-  // the collision box are untouched.
-  scene.traverse((o) => { if (o.isMesh) {
-    o.material.metalness = 0; o.material.roughness = 0.55;
-    if (o.material.map){
-      o.material.emissive = new THREE.Color(0xffffff);
-      o.material.emissiveMap = o.material.map;
-      o.material.emissiveIntensity = 1.5;
-    }
-    // Missing-normals fix (2026-11-07): the Lambo mesh has NO normal
-    // attribute (diagnostic: hasNormal: false), so MeshStandardMaterial
-    // cannot shade it and the emissive does not lift it — it reads as a
-    // flat dark box with no car silhouette. Compute the normals at load
-    // time; does not change the file.
-    if (o.geometry && o.geometry.attributes && o.geometry.attributes.position && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-  } });
-});
-// ?debug=lambo overlay (2026-11-07): shows every GLB load status plus the
-// Lambo child state, so the live load failure can be read on screen — the
-// browser checker cannot open DevTools. ONLY when ?debug=lambo is in the
-// URL; never in normal play (no extra text in the game).
-if (new URLSearchParams(location.search).get('debug') === 'lambo'){
-  const dbg = document.createElement('div');
-  dbg.id = 'lamboDebug';
-  dbg.style.cssText = 'position:fixed;left:8px;top:8px;z-index:9999;background:rgba(0,0,0,0.88);color:#0f0;font:12px/1.5 monospace;padding:8px;max-width:94vw;white-space:pre-wrap;pointer-events:none';
-  document.body.appendChild(dbg);
-  setInterval(()=>{
-    const lines = ['LAMBO DEBUG (live)'];
-    for (const [p, s] of Object.entries(glbStatus)) lines.push(p + ' => ' + s);
-    lines.push('lamboBase children: ' + lamboBase.mesh.children.length);
-    lines.push('lamboBase box opacity: ' + lamboBase.mesh.material.opacity + ' transparent: ' + lamboBase.mesh.material.transparent);
-    let found = null;
-    lamboBase.mesh.traverse((o)=>{ if (!found && o.isMesh && o !== lamboBase.mesh) found = o; });
-    if (found){
-      const bb = new THREE.Box3().setFromObject(found);
-      lines.push('lambo child world bbox min: ' + bb.min.toArray().map((v)=>v.toFixed(2)).join(','));
-      lines.push('lambo child world bbox max: ' + bb.max.toArray().map((v)=>v.toFixed(2)).join(','));
-      lines.push('lambo child visible: ' + found.visible + ' metalness: ' + (found.material && found.material.metalness) + ' color: #' + (found.material && found.material.color && found.material.color.getHexString()));
-      // Extended (2026-11-07): what the child actually IS — geometry, material, map, sub-meshes.
-      const g = found.geometry;
-      lines.push('lambo child type: ' + (found.type || '?') + ' geometry: ' + (g && g.type) + ' verts: ' + (g && g.attributes && g.attributes.position ? g.attributes.position.count : '?') + ' hasNormal: ' + !!(g && g.attributes && g.attributes.normal) + ' hasUV: ' + !!(g && g.attributes && g.attributes.uv));
-      const mt = found.material;
-      if (mt){
-        const mp = mt.map;
-        lines.push('lambo child material: ' + (mt.type || '?') + ' map: ' + (mp ? 'yes ' + (mp.image ? mp.image.width + 'x' + mp.image.height : 'no-image') : 'NO') + ' roughness: ' + mt.roughness + ' emissive: #' + (mt.emissive && mt.emissive.getHexString()) + ' emissiveIntensity: ' + mt.emissiveIntensity + ' emissiveMap: ' + (mt.emissiveMap ? 'yes' : 'no'));
-      }
-      let meshCount = 0; lamboBase.mesh.traverse((o)=>{ if (o.isMesh) meshCount++; });
-      lines.push('lamboBase total meshes (incl box): ' + meshCount);
-    } else {
-      lines.push('lambo child: NONE in scene');
-    }
-    dbg.textContent = lines.join('\n');
-  }, 500);
-}
-// 2. FLOODLIGHT POLES (3): a lit pole the player cannot walk through.
-// Each is a small box() base (collision) + a cylinder pole + a head box
-// + a SpotLight aimed down at the ground.
-const FLOOD_TEX = 'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp';
-function floodlight(x, z){
-  box(x, z, 0.6, 0.6, 0.5, 0x555a55, undefined, { material: 'metal', texture: FLOOD_TEX, texRepeat: [1, 1] });
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6, 8), texturedMat(0x555a55, FLOOD_TEX, 1, 2));
-  pole.position.set(x, 3.5, z); pole.castShadow = true; scene.add(pole);
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 0.5), texturedMat(0x333333, FLOOD_TEX, 1, 1));
-  head.position.set(x, 6.5, z); head.castShadow = true; scene.add(head);
-  const spot = new THREE.SpotLight(0xfff2cc, 20, 20, 0.6, 0.5, 1.2);
-  spot.position.set(x, 6.4, z); spot.target.position.set(x, 0, z);
-  scene.add(spot); scene.add(spot.target);
-}
-floodlight(16, -8); floodlight(-24, 16); floodlight(28, 20);
-// 3. DUMPSTER (1) against the west wall: a big metal bin with a lid,
-// not a crate. The box() gives collision + LOS; the lid rides on top.
-box(-38, -8, 2.4, 1.2, 1.2, 0x5a6a5a, undefined, { material: 'metal', texture: 'assets/textures/raw/painted-metal-olive.jpg', texRepeat: [2, 1] });
-const dumpsterLid = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.15, 1.3), texturedMat(0x4a5a4a, 'assets/textures/raw/painted-metal-olive.jpg', 2, 1));
-dumpsterLid.position.set(-38, 1.28, -8); dumpsterLid.castShadow = true; dumpsterLid.receiveShadow = true; scene.add(dumpsterLid);
-// 4. CONCRETE BARRIERS (3): low, wide Jersey barriers. The weathered
-// concrete barrier texture was obtained-but-unwired until now.
-[[20, -30], [-10, 25], [5, 15]].forEach(([x, z]) => {
-  box(x, z, 2.0, 0.6, 1.0, 0x888888, undefined, { material: 'concrete', texture: 'assets/textures/props/prop_concrete_barrier_weathered_1024.webp', texRepeat: [1, 1] });
-});
-// 5. PALLETS (2): low wooden pallets near the crates. Visual-only — no
-// collision, the player steps over them (so NOT box()).
-function pallet(x, z){
-  const g = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.15, 1.2), texturedMat(0xa0824a, 'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp', 1, 1));
-  base.position.y = 0.075; base.receiveShadow = true; g.add(base);
-  for (let i = -1; i <= 1; i++) {
-    const slat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.18), texturedMat(0xa0824a, 'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp', 1, 1));
-    slat.position.set(0, 0.175, i * 0.45); slat.receiveShadow = true; g.add(slat);
-  }
-  g.position.set(x, 0, z); scene.add(g);
-}
-pallet(-16, 4); pallet(14, 10);
-// 6. BUSHES (3): 5 flat-shaded icosahedron lobes in varied greens, same
-// approach as the handoff level's bushes, with the lawn grass/clover
-// texture. Each is an obstacle (radius ~1.2) — soft cover. The obstacle
-// entry matches box()'s shape so collides() and LOS treat it the same.
-const bushTex = texLoader.load('assets/textures/exterior/exterior_lawn_grass_clover_1024.webp', (tex) => { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2); tex.colorSpace = THREE.SRGBColorSpace; });
-const BUSH_GREENS = [0x1e4d1e, 0x2a6b2a, 0x3a7d3a, 0x1a421a, 0x2f5e1f];
-function bushRand(seed){ const s = Math.sin(seed) * 43758.5453; return s - Math.floor(s); }
-function courtyardBush(x, z, r){
-  const g = new THREE.Group();
-  const variant = Math.floor(bushRand(x * 12.9898 + z * 78.233) * 3); // 0 round, 1 wide, 2 tall
-  const lobes = variant === 0
-    ? [[0, 0.7, 0, 1.0], [0.5, 0.5, 0.2, 0.65], [-0.45, 0.55, -0.15, 0.6], [0.1, 0.95, -0.3, 0.55], [-0.2, 0.4, 0.45, 0.55]]
-    : variant === 1
-    ? [[0, 0.55, 0, 0.9], [0.7, 0.45, 0.1, 0.6], [-0.65, 0.5, -0.1, 0.65], [0.2, 0.75, -0.25, 0.5], [-0.3, 0.35, 0.4, 0.5]]
-    : [[0, 0.85, 0, 0.9], [0.4, 0.5, 0.15, 0.55], [-0.35, 0.6, -0.2, 0.6], [0.05, 1.25, 0.1, 0.5], [-0.1, 0.35, 0.35, 0.5]];
-  lobes.forEach(([lx, ly, lz, lr], i) => {
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r * lr, 1), new THREE.MeshStandardMaterial({ color: BUSH_GREENS[i % BUSH_GREENS.length], roughness: 1, flatShading: true, map: bushTex }));
-    m.position.set(lx * r, ly * r, lz * r); m.castShadow = true; g.add(m);
-  });
-  g.position.set(x, 0, z); scene.add(g);
-  obstacles.push({ mesh: g, cx: x, cz: z, ow: r * 2, od: r * 2, oh: r * 1.5, minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r, h: r * 1.5, material: 'bush', destructible: false, hp: 0, maxHp: 0, baseColor: 0x2a6b2a, textured: true });
-  g.traverse((o) => { if (o.isMesh) losMeshes.push(o); });
-  return g;
-}
-courtyardBush(28, -28, 1.2); courtyardBush(34, -36, 1.2); courtyardBush(-28, -28, 1.2);
-// 7. CHAIN-LINK FENCE (1 freestanding section): an 8 m long, 2.5 m tall
-// transparent chain-link panel running north-south, with posts at the
-// ends. It blocks movement and guard LOS (thin AABB along its length).
-// If the texture fails to load, the panel hides (same as the panel on
-// the red building).
-(function chainLinkFence(){
-  const fence = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.5),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
-  fence.position.set(20, 1.25, 8); fence.rotation.y = Math.PI / 2; scene.add(fence);
-  texLoader.load('assets/textures/raw/chain-link-fence.png', function(tex){
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 2);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    fence.material.map = tex; fence.material.needsUpdate = true;
-  }, undefined, function(){ fence.visible = false; });
-  [[20, 4], [20, 12]].forEach(([x, z]) => {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 8), mat(0x555555));
-    post.position.set(x, 1.25, z); post.castShadow = true; scene.add(post);
-  });
-  obstacles.push({ mesh: fence, cx: 20, cz: 8, ow: 0.2, od: 8, oh: 2.5, minX: 19.9, maxX: 20.1, minZ: 4, maxZ: 12, h: 2.5, material: 'metal', destructible: false, hp: 0, maxHp: 0, baseColor: 0xffffff, textured: true });
-  losMeshes.push(fence);
-})();
-// 8. TREES (2): a trunk + 3 foliage blobs. The trunk is the obstacle
-// (radius ~0.5); the foliage is visual only.
-// NOTE: the west tree is at (-38,-28), not (-36,-28) — (-36,-28) puts
-// the trunk half inside the 4x4 crate at (-34,-28); (-38,-28) is the
-// actual west edge of the gravel patch and clears the crate by 1.5 m.
-const treeFoliageTex = texLoader.load('assets/textures/ground/ground_grass_1024.webp', (tex) => { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2); tex.colorSpace = THREE.SRGBColorSpace; });
-function courtyardTree(x, z){
-  const g = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 2.5, 8), texturedMat(0x6a4a2a, 'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp', 1, 1));
-  trunk.position.y = 1.25; trunk.castShadow = true; g.add(trunk);
-  const TREE_GREENS = [0x2a6b2a, 0x1e4d1e, 0x3a7d3a];
-  [[0, 3.0, 0, 1.2], [0.7, 2.5, 0.3, 0.8], [-0.6, 2.6, -0.3, 0.75]].forEach(([bx, by, bz, br], i) => {
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(br, 1), new THREE.MeshStandardMaterial({ color: TREE_GREENS[i], roughness: 1, flatShading: true, map: treeFoliageTex }));
-    m.position.set(bx, by, bz); m.castShadow = true; g.add(m);
-  });
-  g.position.set(x, 0, z); scene.add(g);
-  obstacles.push({ mesh: g, cx: x, cz: z, ow: 1.0, od: 1.0, oh: 2.5, minX: x - 0.5, maxX: x + 0.5, minZ: z - 0.5, maxZ: z + 0.5, h: 2.5, material: 'wood', destructible: false, hp: 0, maxHp: 0, baseColor: 0x6a4a2a, textured: true });
-  return g;
-}
-courtyardTree(36, -28); courtyardTree(-38, -28);
-// 9. AC UNITS + PIPES on the buildings (visual-only — the buildings
-// already block movement, so no separate collision).
-function acUnit(x, y, z, rotY, texPath){
-  const m = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.6, 0.5), texturedMat(0x5a6a7a, texPath, 1, 1));
-  m.position.set(x, y, z); if (rotY) m.rotation.y = rotY; m.castShadow = true; scene.add(m);
-  return m;
-}
-function wallPipe(x, y, z, h, texPath){
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, h, 8), texturedMat(0x888888, texPath, 1, 1));
-  m.position.set(x, y, z); m.castShadow = true; scene.add(m);
-  return m;
-}
-// Blue building south face (z=-31): 2 AC units + a vertical pipe.
-acUnit(-3, 2.5, -30.9, 0, 'assets/textures/walls/wall_metal_flat_blue_painted_1024.webp');
-acUnit(3, 2.5, -30.9, 0, 'assets/textures/walls/wall_metal_flat_blue_painted_1024.webp');
-wallPipe(6, 2, -30.9, 4, 'assets/textures/walls/wall_metal_flat_blue_painted_1024.webp');
-// Red building east face (x=-28): 1 AC unit + a vertical pipe.
-acUnit(-27.9, 2.5, 8, Math.PI / 2, 'assets/textures/raw/painted-metal-red.jpg');
-wallPipe(-27.9, 2, 12, 4, 'assets/textures/raw/painted-metal-red.jpg');
-// 10. FACILITY SIGN on the blue building south face (z=-31), above the
-// vent/window. A CanvasTexture reading "RESTRICTED AREA" — a generic
-// warning sign; no facility name is invented.
-(function facilitySign(){
-  const c = document.createElement('canvas'); c.width = 512; c.height = 154;
-  const g = c.getContext('2d');
-  g.fillStyle = '#1a1a1a'; g.fillRect(0, 0, 512, 154);
-  g.strokeStyle = '#ffcc00'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 146);
-  g.fillStyle = '#ffcc00'; g.font = 'bold 64px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('RESTRICTED', 256, 55);
-  g.fillText('AREA', 256, 115);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.2), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
-  m.position.set(0, 3.5, -30.98); scene.add(m);
-})();
-// 11. ENVIRONMENT TOP-UP (2026-11-14): more real-GLB cover/dressing, same
-// box()+addGLBToObstacle() pattern throughout (the box is the collision/
-// LOS mesh and goes invisible when the GLB loads; if a GLB fails the box
-// stays visible). Nothing here blocks the EXFIL (38,-38), any intel
-// pickup ((-32,0), (0,-34), (34,28)), any guard patrol route, or the
-// spawn alcove exit (east around the north wall end at x=-32, z 32..42).
-// The 2 m crate stack is the only new occluder (oh >= 2): the occlusion
-// list rebuilds itself when obstacles.length changes, so it is picked up
-// automatically (see courtyardOccluders, ~line 509).
-// NOTE on the 2026-11-07 texture-audit gaps, checked 2026-11-14: all three
-// were already closed in the base commit, so nothing is re-done here —
-// (a) the SILENT START alcove wall (-38,32) already carries the brick
-// texture (line 563); (b) the parked car at (-24,32) already loads the
-// real assets/vehicles/white_lambo.glb (line 858-859) with the metalness/
-// emissive/missing-normals fix — headless Draco decode verified the file
-// (6,532 verts, POSITION+TEXCOORD_0 only, metallic 1.0) and the exact
-// fit/placement math (world bbox -26.10..-21.90 x 0..1.20 x 29.58..34.42,
-// inside the 4.5 x 5.0 collider), so no second car was added; the live
-// visual is still unconfirmed and needs a phone/browser check;
-// (c) the 3 security cameras already carry textures (CAM_POLE_TEX /
-// CAM_HEAD_TEX, line 1448-1456, commit f664991).
-// Barrels (2) against the red building's east face (x=-28), mirroring the
-// blue-building barrel cluster. Clear of intel (-32,0) by ~8 m and of
-// every patrol route.
-[[-26, 5], [-26, 6.5]].forEach(([x, z])=>{
-  const o = box(x, z, 0.7, 0.7, 0.9, 0x5a6a7a, undefined, { material: 'metal' });
-  addGLBToObstacle(o, 'assets/props/barrel.glb', 0.7, 0.9, 0.7);
-});
-// Crate stack (2 m) at (36,8): two crate.glb placements stacked, each
-// fitted 1.6 x 1.0 x 1.6 (raw crate.glb is a near-cube 0.49 x 0.47 x 0.49,
-// so the stretch is ~2x, not the 5x a single 2 m fit would need).
-// Destructible like the other crates. Clear of the G2 patrol (x=28) by
-// ~8 m and of the olive building (34,28) by ~16 m.
-const envCrateStack = box(36, 8, 1.6, 1.6, 2.0, 0x9a6a3a, undefined, { destructible: true, hp: 150, material: 'wood', texture: 'assets/textures/props/prop_crate_wood_pine_no_nails_1024.webp', texRepeat: [1, 1] });
-addGLBToObstacle(envCrateStack, 'assets/props/crate.glb', 1.6, 1.0, 1.6, [[0, -0.5, 0, 0], [0, 0.5, 0, 0]]);
-// Sandbag stack (2 x 1 x 1) at (-30,-16), west of the G3 patrol leg
-// (x=-25) by 5 m. Destructible like the sandbag walls.
-const envSandbags = box(-30, -16, 2, 1, 1, 0x777777, undefined, { destructible: true, hp: 150, texture: 'assets/textures/props/prop_sandbag_wall_hessian_1024.webp', texRepeat: [1, 1] });
-addGLBToObstacle(envSandbags, 'assets/props/sandbags.glb', 2, 1, 1);
-// Barrels (2) by the dumpster (-38,-8), south of it so the west-wall
-// route stays open. Clear of the G3 patrol (z=-5 leg) by ~6 m.
-[[-36, -11], [-38, -12]].forEach(([x, z])=>{
-  const o = box(x, z, 0.7, 0.7, 0.9, 0x5a6a7a, undefined, { material: 'metal' });
-  addGLBToObstacle(o, 'assets/props/barrel.glb', 0.7, 0.9, 0.7);
-});
-// Fire hydrant (18,-10), at the east edge of the central asphalt pad —
-// 2.8 m from the (16,-8) floodlight base, 8 m east of the G1 patrol leg
-// (x=10). Raw hydrant is 0.78 x 1.00 x 0.75, fitted down to 0.5 x 0.9 x 0.5.
-const envHydrant = box(18, -10, 0.5, 0.5, 0.9, 0xccaa22, undefined, { material: 'metal' });
-addGLBToObstacle(envHydrant, 'assets/props/fire_hydrant_yellow.glb', 0.5, 0.9, 0.5);
-// Mailbox post (18,36), at the east end of the south dirt path, clear of
-// the spawn-alcove exit and of the G5 patrol by ~16 m.
-const envMailbox = box(18, 36, 0.5, 0.5, 1.2, 0x555555, undefined, { material: 'metal' });
-addGLBToObstacle(envMailbox, 'assets/props/mailbox_post.glb', 0.5, 1.2, 0.5);
-// Crates on a pallet (-16,-30), west of the blue building and ~10 m from
-// the nearest G3 waypoint (-25,-25). Destructible like the other crates.
-const envPalletCrates = box(-16, -30, 1.2, 1.2, 0.8, 0xa0824a, undefined, { destructible: true, hp: 150, material: 'wood', texture: 'assets/textures/props/prop_crate_wood_pine_no_stains_1024.webp', texRepeat: [1, 1] });
-addGLBToObstacle(envPalletCrates, 'assets/props/crates-on-pallet.glb', 1.2, 0.8, 1.2);
+// Cool light shaft over the dueling circle: a visible shaft + a cool
+// spotlight from the ceiling, so the circle reads cold against the warm
+// lanterns.
+const dojoShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.6,3.6,9,20,1,true), new THREE.MeshBasicMaterial({ color: 0xbfd4ff, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false }));
+dojoShaft.position.set(0,4.5,0); scene.add(dojoShaft);
+const dojoSpot = new THREE.SpotLight(0xbfd4ff, 80, 30, 0.55, 0.5); dojoSpot.position.set(0,9,0);
+dojoSpot.target.position.set(0,0,0); scene.add(dojoSpot); scene.add(dojoSpot.target);
 
 // ---------- Player (procedural capsule, NOT a rigged model) ----------
 const player = new THREE.Group(); scene.add(player);
@@ -1843,10 +977,8 @@ const head = new THREE.Mesh(new THREE.SphereGeometry(0.32,16,12), mat(0xd8b08a))
 const gun = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,0.9), mat(0x111111)); gun.position.set(0.35,1.35,0.5); player.add(gun);
 const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.7,0.16), mat(0x2a3a4a)); armL.position.set(-0.55,1.35,0); player.add(armL);
 const armR = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.7,0.16), mat(0x2a3a4a)); armR.position.set(0.55,1.35,0.3); player.add(armR);
-// Crawl-duct entry (prototype): ?entry=duct spawns the player in the
-// outside lot, facing the duct — the alternate way into the courtyard.
-if (new URLSearchParams(location.search).get('entry') === 'duct') player.position.set(-54, CHAR_LIFT, 26);
-else player.position.set(-38, CHAR_LIFT, 38);
+// Dojo spawn: south end of the hall, facing Kai on his north platform.
+player.position.set(0, CHAR_LIFT, 14);
 const dmRemote = new THREE.Group();
 const dmRemoteBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.48,1.15,4,8),new THREE.MeshStandardMaterial({color:0xc83e43,roughness:.75}));
 dmRemoteBody.position.y=1.05;dmRemote.add(dmRemoteBody);
@@ -1903,11 +1035,11 @@ function updateDmRemoteAnim(dt){
 // Bots are always named "BOT n" — never presented as real people.
 const dmBots = [];
 let dmPlayerScore = 0, dmBotScore = 0, dmTeamScore = { humans: 0, bots: 0 }, dmRespawnAt = 0;
-const DM_BOT_LOOP = [[-20,-20],[20,-20],[20,20],[-20,20]];
+const DM_BOT_LOOP = [[-12,-12],[12,-12],[12,12],[-12,12]]; // dojo arena loop
 function dmBotSpawn(i){
   // Bots start on the opposite side from the player (slot 0 spawns at
   // (-14, 20)), jittered so they do not stack.
-  return { x: 14 + (i % 2 ? -4 : 4), z: -20 + (i < 2 ? 0 : 8), yaw: 2.53 };
+  return { x: 10 + (i % 2 ? -3 : 3), z: -12 + (i < 2 ? 0 : 6), yaw: 2.53 };
 }
 function dmBotWaypoints(i){
   // Shared arena loop, staggered start so bots spread out.
@@ -2155,9 +1287,9 @@ let crawling = false, sneaking = false, rolling = false, leanAmt = 0, touchLean 
 // coverYaw = the yaw that faces along that normal. See findCoverWall /
 // tryEnterCover / exitCover near tryInteract.
 let inCover = false, coverNx = 0, coverNz = 0, coverYaw = 0;
-// Crawl duct (prototype entry): true while the player is inside the duct
-// channel — guards and cameras cannot see them there (see updateGuard /
-// updateCameras). Updated once per frame in the main loop.
+// No duct in the dojo: inDuct is always false (inDuctZone stub above
+// returns false). Kept so guard/camera vision checks keep working.
+// Updated once per frame in the main loop.
 let inDuct = false;
 let rollT = 0, rollDirX = 0, rollDirZ = 1;
 const ROLL_MOVE_T = 1.0, ROLL_SPEED = 5.5; // roll travels ~5.5 m over 1 s
@@ -2341,6 +1473,7 @@ function loadPlayerModel(file){
   const isGlb = file.toLowerCase().endsWith('.glb');
   const onLoad = (obj)=>{
     if (!normalizeCharacter(obj, 2.2, Math.PI)) return;
+    applyCombatPBR(file, obj); // Kyle_combat.fbx carries no texture refs — without this he renders gray
     // A Tripo pick (shopper / masquerade) plays its clips converted
     // (playerClip); the converted cache is per-model, so it resets here.
     playerIsTripo = dmIsTripoFile(file);
@@ -2367,7 +1500,7 @@ loadPlayerModel(dmCharacter());
 let playerLoadout = 'black'; // 'white' | 'black' — two distinct player sets.
 // Deathmatch: the lobby picks the finish (single-player stays black by default).
 if (dmAnyMode) { const lo = dmParams.get('loadout'); if (lo === 'white' || lo === 'black') playerLoadout = lo; }
-// Default is 'black' (2026-11-22, Kyle): the player begins the courtyard
+// Default is 'black' (2026-11-22, Kyle): the player begins the dojo
 // with a suppressed pistol equipped — the black Glock (threaded barrel)
 // with the black suppressor attached, firing the quiet suppressed-pistol
 // sound. L / Triangle still switches to the white (loud) set.
@@ -2592,17 +1725,17 @@ function makeGuard(x,z,waypoints){
 // same AI. Kai himself uses his real model + uniform texture.
 // Squad size: 5 + Kai = 6 hostiles total.
 const KAI_SQUAD = [
-  { name: 'SQUAD 1', file: 'enemy-terror1.fbx', x: -10, z: 0,   waypoints: [[-10,0],[-10,-20],[10,-20],[10,0]] },
-  { name: 'SQUAD 2', file: 'enemy-terror2.fbx', x: 15,  z: 15,  waypoints: [[15,15],[28,15],[28,28],[15,28]] },
-  { name: 'SQUAD 3', file: 'enemy-terror3.fbx', x: -25, z: -25, waypoints: [[-25,-25],[-25,-5],[-35,-5]] },
-  { name: 'SQUAD 4', file: 'enemy-terror4.fbx', x: 25,  z: -30, waypoints: [[25,-30],[25,-10],[35,-10]] },
-  { name: 'SQUAD 5', file: 'enemy-terror5.fbx', x: 0,   z: 20,  waypoints: [[0,20],[0,30],[15,20]] },
+  { name: 'SQUAD 1', file: 'enemy-terror1.fbx', x: -10, z: 4,   waypoints: [[-10,4],[-10,-10],[10,-10],[10,4]] },
+  { name: 'SQUAD 2', file: 'enemy-terror2.fbx', x: 12,  z: 10,  waypoints: [[12,10],[12,0],[4,0],[4,10]] },
+  { name: 'SQUAD 3', file: 'enemy-terror3.fbx', x: -12, z: -12, waypoints: [[-12,-12],[-12,2],[-4,2],[-4,-12]] },
+  { name: 'SQUAD 4', file: 'enemy-terror4.fbx', x: 12,  z: -12, waypoints: [[12,-12],[12,2],[4,2],[4,-12]] },
+  { name: 'SQUAD 5', file: 'enemy-terror5.fbx', x: 0,   z: 8,   waypoints: [[0,8],[0,-4],[-6,2],[6,2]] },
 ];
 // Kai — the arch nemesis. 300 HP (3x a squad member), holds the north
-// end of the courtyard. Starts at range with dual gold Lugers; draws
-// his saber when his squad is gone or he is half beaten (see
-// KAI_WEAPONS / kaiSetPhase below).
-const KAI_BOSS = { name: 'KAI', file: 'Kai.fbx', texture: 'assets/characters/textures/kai_military_officer_basecolor.png', x: 0, z: -30, waypoints: [[0,-30],[12,-30],[-12,-30]], hp: 300 };
+// platform of the dojo. Three phases (see KAI_WEAPONS / kaiSetPhase):
+// dual gold Lugers at range, saber when his squad is gone or he is half
+// beaten, bare fists when he is down to a quarter.
+const KAI_BOSS = { name: 'KAI', file: 'Kai.fbx', texture: 'assets/characters/textures/kai_military_officer_basecolor.png', x: 0, z: -13, waypoints: [[0,-13],[8,-13],[-8,-13]], hp: 300 }; // holds the north platform front
 const guards = [
   ...KAI_SQUAD.map((sq)=>{
     const g = makeGuard(sq.x, sq.z, sq.waypoints);
@@ -2690,8 +1823,17 @@ function updateGuardAnimation(g, dt){
 const KAI_WEAPONS = {
   lugers: { label: 'DUAL GOLD LUGERS', file: 'gold-luger.glb', dual: true,  standIn: false },
   saber:  { label: 'SABER',            file: 'saber.glb',     dual: false, standIn: false },
+  fists:  { label: 'FISTS',            file: null,            dual: false, standIn: false }, // no weapon file — bare hands
 };
 const KAI_SABER_HP = 150; // phase switch at/below half health (150/300)
+const KAI_FISTS_HP = 75;  // phase switch at/below a quarter health (75/300)
+// Cinematic beat on a phase switch (~2.5 s): while kaiCine is set the
+// main loop frames Kai (slow push-in, low three-quarter angle) and Kai
+// holds his attack — he is drawing his saber / dropping it. Player
+// input stays live; the camera is overridden only. When the timer
+// expires the follow camera resumes via its normal lerp (no snap).
+let kaiCine = null; // { until: ms, phase } | null
+function startKaiCine(phase){ kaiCine = { until: performance.now() + 2500, phase }; }
 function findLeftHandBone(model){
   let found = null;
   model.traverse((o)=>{ if (!o.isBone || found) return; if (boneKey(o.name) === 'lefthand') found = o; });
@@ -2711,6 +1853,7 @@ function kaiAttachPhaseWeapons(g, phase){
   (g.kaiWeapons || []).forEach((p)=>{ if (p && p.parent) p.parent.remove(p); });
   g.kaiWeapons = [];
   const spec = KAI_WEAPONS[phase]; if (!spec) return;
+  if (!spec.file) return; // fists: old weapons already detached above, nothing to attach
   const attachOne = (file, side)=>{
     gltfLoader.load('assets/weapons/' + file, (gltf)=>{
       // Stale-load guard: the phase (or Kai) may have changed while loading.
@@ -2738,7 +1881,8 @@ function kaiSetPhase(g, phase){
   kaiAttachPhaseWeapons(g, phase);
   // The switch is an escalation: Kai knows exactly where you are now.
   g.state = 'ALERT'; g.meter = 100; g.lastKnown = player.position.clone(); g.alertT = 0;
-  if (phase === 'saber') kaiFlashPhase('KAI DRAWS HIS SABER');
+  if (phase === 'saber'){ kaiFlashPhase('KAI DRAWS HIS SABER'); startKaiCine(phase); }
+  else if (phase === 'fists'){ kaiFlashPhase('KAI DROPS HIS SABER'); startKaiCine(phase); }
   console.info('[double-agent] Kai phase ->', phase);
 }
 let kaiLastDown = -1;
@@ -2750,6 +1894,8 @@ function checkKaiMission(now){
   const kai = guards.find(g=>g.isKai);
   if (kai && !kai.dead && kai.phase === 'lugers' && (kai.hp <= KAI_SABER_HP || down >= 5)){
     kaiSetPhase(kai, 'saber');
+  } else if (kai && !kai.dead && kai.phase === 'saber' && kai.hp <= KAI_FISTS_HP){
+    kaiSetPhase(kai, 'fists');
   }
 }
 
@@ -2783,7 +1929,7 @@ if(!dmAnyMode) guards.forEach((g, i)=>{
 const cameras = [];
 const CAM_POLE_TEX = 'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp';
 const CAM_HEAD_TEX = 'assets/textures/raw/painted-metal-blue.jpg';
-[[-20,-30],[28,0],[-5,32]].forEach(([x,z])=>{
+[[-15,-15],[15,-15],[15,15]].forEach(([x,z])=>{ // dojo corners (was courtyard coords)
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,4,8), texturedMat(0x333333, CAM_POLE_TEX, 1, 2)); pole.position.set(x,2,z); scene.add(pole);
   const headM = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.3,0.4), texturedMat(0x222222, CAM_HEAD_TEX, 1, 1)); headM.position.set(x,4.1,z); scene.add(headM);
   const cone = new THREE.Mesh(new THREE.ConeGeometry(3.5,12,20,1,true), new THREE.MeshBasicMaterial({color:0xcc7700, transparent:true, opacity:0.04, side:THREE.DoubleSide, depthWrite:false}));
@@ -2796,26 +1942,14 @@ const CAM_HEAD_TEX = 'assets/textures/raw/painted-metal-blue.jpg';
 });
 if(dmAnyMode)cameras.forEach(c=>{c.pole.visible=false;c.head.visible=false;c.cone.visible=false;});
 
-// low: the mover is crouched/crawling and may use the duct (defaults to
-// the player's posture); cx/cz: the mover's current position (defaults to
-// the player's). Guards always pass low=false — they never enter the duct.
+// low: the mover is crouched/crawling (defaults to the player's
+// posture); cx/cz: the mover's current position (defaults to the
+// player's). Guards always pass low=false.
 function collides(nx,nz,low,cx,cz){
   if (low === undefined) low = (crouching || crawling);
   if (cx === undefined){ cx = player.position.x; cz = player.position.z; }
-  // Crawl duct gate (prototype) FIRST, before the bounds exception: the
-  // duct mouth (x -45..-41) sits outside the +-41 bounds, and the lot
-  // exception below would otherwise let a standing mover walk straight
-  // in. The duct is only 1.1 m tall, so a standing mover cannot ENTER
-  // it — crouch (C) or crawl to pass. Already inside (entered low): free
-  // to move and exit.
-  if (!low && inDuctZone(nx,nz) && !inDuctZone(cx,cz)) return true;
   for (const o of obstacles) if (nx>o.minX-0.5 && nx<o.maxX+0.5 && nz>o.minZ-0.5 && nz<o.maxZ+0.5) return true;
-  if (Math.abs(nx)>41 || Math.abs(nz)>41){
-    // Crawl-duct outside lot (prototype): the lot west of the courtyard
-    // (x -58..-42, z 12..28) is walkable; the lot fences keep it bounded.
-    if (nx>=-58 && nx<=-42 && nz>=12 && nz<=28) return false;
-    return true;
-  }
+  if (Math.abs(nx)>18 || Math.abs(nz)>18) return true; // dojo walls at ±18
   return false;
 }
 const ray = new THREE.Raycaster();
@@ -4933,6 +4067,9 @@ function updateGuard(g, dt, now){
   // victim clip's own mixer update runs in updateGuardAnimation's
   // chokehold branch; here we only stop the AI from moving/seeing him.
   if (g.inChokehold) return;
+  // Cinematic beat: Kai holds his attack while the camera frames him
+  // drawing his saber / dropping it. Squad members fight on.
+  if (g.isKai && kaiCine) return;
   const p = player.position, gp = g.group.position;
   // Heavy kick knockback: the guard slides away from the player,
   // decaying (8 m/s at 5/s ≈ 1.6 m total), with collision so it cannot
@@ -4983,10 +4120,21 @@ function updateGuard(g, dt, now){
     // infinite fire — when the mag runs dry the guard reloads for ~2 s
     // (no shots) and then resumes with a full mag.
     if (g.reloadUntil && now >= g.reloadUntil) { g.ammo = 30; g.reloadUntil = 0; }
-    if (g.lastKnown){ const dx=g.lastKnown.x-gp.x, dz=g.lastKnown.z-gp.z; const d=Math.hypot(dx,dz); desiredYaw=Math.atan2(dx,dz); speed = d>(g.isKai&&g.phase==='saber'?2.2:2) ? (g.isKai&&g.phase==='saber'?6:4.5) : 0;
+    if (g.lastKnown){ const dx=g.lastKnown.x-gp.x, dz=g.lastKnown.z-gp.z; const d=Math.hypot(dx,dz); desiredYaw=Math.atan2(dx,dz); speed = d>(g.isKai&&g.phase!=='lugers'?2.2:2) ? (g.isKai&&g.phase==='saber'?6:(g.isKai&&g.phase==='fists'?7:4.5)) : 0;
+      // Fist-fight phase: Kai closes fast and throws punches — no blade,
+      // no shooting. A punch lands inside 1.8 m, once per 0.7 s, for 10
+      // damage. Sound: the flesh-hit + a grunt (no dedicated punch file
+      // exists in assets/audio; the slash-hit would read as a blade).
+      if (g.isKai && g.phase==='fists'){
+        if (seen && dist<1.8 && now-(g.meleeT||0)>700){
+          g.meleeT=now; playSfx(pickSfx(SFX_FILES.hit)); playSfx(pickSfx(SFX_FILES.enemyHitVocal));
+          const kChest=_kyleChest.set(p.x, p.y+1.4, p.z); spawnBloodMist(kChest.clone()); spawnBloodSpatter(kChest.clone());
+          health-=10; playPlayerOneShot('hitReaction'); if (health<=0){ health=0; playPlayerOneShot(pickRandomDeath(), {hold:true}); endScreen('MISSION FAILED — Kai beat you down.'); }
+        }
+      }
       // Saber phase: Kai closes in and slashes — no shooting. A slash
       // lands inside 2.6 m, once per 1.2 s, for 15 damage.
-      if (g.isKai && g.phase==='saber'){
+      else if (g.isKai && g.phase==='saber'){
         if (seen && dist<2.6 && now-(g.meleeT||0)>1200){
           g.meleeT=now; playSfx(pickSfx(SFX_FILES.slashHit));
           const kChest=_kyleChest.set(p.x, p.y+1.4, p.z); spawnBloodMist(kChest.clone()); spawnBloodSpatter(kChest.clone());
@@ -5049,7 +4197,7 @@ const clock = new THREE.Clock();
 const mini = document.getElementById('minimap').getContext('2d');
 function drawMinimap(){
   mini.clearRect(0,0,190,190); mini.fillStyle='#0d1a12'; mini.fillRect(0,0,190,190);
-  const s = v => 95 + v*(95/45);
+  const s = v => 95 + v*(95/19); // dojo arena ±18 (+1 margin)
   mini.fillStyle='#3a4a3a'; obstacles.forEach(o=>{ mini.fillRect(s(o.minX),s(o.minZ),s(o.maxX)-s(o.minX),s(o.maxZ)-s(o.minZ)); });
   // Kai mission: no intel dots, no exfil dot — hostiles only.
   cameras.forEach(c=>{ mini.fillStyle='#ff8800'; mini.fillRect(s(c.x)-3,s(c.z)-3,6,6); });
@@ -5395,6 +4543,28 @@ function animate(){
     const side = new THREE.Vector3(-fwd.z, 0, fwd.x);
     camPos = mid.clone().addScaledVector(side, 3.5); camPos.y += 0.6;
     camLerp = 0.12; camLook = mid;
+  } else if (kaiCine){
+    // Kai phase-change cinematic (~2.5 s): low three-quarter shot of
+    // Kai, slow push-in from 5.5 m to 4 m. Expires in the loop below
+    // (kaiCine = null), and the follow camera resumes via its lerp.
+    const kg = guards.find(g=>g.isKai);
+    if (kg && !kg.dead){
+      const _t = 1 - Math.max(0, kaiCine.until - performance.now()) / 2500;
+      const _toP = player.position.clone().sub(kg.group.position).setY(0).normalize();
+      const _side = new THREE.Vector3(-_toP.z, 0, _toP.x);
+      const _d = 5.5 - 1.5 * _t;
+      camPos = kg.group.position.clone().addScaledVector(_toP, _d * 0.7).addScaledVector(_side, _d * 0.7);
+      camPos.y = kg.group.position.y + 1.1 + 0.4 * (1 - _t);
+      camLerp = 0.08; camLook = kg.group.position.clone(); camLook.y += 1.4;
+    } else {
+      // Kai died mid-beat (player kept shooting): end the cinematic and
+      // fall back to the normal follow cam instead of lerping nowhere.
+      kaiCine = null;
+      camPos = player.position.clone().addScaledVector(back, aiming?2.2:3.4).addScaledVector(right, aiming?0.9:1.1);
+      camPos.addScaledVector(right, leanAmt * 0.5);
+      camPos.y = player.position.y + (crawling?0.9:(crouching?1.6:2.1)) + Math.sin(pitch)*1.2;
+    }
+    if (kaiCine && performance.now() >= kaiCine.until) kaiCine = null;
   } else if (chokeholdTakedown){
     // Rear chokehold camera: same side profile shot as the killshot, so
     // the choke reads clearly — Kyle behind the guard, forearm across
@@ -5429,7 +4599,7 @@ function animate(){
   const _ob = document.getElementById('objectives'); if (_ob) _ob.style.display = dmAnyMode ? 'none' : '';
   if (_kai){
     const _kf = document.getElementById('kaiBarFill'); if (_kf) _kf.style.width = Math.max(0,_kai.hp/_kai.maxHp*100)+'%';
-    const _kp = document.getElementById('kaiPhase'); if (_kp) _kp.textContent = KAI_WEAPONS[_kai.phase].label + (_kai.phase==='saber' ? ' — MELEE' : ' — RANGED');
+    const _kp = document.getElementById('kaiPhase'); if (_kp) _kp.textContent = KAI_WEAPONS[_kai.phase].label + (_kai.phase==='lugers' ? ' — RANGED' : ' — MELEE');
     const _kn = document.getElementById('kaiBarName'); if (_kn) _kn.textContent = _kai.dead ? 'KAI — DOWN' : 'KAI — THE DOPPELGÄNGER';
   }
   document.getElementById('detectFill').style.width = Math.round(detection)+'%';
