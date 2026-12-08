@@ -49,6 +49,11 @@ const MAPS = {
   // clamps the player to the theater's own walls.
   theater: { bounds: { x: 13, z: 29 }, spawns: [{ x: -6, z: 2, yaw: -1.25 }, { x: 6, z: -2, yaw: 1.89 }] },
   mall: { bounds: { x: 57, z: 87 }, spawns: [{ x: -42, z: 72, yaw: -0.61 }, { x: 42, z: -72, yaw: 2.53 }] },
+  // The HQ is the Kai helipad duel arena: an open deck ~36 m across
+  // (±18 collision bound), so the bounds stay inside the deck and the
+  // spawns sit at the south/north ends facing each other across the pad
+  // (south spawn faces north, yaw 0; north spawn faces south, yaw π).
+  hq: { bounds: { x: 17, z: 17 }, spawns: [{ x: 0, z: 14, yaw: 0 }, { x: 0, z: -14, yaw: 3.14 }] },
 } as const;
 type MapId = keyof typeof MAPS;
 const cleanMap = (v: unknown): MapId => (typeof v === 'string' && v in MAPS ? (v as MapId) : 'courtyard');
