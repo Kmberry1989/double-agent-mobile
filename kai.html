@@ -113,7 +113,7 @@
   <div class="bar"><i id="healthBar" style="width:100%"></i></div>
   <div class="bar" id="detectBar"><i id="detectFill" style="width:0%"></i></div>
 </div>
-<div id="objectives"><p id="obj1">○ Defeat Kai and his squad — 0 / 5 down</p><p class="small">Three phases in the HQ — dual gold Lugers, then his saber, then bare fists. Kai draws his saber when his squad falls or he is half beaten; beat him down further and he drops the blade and comes at you with his fists.</p></div>
+<div id="objectives"><p id="obj1">○ Defeat Kai — one on one</p><p class="small">Three phases on the helipad — dual gold Lugers, then his saber, then bare fists. Kai draws his saber when he is half beaten; beat him down further and he drops the blade and comes at you with his fists.</p></div>
 <div id="kaiBar"><div id="kaiBarName">KAI — THE DOPPELGÄNGER</div><div class="bar"><i id="kaiBarFill"></i></div><div id="kaiPhase" style="font-size:12px;color:#ffd27a;margin-top:4px">DUAL GOLD LUGERS — RANGED</div></div>
 <div id="kaiFlash"></div>
 <div id="dmHud"><strong id="dmScore">Deathmatch · connecting</strong><div id="dmStatus">Waiting for relay</div><div id="dmAmmo">Glock · 12 / 12</div></div>
@@ -139,7 +139,7 @@
 <div id="overlay"><div class="box">
   <h1>DOPPELGANGER</h1>
   <button id="startBtn">Face the doppelganger</button>
-  <p class="padControls">KAI — your double, built from your own training files and data breaches — is waiting in the HQ with his squad. Defeat all five. Three phases: he opens at range with dual gold Lugers; when his squad falls or he is half beaten, he draws his saber and comes for you; beat him down to a quarter and he drops the saber and fights you bare-handed. Takedowns do not work on him — he knows every move you know.</p>
+  <p class="padControls">KAI — your double, built from your own training files and data breaches — is waiting on the helipad. One on one. No squad. No backup. Three phases: he opens at range with dual gold Lugers; when he is half beaten, he draws his saber and comes for you; beat him down to a quarter and he drops the saber and fights you bare-handed. Takedowns do not work on him — he knows every move you know.</p>
   <p class="padControls">PS4 controller — Left stick move · Right stick look · X Use · Square Melee · Circle Roll · Triangle Loadout · L2 Aim (hold) · R2 Fire (hold) · L1 Melee · R1 Sneak · R3 Reload · L3 Sprint · D-pad Wave / Kick / Lean</p>
   <p class="padControls">Keyboard — WASD move · mouse look · E use · click fire · 1 Glock / 2 MP5K · Shift sprint · C stance · R reload. Touch — joystick move/look · action buttons.</p>
   <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html" class="cur" aria-current="page">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
@@ -733,17 +733,17 @@ renderer.shadowMap.enabled = true;
 enableSoftShadows(THREE, renderer);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0806);
-scene.fog = new THREE.Fog(0x141210, 18, 55); // dark HQ interior — indoor haze (setWeather Indoor keeps these values)
-const skybox = createSkybox(THREE, 'halloween'); // dark, stars + moon — dramatic backdrop behind the HQ walls (unseen indoors)
+scene.fog = new THREE.Fog(0x6f7d82, 30, 85); // open helipad at night in the rain — grey overcast haze (setWeather Rain keeps these values)
+const skybox = createSkybox(THREE, 'halloween'); // dark, stars + moon — dramatic backdrop over the sea (mostly veiled by the rain clouds)
 scene.add(skybox);
 const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 300);
-const hemi = new THREE.HemisphereLight(0xdfefff, 0x334433, 0.45); scene.add(hemi); // dimmed — the HQ reads dark, work lights + floodlight carry it (setWeather Indoor raises it to 0.6)
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x334433, 0.45); scene.add(hemi); // dimmed — the pad reads dark, floodlights + city glow carry it (setWeather Rain sets it to 0.55)
 const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(30,50,20); sun.castShadow = true; scene.add(sun);
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -22; sun.shadow.camera.right = 22; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
 sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 80; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02;
 sun.shadow.camera.updateProjectionMatrix();
-// Shadow camera covers the ~36 m HQ — the default
+// Shadow camera covers the ~36 m helipad deck — the default
 // ortho box is only ±5 m around the origin, so ground shadows were
 // invisible almost everywhere. 2048 map for crisp shadows.
 sun.shadow.camera.left = -55; sun.shadow.camera.right = 55;
@@ -901,89 +901,151 @@ function updateWallOcclusion() {
   const hit = new Set(hits.map(h => h.object));
   for (const w of walls) w.visible = !hit.has(w);
 }
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(40,40), texturedMat(0x8a8a84, 'assets/textures/ground/ground_concrete_slab_1024.webp', 10, 10)); // HQ concrete floor, 40x40 under the 36x36 hall
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40,40), texturedMat(0x8a8a84, 'assets/textures/ground/ground_concrete_slab_1024.webp', 10, 10)); // helipad deck: concrete slab, 40x40 under the 36x36 pad
 ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
 wetMats.push(ground.material);
-// HQ perimeter walls are built in the HQ ARENA block below (corrugated metal at ±18).
-// ---------- HQ ARENA (Kai mission — dedicated level, 36x36 m) ----------
-// A military headquarters / industrial hall built for this duel: concrete
-// floor with a painted combat circle, corrugated-metal perimeter walls,
-// concrete pillars for cover, a raised command platform at the north end
-// where Kai holds, crates + sandbag walls + barriers for cover, hanging
-// industrial work lights and a cool floodlight shaft over the circle.
-// Built with the file's existing helpers (box, groundPatch, obstacles,
-// losMeshes) like the other levels, and the courtyard's industrial
-// textures (sage-green corrugated metal, concrete slab, sandbags).
-// No crawl duct in the HQ — the stub below keeps the duct checks
-// elsewhere (inDuct, guard/camera vision, collides) working: it always
-// returns false, so inDuct stays false.
+// The helipad deck edge is the railing below (at ±18); there are no
+// courtyard-style walls here — open deck, sea and sky to the horizon.
+// ---------- HELIPAD ARENA (Kai mission — dedicated level, 36x36 m) ----------
+// An open-air rooftop helipad over the bay, built for a one-on-one duel:
+// concrete deck with a painted helipad circle + H, a low safety railing
+// around the edge, floodlight poles, a windsock, a few crates + steel
+// equipment cases for cover, and the sea + a distant city skyline
+// closing the horizon. Built with the file's existing helpers (box,
+// groundPatch, obstacles, losMeshes) like the other levels, and the
+// courtyard's industrial textures + its skyline pattern (canvas facade
+// texture, two depth rings, fog:false so the silhouette reads through
+// the rain haze).
+// No helicopter model exists in the repo (vehicles are cars/motorcycle),
+// so there is no parked helicopter — the painted circle + H is the
+// centerpiece. No crawl duct on a helipad — the stub below keeps the
+// duct checks elsewhere (inDuct, guard/camera vision, collides)
+// working: it always returns false, so inDuct stays false.
 function inDuctZone(x, z){ return false; }
 // No-op mist/splash updaters: the courtyard's rain-mist system is gone
 // with the courtyard, but updateSky still calls these every frame.
 function updateMist(dt){}
 function updateSplashes(dt){}
-// Central combat circle: a painted zone on the concrete — dark steel disc
-// with a faded hazard-yellow ring, where the fight happens. Visual only
-// (not an obstacle).
-const hqMat = new THREE.Mesh(new THREE.CircleGeometry(6, 40), new THREE.MeshStandardMaterial({ color: 0x4a4a44, roughness: 0.95 }));
-hqMat.rotation.x = -Math.PI/2; hqMat.position.set(0, 0.03, 0); hqMat.receiveShadow = true; scene.add(hqMat);
-const hqRing = new THREE.Mesh(new THREE.RingGeometry(6, 6.7, 40), new THREE.MeshStandardMaterial({ color: 0xb08d1e, roughness: 0.9 }));
-hqRing.rotation.x = -Math.PI/2; hqRing.position.set(0, 0.035, 0); hqRing.receiveShadow = true; scene.add(hqRing);
-// Perimeter walls: sage-green corrugated metal (the courtyard's wall
-// texture), 5.5 m high. Walls sit at ±18; the hall inside is 36x36 m.
-const HQ_WALL_TEX = 'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp';
-box(0,-18,37,1,5.5,0x555a55,undefined,{texture:HQ_WALL_TEX,texRepeat:[9,1]}); box(0,18,37,1,5.5,0x555a55,undefined,{texture:HQ_WALL_TEX,texRepeat:[9,1]}); box(-18,0,1,37,5.5,0x555a55,undefined,{texture:HQ_WALL_TEX,texRepeat:[9,1]}); box(18,0,1,37,5.5,0x555a55,undefined,{texture:HQ_WALL_TEX,texRepeat:[9,1]});
-// Dark steel frame beams along the walls (visual only — plain meshes, not
-// box(), so they add no collision).
-(function hqWallFrames(){
-  const beamMat = mat(0x2e3438);
-  const mk = (w,h,d,x,y,z)=>{ const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), beamMat); m.position.set(x,y,z); scene.add(m); };
-  for (const x of [-13.5,-9,-4.5,0,4.5,9,13.5]){ mk(0.18,5.5,0.12,x,2.75,-17.4); mk(0.18,5.5,0.12,x,2.75,17.4); }
-  for (const z of [-13.5,-9,-4.5,0,4.5,9,13.5]){ mk(0.12,5.5,0.18,-17.4,2.75,z); mk(0.12,5.5,0.18,17.4,2.75,z); }
-  mk(37,0.3,0.15,0,5.35,-17.4); mk(37,0.3,0.15,0,5.35,17.4);
-  mk(0.15,0.3,37,-17.4,5.35,0); mk(0.15,0.3,37,17.4,5.35,0);
+// The sea: a dark slate plane 6 m below the deck, stretching to the
+// horizon (fog fades it into the sky). Visual only — the deck edge
+// railing + the ±18 collision bound keep everyone on the pad.
+const heliSea = new THREE.Mesh(new THREE.PlaneGeometry(400,400), new THREE.MeshStandardMaterial({ color: 0x16242e, roughness: 0.85 }));
+heliSea.rotation.x = -Math.PI/2; heliSea.position.set(0, -6, 0); scene.add(heliSea);
+// Deck skirt: a dark steel slab under the deck edge so the platform
+// reads solid from the side instead of a paper-thin plane.
+const heliSkirt = new THREE.Mesh(new THREE.BoxGeometry(40,1.5,40), new THREE.MeshStandardMaterial({ color: 0x2e3438, roughness: 1 }));
+heliSkirt.position.set(0, -0.78, 0); scene.add(heliSkirt);
+// Helipad marking: a painted white circle + H on the concrete — the
+// centerpiece of the pad. Unlit basic material so the paint reads at
+// night in the rain. Visual only (not an obstacle).
+const heliMarkMat = new THREE.MeshBasicMaterial({ color: 0xe8e8e8 });
+const heliRing = new THREE.Mesh(new THREE.RingGeometry(8.5, 9.2, 48), heliMarkMat);
+heliRing.rotation.x = -Math.PI/2; heliRing.position.set(0, 0.03, 0); heliRing.receiveShadow = true; scene.add(heliRing);
+(function heliH(){
+  const mk = (w,d,x,z)=>{ const m = new THREE.Mesh(new THREE.PlaneGeometry(w,d), heliMarkMat); m.rotation.x = -Math.PI/2; m.position.set(x, 0.035, z); m.receiveShadow = true; scene.add(m); };
+  mk(1.1, 6, -1.7, 0); mk(1.1, 6, 1.7, 0); mk(4.5, 1.1, 0, 0); // two strokes + crossbar
 })();
-// Ceiling: dark steel plane at 6 m so the hall reads indoor (the
-// halloween skybox stays behind the walls as the dark backdrop).
-const hqCeiling = new THREE.Mesh(new THREE.PlaneGeometry(40,40), new THREE.MeshStandardMaterial({ color: 0x232628, roughness: 1 }));
-hqCeiling.rotation.x = Math.PI/2; hqCeiling.position.set(0, 6, 0); scene.add(hqCeiling);
-// Pillars for cover: four concrete pillars around the combat circle.
-const HQ_CONCRETE_TEX = 'assets/textures/ground/ground_concrete_slab_1024.webp';
-box(-9,-9,0.9,0.9,5.5,0x7a7a74,undefined,{texture:HQ_CONCRETE_TEX,texRepeat:[1,2]}); box(9,-9,0.9,0.9,5.5,0x7a7a74,undefined,{texture:HQ_CONCRETE_TEX,texRepeat:[1,2]}); box(-9,9,0.9,0.9,5.5,0x7a7a74,undefined,{texture:HQ_CONCRETE_TEX,texRepeat:[1,2]}); box(9,9,0.9,0.9,5.5,0x7a7a74,undefined,{texture:HQ_CONCRETE_TEX,texRepeat:[1,2]});
-// Raised command platform at the north end where Kai holds (concrete
-// dais 0.9 m + step, with a hazard-yellow front edge).
-box(0,-15.8,13,2.6,0.9,0x5a5a54,undefined,{texture:HQ_CONCRETE_TEX,texRepeat:[4,1]}); box(0,-14.2,13,0.8,0.45,0x6a6a64,undefined,{texture:HQ_CONCRETE_TEX,texRepeat:[4,1]});
-const hqPlatformEdge = new THREE.Mesh(new THREE.BoxGeometry(13,0.08,0.15), new THREE.MeshStandardMaterial({ color: 0xb08d1e, roughness: 0.8 }));
-hqPlatformEdge.position.set(0,0.93,-14.55); scene.add(hqPlatformEdge);
-// Crates + sandbag walls along both sides (cover), plus two concrete
-// barriers mid-hall. Same footprints as the old benches/racks — the
-// layout is unchanged; the two barriers sit at (±14, 0), clear of the
-// squad patrol routes and the DM bot loop (both run inside ±12).
-box(-16.5,-6,1.2,5,0.9,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]}); box(-16.5,8,1.2,5,0.9,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]});
-box(16.5,-6,1.2,5,0.9,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]}); box(16.5,8,1.2,5,0.9,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]});
-box(-16.5,-13,1,2.5,2.2,0x777777,undefined,{material:'sandbag',texture:'assets/textures/props/prop_sandbag_wall_hessian_1024.webp',texRepeat:[1,1]}); box(16.5,13,1,2.5,2.2,0x777777,undefined,{material:'sandbag',texture:'assets/textures/props/prop_sandbag_wall_sagging_spill_1024.webp',texRepeat:[1,1]});
-box(-14,0,0.6,2.0,1.0,0x888888,undefined,{material:'concrete',texture:'assets/textures/props/prop_concrete_barrier_weathered_1024.webp',texRepeat:[1,1]}); box(14,0,0.6,2.0,1.0,0x888888,undefined,{material:'concrete',texture:'assets/textures/props/prop_concrete_barrier_weathered_1024.webp',texRepeat:[1,1]});
-// Hanging industrial work lights: caged bulbs on cords + point lights.
-(function hqWorkLights(){
+// Safety railing around the deck edge at ±17.8: posts + two rails,
+// dark steel. Visual only (not box()) — the ±18 collision bound in
+// collides() is what keeps everyone on the pad.
+(function heliRailing(){
+  const railMat = mat(0x3a4046);
+  const post = (x,z)=>{ const m = new THREE.Mesh(new THREE.BoxGeometry(0.08,1.1,0.08), railMat); m.position.set(x,0.55,z); scene.add(m); };
+  const railX = (z,y)=>{ const m = new THREE.Mesh(new THREE.BoxGeometry(35.6,0.06,0.06), railMat); m.position.set(0,y,z); scene.add(m); };
+  const railZ = (x,y)=>{ const m = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,35.6), railMat); m.position.set(x,y,0); scene.add(m); };
+  for (let i = -17.8; i <= 17.81; i += 4.45){
+    post(i,-17.8); post(i,17.8);
+    if (Math.abs(i) < 17.79){ post(-17.8,i); post(17.8,i); } // corners already posted
+  }
+  for (const y of [0.6, 1.05]){ railX(-17.8,y); railX(17.8,y); railZ(-17.8,y); railZ(17.8,y); }
+})();
+// Windsock at the free southwest corner (the other three corners hold
+// the security cameras): a pole + an orange cone, the pad's windsock.
+(function heliWindsock(){
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.08,4,8), mat(0x3a4046));
+  pole.position.set(-15,2,15); scene.add(pole);
+  const sock = new THREE.Mesh(new THREE.ConeGeometry(0.35,1.6,12,1,true), new THREE.MeshStandardMaterial({ color: 0xd8541e, roughness: 0.8, side: THREE.DoubleSide }));
+  sock.rotation.z = -(Math.PI/2 + 0.35); sock.position.set(-14.1,3.9,15); scene.add(sock);
+})();
+// Floodlight poles at the four edge midpoints: a tall pole + head +
+// a warm point light each; the north and south poles also carry a cool
+// spotlight aimed at the pad centre, so the circle reads cold against
+// the warm poles.
+(function heliFloodlights(){
+  const poleMat = mat(0x2e3438);
+  const headMat = mat(0x1a1a1a);
   const glow = new THREE.MeshBasicMaterial({ color: 0xfff2d0 });
-  const shadeMat = mat(0x2e3438);
-  for (const [x,z] of [[-8,-8],[8,-8],[-8,8],[8,8]]){
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,1.6,6), mat(0x1a1a1a));
-    cord.position.set(x,5.2,z); scene.add(cord);
-    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.28,0.35,12,1,true), shadeMat);
-    shade.position.set(x,4.55,z); scene.add(shade);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22,12,10), glow);
-    lamp.position.set(x,4.3,z); scene.add(lamp);
-    const li = new THREE.PointLight(0xffe2b0, 14, 13); li.position.set(x,4.3,z); scene.add(li);
+  for (const [x,z] of [[0,-16],[0,16],[-16,0],[16,0]]){
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.16,6.5,8), poleMat);
+    pole.position.set(x,3.25,z); scene.add(pole);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.3,0.4), headMat);
+    head.position.set(x,6.5,z); head.lookAt(0,5.5,0); scene.add(head);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18,12,10), glow);
+    lamp.position.set(x,6.35,z); scene.add(lamp);
+    const li = new THREE.PointLight(0xffe2b0, 14, 14); li.position.set(x,6.3,z); scene.add(li);
+  }
+  for (const [x,z] of [[0,-16],[0,16]]){
+    const sp = new THREE.SpotLight(0xbfd4ff, 60, 30, 0.55, 0.5);
+    sp.position.set(x,6.5,z); sp.target.position.set(0,0,0); scene.add(sp); scene.add(sp.target);
   }
 })();
-// Cool floodlight shaft over the combat circle: a visible shaft + a cool
-// spotlight from the ceiling, so the circle reads cold against the warm
-// work lights.
-const hqShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.6,3.6,9,20,1,true), new THREE.MeshBasicMaterial({ color: 0xbfd4ff, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false }));
-hqShaft.position.set(0,4.5,0); scene.add(hqShaft);
-const hqSpot = new THREE.SpotLight(0xbfd4ff, 80, 30, 0.55, 0.5); hqSpot.position.set(0,9,0);
-hqSpot.target.position.set(0,0,0); scene.add(hqSpot); scene.add(hqSpot.target);
+// Rain puddles on the deck: lighter blue-grey ellipses so the wet
+// concrete reads at night (same trick as the courtyard — a real puddle
+// reflects the sky and is LIGHTER than the dark ground). Clear of the
+// painted circle + H.
+(function heliPuddles(){
+  const puddleMat = new THREE.MeshBasicMaterial({ color: 0x5a7a9a, transparent: true, opacity: 0.85 });
+  for (const [x,z,rx,rz] of [[-12,10,2.8,2.0],[11,-6,3.0,2.2],[6,13,2.4,1.8],[-6,-14,2.6,2.0]]){
+    const p = new THREE.Mesh(new THREE.CircleGeometry(1, 28), puddleMat);
+    p.rotation.x = -Math.PI/2; p.position.set(x, 0.025, z); p.scale.set(rx, rz, 1); scene.add(p);
+  }
+})();
+// Cover on the pad: two wooden crate stacks + two dark steel equipment
+// cases near the edges, clear of the centre circle, the south spawn and
+// Kai's north hold. The HQ's sandbag walls, concrete barriers, pillars
+// and command platform are gone — this is all the cover the duel gets.
+box(-15,-4,1.2,4,1.0,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]}); box(15,4,1.2,4,1.0,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]});
+box(-15,8,1.5,1.0,0.8,0x2e3438); box(15,-8,1.5,1.0,0.8,0x2e3438);
+// Distant city skyline across the bay: dark buildings with lit windows,
+// two depth rings, bases sunk to the sea level (-6) so they read as a
+// far shore. MeshBasicMaterial with fog:false (the courtyard's trick)
+// so the silhouette reads through the rain haze.
+(function heliSkyline(){
+  function facadeTexture(litFrac, base, dim){
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = base; g.fillRect(0, 0, 128, 256);
+    for (let r = 0; r < 14; r++) for (let cc = 0; cc < 7; cc++){
+      if (Math.random() < litFrac){
+        g.fillStyle = ['#ffc46b', '#ffd98a', '#ff9d4d'][Math.floor(Math.random() * 3)];
+        g.globalAlpha = dim * (0.55 + Math.random() * 0.45);
+        g.fillRect(8 + cc * 17, 10 + r * 17, 9, 12);
+      }
+    }
+    g.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  const nearMat = new THREE.MeshBasicMaterial({ map: facadeTexture(0.28, '#0a0f16', 1.0), fog: false });
+  const farMat = new THREE.MeshBasicMaterial({ map: facadeTexture(0.10, '#04070a', 0.45), fog: false });
+  const skylineNear = [
+    [-68,-74,12,12,24],[-42,-78,10,10,18],[-16,-74,14,12,28],[10,-78,10,10,16],[36,-74,12,12,22],[62,-76,10,10,18],
+    [-74,-50,12,12,20],[-76,-16,10,10,16],[-74,18,12,12,26],[-76,50,10,10,18],[74,-50,12,12,22],[76,-16,10,10,16],
+    [74,18,12,12,28],[76,50,10,10,20],[-68,74,12,12,18],[-40,78,10,10,26],[-10,74,14,12,20],[18,78,10,10,16],[46,74,12,12,24],[70,76,10,10,18],
+  ];
+  for (const [x, z, w, d, h] of skylineNear){
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), nearMat);
+    b.position.set(x, h / 2 - 6, z); scene.add(b);
+  }
+  const skylineFar = [
+    [-96,-102,16,16,40],[-58,-110,14,14,34],[-18,-104,18,16,48],[24,-110,14,14,32],[64,-104,16,16,42],[98,-108,14,14,36],
+    [-104,-68,16,16,38],[-108,-22,14,14,32],[-104,26,16,16,44],[-108,70,14,14,34],[104,-68,16,16,40],[108,-22,14,14,32],
+    [104,26,16,16,46],[108,70,14,14,36],[-96,102,16,16,34],[-56,110,14,14,42],[-14,104,18,16,36],[28,110,14,14,32],[68,104,16,16,44],[100,108,14,14,36],
+  ];
+  for (const [x, z, w, d, h] of skylineFar){
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), farMat);
+    b.position.set(x, h / 2 - 6, z); scene.add(b);
+  }
+})();
 
 // ---------- Player (procedural capsule, NOT a rigged model) ----------
 const player = new THREE.Group(); scene.add(player);
@@ -992,7 +1054,7 @@ const head = new THREE.Mesh(new THREE.SphereGeometry(0.32,16,12), mat(0xd8b08a))
 const gun = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,0.9), mat(0x111111)); gun.position.set(0.35,1.35,0.5); player.add(gun);
 const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.7,0.16), mat(0x2a3a4a)); armL.position.set(-0.55,1.35,0); player.add(armL);
 const armR = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.7,0.16), mat(0x2a3a4a)); armR.position.set(0.55,1.35,0.3); player.add(armR);
-// HQ spawn: south end of the hall, facing Kai on his north platform.
+// Helipad spawn: south end of the deck, facing Kai at the far north end.
 player.position.set(0, CHAR_LIFT, 14);
 const dmRemote = new THREE.Group();
 const dmRemoteBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.48,1.15,4,8),new THREE.MeshStandardMaterial({color:0xc83e43,roughness:.75}));
@@ -1050,7 +1112,7 @@ function updateDmRemoteAnim(dt){
 // Bots are always named "BOT n" — never presented as real people.
 const dmBots = [];
 let dmPlayerScore = 0, dmBotScore = 0, dmTeamScore = { humans: 0, bots: 0 }, dmRespawnAt = 0;
-const DM_BOT_LOOP = [[-12,-12],[12,-12],[12,12],[-12,12]]; // HQ arena loop
+const DM_BOT_LOOP = [[-12,-12],[12,-12],[12,12],[-12,12]]; // helipad loop
 function dmBotSpawn(i){
   // Bots start on the opposite side from the player (slot 0 spawns at
   // (-14, 20)), jittered so they do not stack.
@@ -1302,7 +1364,7 @@ let crawling = false, sneaking = false, rolling = false, leanAmt = 0, touchLean 
 // coverYaw = the yaw that faces along that normal. See findCoverWall /
 // tryEnterCover / exitCover near tryInteract.
 let inCover = false, coverNx = 0, coverNz = 0, coverYaw = 0;
-// No duct in the HQ: inDuct is always false (inDuctZone stub above
+// No duct on the helipad: inDuct is always false (inDuctZone stub above
 // returns false). Kept so guard/camera vision checks keep working.
 // Updated once per frame in the main loop.
 let inDuct = false;
@@ -1515,7 +1577,7 @@ loadPlayerModel(dmCharacter());
 let playerLoadout = 'black'; // 'white' | 'black' — two distinct player sets.
 // Deathmatch: the lobby picks the finish (single-player stays black by default).
 if (dmAnyMode) { const lo = dmParams.get('loadout'); if (lo === 'white' || lo === 'black') playerLoadout = lo; }
-// Default is 'black' (2026-11-22, Kyle): the player begins the HQ
+// Default is 'black' (2026-11-22, Kyle): the player begins on the helipad
 // with a suppressed pistol equipped — the black Glock (threaded barrel)
 // with the black suppressor attached, firing the quiet suppressed-pistol
 // sound. L / Triangle still switches to the white (loud) set.
@@ -1711,7 +1773,7 @@ updateWeaponVisibility();
 
 // ---------- Kai mission: no intel, no exfil ----------
 // The courtyard's intel pickup + exfil objective is replaced by a
-// straight elimination: defeat Kai and his four squad members.
+// straight elimination: defeat Kai, one on one. No squad, no backup.
 // intelObjs stays (empty) so shared helpers keep working.
 const intelObjs = [];
 
@@ -1732,29 +1794,17 @@ function makeGuard(x,z,waypoints){
     // discovered = a live guard already raised the alarm on this body once.
     hidden:false, carried:false, discovered:false };
 }
-// ---------- KAI MISSION: the squad + the boss ----------
-// THE SQUAD IS ONE LIST. The four Elite Squad models below are Kyle's
-// real squad for Kai (exported from elitesquad.blend, 2026-12-08) —
-// they replaced the five enemy-terror stand-ins. Same spawns, same
-// patrols, same AI. Kai himself uses his real model + uniform texture.
-// Squad size: 4 + Kai = 5 hostiles total.
-const KAI_SQUAD = [
-  { name: 'ELITE 1', file: 'elitesquad1.fbx', x: -10, z: 4,   waypoints: [[-10,4],[-10,-10],[10,-10],[10,4]] },
-  { name: 'ELITE 2', file: 'elitesquad2.fbx', x: 12,  z: 10,  waypoints: [[12,10],[12,0],[4,0],[4,10]] },
-  { name: 'ELITE 3', file: 'elitesquad3.fbx', x: -12, z: -12, waypoints: [[-12,-12],[-12,2],[-4,2],[-4,-12]] },
-  { name: 'ELITE 4', file: 'elitesquad4.fbx', x: 12,  z: -12, waypoints: [[12,-12],[12,2],[4,2],[4,-12]] },
-];
-// Kai — the arch nemesis. 300 HP (3x a squad member), holds the north
-// platform of the HQ. Three phases (see KAI_WEAPONS / kaiSetPhase):
-// dual gold Lugers at range, saber when his squad is gone or he is half
-// beaten, bare fists when he is down to a quarter.
-const KAI_BOSS = { name: 'KAI', file: 'Kai.fbx', texture: 'assets/characters/textures/kai_military_officer_basecolor.png', x: 0, z: -13, waypoints: [[0,-13],[8,-13],[-8,-13]], hp: 300 }; // holds the north platform front
+// ---------- KAI MISSION: the boss, alone ----------
+// ONE ON ONE. There is no squad in this mission — Kai fights alone,
+// start to finish (Kyle, 2026-12-08). The Elite Squad models stay in
+// assets/characters/ and in the deathmatch roster; they simply do not
+// appear in this duel. Kai himself uses his real model + uniform texture.
+// Kai — the arch nemesis. 300 HP, holds the far north end of the
+// helipad. Three phases (see KAI_WEAPONS / kaiSetPhase): dual gold
+// Lugers at range, saber when he is half beaten, bare fists when he is
+// down to a quarter.
+const KAI_BOSS = { name: 'KAI', file: 'Kai.fbx', texture: 'assets/characters/textures/kai_military_officer_basecolor.png', x: 0, z: -13, waypoints: [[0,-13],[8,-13],[-8,-13]], hp: 300 }; // holds the north end of the pad
 const guards = [
-  ...KAI_SQUAD.map((sq)=>{
-    const g = makeGuard(sq.x, sq.z, sq.waypoints);
-    g.name = sq.name; g.maxHp = 100; g.file = sq.file; g.isSquad = true;
-    return g;
-  }),
   (()=>{
     const g = makeGuard(KAI_BOSS.x, KAI_BOSS.z, KAI_BOSS.waypoints);
     g.name = 'KAI'; g.isKai = true; g.hp = KAI_BOSS.hp; g.maxHp = KAI_BOSS.hp;
@@ -1824,7 +1874,7 @@ function updateGuardAnimation(g, dt){
 // ---------- Kai weapon phases ----------
 // The fight has TWO weapon phases, and the switch is the whole point of
 // the boss: Kai opens at range with DUAL GOLD LUGERS and draws his SABER
-// when his squad is gone or he is half beaten (see kaiSetPhase).
+// when he is half beaten (see kaiSetPhase).
 //
 // REAL MODELS ARE NOW IN USE (Kyle supplied them 2026-12-07):
 //   saber  -> saber.glb (blade along local +Y, ~1.0 m; fitWeapon rotates
@@ -1898,24 +1948,21 @@ function kaiSetPhase(g, phase){
   else if (phase === 'fists'){ kaiFlashPhase('KAI DROPS HIS SABER'); startKaiCine(phase); }
   console.info('[double-agent] Kai phase ->', phase);
 }
-let kaiLastDown = -1;
 function checkKaiMission(now){
   if (gameOver || won || dmAnyMode) return;
-  const down = guards.filter(g=>g.dead).length;
-  if (down !== kaiLastDown){ kaiLastDown = down; updateObjectives(); }
-  if (down >= 5){ won = true; endScreen('MISSION COMPLETE — Kai and his squad are down. The doppelganger is finished.'); return; }
   const kai = guards.find(g=>g.isKai);
-  if (kai && !kai.dead && kai.phase === 'lugers' && (kai.hp <= KAI_SABER_HP || down >= 4)){
+  if (!kai) return;
+  if (kai.dead){ won = true; updateObjectives(); endScreen('MISSION COMPLETE — Kai is down. The doppelganger is finished.'); return; }
+  if (!kai.dead && kai.phase === 'lugers' && kai.hp <= KAI_SABER_HP){
     kaiSetPhase(kai, 'saber');
-  } else if (kai && !kai.dead && kai.phase === 'saber' && kai.hp <= KAI_FISTS_HP){
+  } else if (!kai.dead && kai.phase === 'saber' && kai.hp <= KAI_FISTS_HP){
     kaiSetPhase(kai, 'fists');
   }
 }
 
-// ---------- Real guard models + enemy weapons (with capsule fallback) ----------
-// Squad members load their roster file + an MP5K (visual only — guard
-// shooting logic is unchanged). Kai loads his real model + uniform
-// texture and his current phase weapons instead (no MP5K).
+// ---------- Kai's real model + phase weapons (with capsule fallback) ----------
+// Kai loads his real model + uniform texture and his current phase
+// weapons. There is no squad in this duel, so no MP5K load here.
 if(!dmAnyMode) guards.forEach((g, i)=>{
   const file = g.file || 'enemy-terror1.fbx';
   fbxLoader.load('assets/characters/' + file, (obj)=>{
@@ -1925,24 +1972,16 @@ if(!dmAnyMode) guards.forEach((g, i)=>{
     g.realModel = obj; g.group.add(obj);
     setupGuardAnimation(g, obj);
     if (g.isKai) kaiAttachPhaseWeapons(g, g.phase);
-    else attachGuardWeapon(g); // weapon may already be loaded; hand bone is now known
     console.info('[double-agent] guard', i, 'model loaded:', file);
   }, undefined, ()=>{
     console.warn('[double-agent] guard', i, 'model failed, keeping capsule:', file);
   });
-  if (g.isKai) return; // Kai carries phase weapons, not the squad MP5K
-  gltfLoader.load('assets/weapons/mp5k.glb', (gltf)=>{
-    const pivot = new THREE.Group(); pivot.add(gltf.scene);
-    if (!fitWeapon(gltf.scene)) return;
-    pivot.position.set(0.45, 1.30, 0.25); g.group.add(pivot); g.enemyWeapon = pivot;
-    attachGuardWeapon(g); // attaches now if the guard model is loaded, otherwise when it loads
-  }, undefined, ()=>{ /* enemy weapon is visual only; capsule guard still works */ });
 });
 // ---------- Cameras ----------
 const cameras = [];
 const CAM_POLE_TEX = 'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp';
 const CAM_HEAD_TEX = 'assets/textures/raw/painted-metal-blue.jpg';
-[[-15,-15],[15,-15],[15,15]].forEach(([x,z])=>{ // HQ corners (was courtyard coords)
+[[-15,-15],[15,-15],[15,15]].forEach(([x,z])=>{ // helipad corners (three of four — the fourth holds the windsock)
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,4,8), texturedMat(0x333333, CAM_POLE_TEX, 1, 2)); pole.position.set(x,2,z); scene.add(pole);
   const headM = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.3,0.4), texturedMat(0x222222, CAM_HEAD_TEX, 1, 1)); headM.position.set(x,4.1,z); scene.add(headM);
   const cone = new THREE.Mesh(new THREE.ConeGeometry(3.5,12,20,1,true), new THREE.MeshBasicMaterial({color:0xcc7700, transparent:true, opacity:0.04, side:THREE.DoubleSide, depthWrite:false}));
@@ -1962,7 +2001,7 @@ function collides(nx,nz,low,cx,cz){
   if (low === undefined) low = (crouching || crawling);
   if (cx === undefined){ cx = player.position.x; cz = player.position.z; }
   for (const o of obstacles) if (nx>o.minX-0.5 && nx<o.maxX+0.5 && nz>o.minZ-0.5 && nz<o.maxZ+0.5) return true;
-  if (Math.abs(nx)>18 || Math.abs(nz)>18) return true; // HQ walls at ±18
+  if (Math.abs(nx)>18 || Math.abs(nz)>18) return true; // deck edge railing at ±18
   return false;
 }
 const ray = new THREE.Raycaster();
@@ -2430,19 +2469,19 @@ function updateRain(dt){
   }
   rainGeo.attributes.position.needsUpdate = true;
 }
-// The Kai level is INDOORS (military HQ), so it never rains inside: the
-// only weather here is Indoor — no rain, no wet floor, no lightning.
-// Rain and Storm stay in the table (shared code with the courtyard),
-// but the Y key / WX button can only cycle to Indoor, and Indoor is the
-// default. The courtyard keeps its own Rain/Storm cycle; this page
-// never switches to them.
+// The helipad is OUTDOORS, so it rains here: the default weather is Rain
+// (night drizzle over the bay) and the Y key / WX button cycles Rain <->
+// Storm. There is no roof, so the old indoor-rain bug cannot occur —
+// that bug was rain rendering inside the roofed HQ/dojo. Indoor stays
+// in the table (shared code with the courtyard) but is not on this
+// page's cycle.
 const WEATHERS = {
   Rain:   { fogColor: 0x6f7d82, fogNear: 30, fogFar: 85,  top: 0x3d4f5e, horizon: 0x8a9499, sunI: 0.05, hemi: 0.55, sun: 0.4, cloudOp: 1.0,  cloudTint: 0x8f979c, rain: true,  rainSpeed: 30, rainSlant: 2, wet: false },
   Storm:  { fogColor: 0x4a5458, fogNear: 22, fogFar: 90,  top: 0x1e2a33, horizon: 0x5a6468, sunI: 0.0,  hemi: 0.5,  sun: 0.3, cloudOp: 1.0,  cloudTint: 0x565e63, rain: true,  rainSpeed: 42, rainSlant: 5, wet: true },
   Indoor: { fogColor: 0x141210, fogNear: 18, fogFar: 55,  top: 0x0a0a0c, horizon: 0x141210, sunI: 0.0, hemi: 0.6, sun: 0.25, cloudOp: 0.0,  cloudTint: 0x555555, rain: false, rainSpeed: 0,  rainSlant: 0, wet: false },
 };
-const WEATHER_ORDER = ['Indoor'];
-let weather = 'Indoor';
+const WEATHER_ORDER = ['Rain', 'Storm'];
+let weather = 'Rain';
 // Rain/thunder audio state (procedural Web Audio, no files). rainWanted is
 // set by setWeather from the preset's rain flag; rainNodes holds the
 // running rain loop. audioReady flips true once the AudioContext exists —
@@ -2612,7 +2651,7 @@ function updateLightning(dt){
   applyFlash();
 }
 function cycleWeather(){ setWeather(WEATHER_ORDER[(WEATHER_ORDER.indexOf(weather) + 1) % WEATHER_ORDER.length], true); }
-setWeather('Indoor', false);
+setWeather('Rain', false);
 function updateSky(dt){
   skyGroup.position.copy(player.position);
   rainGroup.position.set(player.position.x, 0, player.position.z);
@@ -4052,16 +4091,16 @@ function tryInteract(){
   tryEnterCover();
 }
 function updateObjectives(){
-  const down = guards.filter(g=>g.dead).length;
   const el = document.getElementById('obj1'); if (!el) return;
-  el.textContent = (down>=5 ? '✓ ' : '○ ') + 'Defeat Kai and his squad — ' + down + ' / 5 down';
-  if (down>=5) el.className = 'done';
+  const kai = guards.find(g=>g.isKai);
+  const done = won || (kai && kai.dead);
+  el.textContent = (done ? '✓ ' : '○ ') + 'Defeat Kai — one on one';
+  if (done) el.className = 'done';
 }
 function endScreen(text){
   gameOver=true; document.exitPointerLock && document.exitPointerLock();
   const ov=document.getElementById('overlay'); ov.style.display='flex';
-  const _down = guards.filter(g=>g.dead).length;
-  ov.querySelector('.box').innerHTML = '<h1>'+text+'</h1><p>Health: '+Math.max(0,Math.round(health))+' &nbsp; Hostiles down: '+_down+' / 5</p><button onclick="location.reload()">Play again</button>';
+  ov.querySelector('.box').innerHTML = '<h1>'+text+'</h1><p>Health: '+Math.max(0,Math.round(health))+'</p><button onclick="location.reload()">Play again</button>';
 }
 
 // ---------- Guard AI ----------
@@ -4085,7 +4124,7 @@ function updateGuard(g, dt, now){
   // chokehold branch; here we only stop the AI from moving/seeing him.
   if (g.inChokehold) return;
   // Cinematic beat: Kai holds his attack while the camera frames him
-  // drawing his saber / dropping it. Squad members fight on.
+  // drawing his saber / dropping it.
   if (g.isKai && kaiCine) return;
   const p = player.position, gp = g.group.position;
   // Heavy kick knockback: the guard slides away from the player,
@@ -4214,7 +4253,7 @@ const clock = new THREE.Clock();
 const mini = document.getElementById('minimap').getContext('2d');
 function drawMinimap(){
   mini.clearRect(0,0,190,190); mini.fillStyle='#0d1a12'; mini.fillRect(0,0,190,190);
-  const s = v => 95 + v*(95/19); // HQ arena ±18 (+1 margin)
+  const s = v => 95 + v*(95/19); // helipad deck ±18 (+1 margin)
   mini.fillStyle='#3a4a3a'; obstacles.forEach(o=>{ mini.fillRect(s(o.minX),s(o.minZ),s(o.maxX)-s(o.minX),s(o.maxZ)-s(o.minZ)); });
   // Kai mission: no intel dots, no exfil dot — hostiles only.
   cameras.forEach(c=>{ mini.fillStyle='#ff8800'; mini.fillRect(s(c.x)-3,s(c.z)-3,6,6); });
