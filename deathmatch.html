@@ -21,6 +21,10 @@
 </optgroup>
 <optgroup label="Arch Nemesis">
 <option value="Kai.fbx">Kai</option>
+<option value="elitesquad1.fbx">Elite Squad 1</option>
+<option value="elitesquad2.fbx">Elite Squad 2</option>
+<option value="elitesquad3.fbx">Elite Squad 3</option>
+<option value="elitesquad4.fbx">Elite Squad 4</option>
 </optgroup>
 <optgroup label="Guests">
 <option value="Donald.fbx">Donald</option>
@@ -95,7 +99,7 @@
 <option value="Claymore">Claymore · mine · 1</option>
 <option value="SniperRifle">Sniper rifle · rifle · 5</option>
 </select>
-<fieldset class="maps" id="arenaBox"><legend>Arena</legend><label><input type="radio" name="map" value="courtyard" checked> Courtyard</label><label><input type="radio" name="map" value="mall"> Mall</label></fieldset>
+<fieldset class="maps" id="arenaBox"><legend>Arena</legend><label><input type="radio" name="map" value="courtyard" checked> Courtyard</label><label><input type="radio" name="map" value="mall"> Mall</label><label><input type="radio" name="map" value="hq"> HQ</label></fieldset>
 <section id="botOptions" class="hidden">
 <label for="botCount">Bots</label><select id="botCount"></select>
 <label for="difficulty">Difficulty</label><select id="difficulty">
@@ -117,7 +121,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 const $ = id => document.getElementById(id), status = $('status');
 function setupNeeded(){status.innerHTML='Multiplayer relay is not configured yet. Deploy <code>workers/deathmatch</code>, then set its URL in <code>assets/js/deathmatch-config.js</code>.';}
-const MAP_PAGES={courtyard:'index.html',mall:'mall.html',theater:'theater.html'};
+const MAP_PAGES={courtyard:'index.html',mall:'mall.html',theater:'theater.html',hq:'kai.html'};
 function currentMode(){return document.querySelector('input[name="mode"]:checked')?.value||'1v1';}
 function botCount(){const n=parseInt($('botCount').value,10);return Number.isFinite(n)?Math.max(BOT_MIN_COUNT,Math.min(BOT_MAX_COUNT,n)):BOT_DEFAULT_COUNT;}
 function botDifficulty(){return $('difficulty').value||'normal';}
