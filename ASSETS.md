@@ -45,6 +45,10 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 | `characters/Eric.fbx` | 1.2 MB |  |
 | `characters/Eric_tux.glb` | 8.4 MB | ActionForge, unreferenced by game pages |
 | `characters/Kai.fbx` | 1.4 MB | ARCH NEMESIS — doppelganger of Kyle, created by a terrorist organization from cloned AI files of Kyle's military training and data breaches over his life. Mixamo-rigged, military officer uniform (kai_military_officer_basecolor.png). In the viewer + Terrorists library; boss of the Kai mission (`kai.html`, added 2026-12-07). NOT in the deathmatch picker (playable/boss call still Kyle's). |
+| `characters/elitesquad1.fbx` | 2.4 MB | ELITE SQUAD 1 — Kai's Boss squad member. Kyle's real model, exported from elitesquad.blend (2026-12-08). Mixamo-rigged (65 bones), one mesh. Replaces the enemy-terror stand-in in the Kai mission (`kai.html`). |
+| `characters/elitesquad2.fbx` | 2.4 MB | ELITE SQUAD 2 — Kai's Boss squad member. Kyle's real model, exported from elitesquad.blend (2026-12-08). Mixamo-rigged (65 bones), one mesh. Replaces the enemy-terror stand-in in the Kai mission (`kai.html`). |
+| `characters/elitesquad3.fbx` | 2.4 MB | ELITE SQUAD 3 — Kai's Boss squad member. Kyle's real model, exported from elitesquad.blend (2026-12-08). Mixamo-rigged (65 bones), one mesh. Replaces the enemy-terror stand-in in the Kai mission (`kai.html`). |
+| `characters/elitesquad4.fbx` | 2.4 MB | ELITE SQUAD 4 — Kai's Boss squad member. Kyle's real model, exported from elitesquad.blend (2026-12-08). Mixamo-rigged (65 bones), one mesh. Replaces the enemy-terror stand-in in the Kai mission (`kai.html`). |
 | `characters/Kristen.fbx` | 1.1 MB |  |
 | `characters/Kristen_gown.glb` | 10.9 MB | ActionForge, unreferenced by game pages |
 | `characters/Kyle_combat.fbx` | 1.2 MB |  |

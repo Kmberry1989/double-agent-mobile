@@ -113,7 +113,7 @@
   <div class="bar"><i id="healthBar" style="width:100%"></i></div>
   <div class="bar" id="detectBar"><i id="detectFill" style="width:0%"></i></div>
 </div>
-<div id="objectives"><p id="obj1">○ Defeat Kai and his squad — 0 / 6 down</p><p class="small">Three phases in the HQ — dual gold Lugers, then his saber, then bare fists. Kai draws his saber when his squad falls or he is half beaten; beat him down further and he drops the blade and comes at you with his fists.</p></div>
+<div id="objectives"><p id="obj1">○ Defeat Kai and his squad — 0 / 5 down</p><p class="small">Three phases in the HQ — dual gold Lugers, then his saber, then bare fists. Kai draws his saber when his squad falls or he is half beaten; beat him down further and he drops the blade and comes at you with his fists.</p></div>
 <div id="kaiBar"><div id="kaiBarName">KAI — THE DOPPELGÄNGER</div><div class="bar"><i id="kaiBarFill"></i></div><div id="kaiPhase" style="font-size:12px;color:#ffd27a;margin-top:4px">DUAL GOLD LUGERS — RANGED</div></div>
 <div id="kaiFlash"></div>
 <div id="dmHud"><strong id="dmScore">Deathmatch · connecting</strong><div id="dmStatus">Waiting for relay</div><div id="dmAmmo">Glock · 12 / 12</div></div>
@@ -139,7 +139,7 @@
 <div id="overlay"><div class="box">
   <h1>DOPPELGANGER</h1>
   <button id="startBtn">Face the doppelganger</button>
-  <p class="padControls">KAI — your double, built from your own training files and data breaches — is waiting in the HQ with his squad. Defeat all six. Three phases: he opens at range with dual gold Lugers; when his squad falls or he is half beaten, he draws his saber and comes for you; beat him down to a quarter and he drops the saber and fights you bare-handed. Takedowns do not work on him — he knows every move you know.</p>
+  <p class="padControls">KAI — your double, built from your own training files and data breaches — is waiting in the HQ with his squad. Defeat all five. Three phases: he opens at range with dual gold Lugers; when his squad falls or he is half beaten, he draws his saber and comes for you; beat him down to a quarter and he drops the saber and fights you bare-handed. Takedowns do not work on him — he knows every move you know.</p>
   <p class="padControls">PS4 controller — Left stick move · Right stick look · X Use · Square Melee · Circle Roll · Triangle Loadout · L2 Aim (hold) · R2 Fire (hold) · L1 Melee · R1 Sneak · R3 Reload · L3 Sprint · D-pad Wave / Kick / Lean</p>
   <p class="padControls">Keyboard — WASD move · mouse look · E use · click fire · 1 Glock / 2 MP5K · Shift sprint · C stance · R reload. Touch — joystick move/look · action buttons.</p>
   <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html" class="cur" aria-current="page">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
@@ -1711,7 +1711,7 @@ updateWeaponVisibility();
 
 // ---------- Kai mission: no intel, no exfil ----------
 // The courtyard's intel pickup + exfil objective is replaced by a
-// straight elimination: defeat Kai and his five squad members.
+// straight elimination: defeat Kai and his four squad members.
 // intelObjs stays (empty) so shared helpers keep working.
 const intelObjs = [];
 
@@ -1733,18 +1733,16 @@ function makeGuard(x,z,waypoints){
     hidden:false, carried:false, discovered:false };
 }
 // ---------- KAI MISSION: the squad + the boss ----------
-// THE SQUAD IS ONE LIST. Kyle has NOT provided the new squad models
-// yet — the five terrorist files below are STAND-INS for the new squad
-// (real models, wrong men). When the new models arrive, swap the `file`
-// values here and nothing else changes: same spawns, same patrols,
-// same AI. Kai himself uses his real model + uniform texture.
-// Squad size: 5 + Kai = 6 hostiles total.
+// THE SQUAD IS ONE LIST. The four Elite Squad models below are Kyle's
+// real squad for Kai (exported from elitesquad.blend, 2026-12-08) —
+// they replaced the five enemy-terror stand-ins. Same spawns, same
+// patrols, same AI. Kai himself uses his real model + uniform texture.
+// Squad size: 4 + Kai = 5 hostiles total.
 const KAI_SQUAD = [
-  { name: 'SQUAD 1', file: 'enemy-terror1.fbx', x: -10, z: 4,   waypoints: [[-10,4],[-10,-10],[10,-10],[10,4]] },
-  { name: 'SQUAD 2', file: 'enemy-terror2.fbx', x: 12,  z: 10,  waypoints: [[12,10],[12,0],[4,0],[4,10]] },
-  { name: 'SQUAD 3', file: 'enemy-terror3.fbx', x: -12, z: -12, waypoints: [[-12,-12],[-12,2],[-4,2],[-4,-12]] },
-  { name: 'SQUAD 4', file: 'enemy-terror4.fbx', x: 12,  z: -12, waypoints: [[12,-12],[12,2],[4,2],[4,-12]] },
-  { name: 'SQUAD 5', file: 'enemy-terror5.fbx', x: 0,   z: 8,   waypoints: [[0,8],[0,-4],[-6,2],[6,2]] },
+  { name: 'ELITE 1', file: 'elitesquad1.fbx', x: -10, z: 4,   waypoints: [[-10,4],[-10,-10],[10,-10],[10,4]] },
+  { name: 'ELITE 2', file: 'elitesquad2.fbx', x: 12,  z: 10,  waypoints: [[12,10],[12,0],[4,0],[4,10]] },
+  { name: 'ELITE 3', file: 'elitesquad3.fbx', x: -12, z: -12, waypoints: [[-12,-12],[-12,2],[-4,2],[-4,-12]] },
+  { name: 'ELITE 4', file: 'elitesquad4.fbx', x: 12,  z: -12, waypoints: [[12,-12],[12,2],[4,2],[4,-12]] },
 ];
 // Kai — the arch nemesis. 300 HP (3x a squad member), holds the north
 // platform of the HQ. Three phases (see KAI_WEAPONS / kaiSetPhase):
@@ -1905,9 +1903,9 @@ function checkKaiMission(now){
   if (gameOver || won || dmAnyMode) return;
   const down = guards.filter(g=>g.dead).length;
   if (down !== kaiLastDown){ kaiLastDown = down; updateObjectives(); }
-  if (down >= 6){ won = true; endScreen('MISSION COMPLETE — Kai and his squad are down. The doppelganger is finished.'); return; }
+  if (down >= 5){ won = true; endScreen('MISSION COMPLETE — Kai and his squad are down. The doppelganger is finished.'); return; }
   const kai = guards.find(g=>g.isKai);
-  if (kai && !kai.dead && kai.phase === 'lugers' && (kai.hp <= KAI_SABER_HP || down >= 5)){
+  if (kai && !kai.dead && kai.phase === 'lugers' && (kai.hp <= KAI_SABER_HP || down >= 4)){
     kaiSetPhase(kai, 'saber');
   } else if (kai && !kai.dead && kai.phase === 'saber' && kai.hp <= KAI_FISTS_HP){
     kaiSetPhase(kai, 'fists');
@@ -4056,14 +4054,14 @@ function tryInteract(){
 function updateObjectives(){
   const down = guards.filter(g=>g.dead).length;
   const el = document.getElementById('obj1'); if (!el) return;
-  el.textContent = (down>=6 ? '✓ ' : '○ ') + 'Defeat Kai and his squad — ' + down + ' / 6 down';
-  if (down>=6) el.className = 'done';
+  el.textContent = (down>=5 ? '✓ ' : '○ ') + 'Defeat Kai and his squad — ' + down + ' / 5 down';
+  if (down>=5) el.className = 'done';
 }
 function endScreen(text){
   gameOver=true; document.exitPointerLock && document.exitPointerLock();
   const ov=document.getElementById('overlay'); ov.style.display='flex';
   const _down = guards.filter(g=>g.dead).length;
-  ov.querySelector('.box').innerHTML = '<h1>'+text+'</h1><p>Health: '+Math.max(0,Math.round(health))+' &nbsp; Hostiles down: '+_down+' / 6</p><button onclick="location.reload()">Play again</button>';
+  ov.querySelector('.box').innerHTML = '<h1>'+text+'</h1><p>Health: '+Math.max(0,Math.round(health))+' &nbsp; Hostiles down: '+_down+' / 5</p><button onclick="location.reload()">Play again</button>';
 }
 
 // ---------- Guard AI ----------
@@ -4630,7 +4628,7 @@ function animate(){
   if(dmAnyMode){const _dmAmmo=document.getElementById('dmAmmo');if(_dmAmmo)_dmAmmo.textContent=weaponVariant==='Knife'?'Knife · melee':weaponVariant+' · '+ammoInMag+' / '+weaponStats().max+(now<reloadUntil?' · reloading':'');}
   const _dispAnim = playerHeldPose || playerOneShotName || currentAnim;
   const _ant=document.getElementById('animText'); if(_ant) _ant.textContent = 'Anim: '+_dispAnim+' ('+(fbxPlaying ? 'Agent_Kyle.fbx, FBX' : 'procedural capsule')+') — FBX: '+(ANIM_MAP[_dispAnim]||ANIM_MAP[currentAnim]||'—');
-  const _pt=document.getElementById('posText'); if(_pt) _pt.textContent = 'Hostiles: '+guards.filter(g=>g.dead).length+'/6 down  •  X '+player.position.x.toFixed(0)+' Z '+player.position.z.toFixed(0);
+  const _pt=document.getElementById('posText'); if(_pt) _pt.textContent = 'Hostiles: '+guards.filter(g=>g.dead).length+'/5 down  •  X '+player.position.x.toFixed(0)+' Z '+player.position.z.toFixed(0);
   drawMinimap();
   updateSky(rawDt); // weather runs on real time, never slowed by the battle slow-mo
   renderer.render(scene,camera);
