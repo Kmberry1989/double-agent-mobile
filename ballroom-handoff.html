@@ -1697,6 +1697,9 @@ NPCS.push(...CATS);
 // advances to the next line, or hides the dialogue if it was a photo line.
 // Typewriter runs at 20 ms per character. Keyboard E / USE still works,
 // it is just no longer listed in the game text.
+// (2026-12-10: during the handoff or any cinematic the dialogue is on
+// autopilot — taps / E / Cross do nothing; the pointerdown handler below
+// returns early while handoffCine or cinematic is active.)
 let typeTimer = null, typeFullLine = '', typeIdx = 0, typing = false, dialogMode = 'talk';
 function typeDialogue(name, line) {
   const nameEl = document.getElementById('dlgName'), lineEl = document.getElementById('dlgLine');
@@ -1716,6 +1719,9 @@ function finishTyping() {
 }
 document.getElementById('dialog').addEventListener('pointerdown', (e) => {
   e.stopPropagation();
+  // Autopilot (2026-12-10): no player input during the handoff or any
+  // cinematic — taps on the dialogue do nothing; it advances itself.
+  if ((typeof handoffCine !== 'undefined' && handoffCine) || (typeof cinematic !== 'undefined' && cinematic)) return;
   if (finishTyping()) return;
   if (dialogMode === 'photo') { document.getElementById('dialog').style.display = 'none'; return; }
   if (typeof nearestTalk === 'function') nearestTalk();
@@ -2033,16 +2039,19 @@ const DISCUSSION_LINES = [
   ['Kyle', 'Ears and nose. Moxie is black on black, Mabel has white ears and a pink nose. Margo\'s the gray mottled one, and Margo likes to hide.'],
 ];
 let discussionIdx = 0;
-// ---- Handoff TTS + codec UI/SFX (2026-12-06) ----
+// ---- Handoff TTS (2026-12-06) + autopilot (2026-12-10) ----
 // TEMPORARY TTS stand-ins until Kyle records voiceovers: one generated
 // speech file per dialogue line, played when that line is shown. The
-// codec call chime plays once when the handoff starts; a short blip
-// plays when a dialogue line advances. A missing audio file must never
-// break the game: Audio.play() rejects on a 404 and the rejection is
-// swallowed, so the line still displays and play continues.
+// codec (MGS-style portraits + chime/blip) is NOT used in the handoff —
+// Kyle and Rochelle are both in the scene, so it is radio-only; the
+// codec system stays in the page for radio calls, just never shown here.
+// A missing audio file must never break the game or stall the autopilot:
+// Audio.play() rejects on a 404 and the rejection is swallowed, and the
+// voice-done flag is set on error / no file, so the line still displays
+// and the sequence advances on the typewriter alone.
 const HANDOFF_VOICE = ['handoff_rochelle_1.mp3', 'handoff_kyle_1.mp3', 'handoff_rochelle_2.mp3'];
 const DISCUSSION_VOICE = ['handoff_kyle_2.mp3', 'handoff_rochelle_3.mp3', 'handoff_kyle_3.mp3'];
-let currentVoice = null, codecLinesShown = 0;
+let currentVoice = null, voiceDone = true, lineHoldT = null; // autopilot: voiceDone flips false while a handoff line's voice plays; lineHoldT is the read-hold timer
 function playAudioFile(path, volume) {
   try {
     const a = new Audio(path);
@@ -2053,11 +2062,18 @@ function playAudioFile(path, volume) {
 }
 function playHandoffVoice(file) {
   stopHandoffVoice();
+  voiceDone = true; // no voice for this line (or it failed to start) -> done at once
   if (!file) return;
-  currentVoice = playAudioFile('assets/audio/' + file, 1.0);
+  const a = playAudioFile('assets/audio/' + file, 1.0);
+  if (!a) return;
+  currentVoice = a;
+  voiceDone = false;
+  a.onended = () => { voiceDone = true; };
+  a.onerror = () => { voiceDone = true; }; // missing file (404) -> done, never stall
 }
 function stopHandoffVoice() {
   if (currentVoice) { try { currentVoice.pause(); } catch (e) {} currentVoice = null; }
+  voiceDone = true;
 }
 function playCodecSfx(file) { playAudioFile('assets/audio/' + file, 0.9); }
 function setCodecVisible(show, speaker) {
@@ -2078,17 +2094,15 @@ function showDiscussionLine() {
   const [name, line] = DISCUSSION_LINES[discussionIdx];
   typeDialogue(name, line); document.getElementById('dialog').style.display = 'block';
   playHandoffVoice(DISCUSSION_VOICE[discussionIdx]);
-  codecLinesShown++;
-  if (codecLinesShown > 1) playCodecSfx('codec_blip.mp3');
-  setCodecVisible(true, name);
+  // No codec portraits here (2026-12-10): both speakers are in the scene;
+  // the codec is radio-only. Subtitles + voice carry the line.
 }
 function showHandoffLine() {
   const [name, line] = HANDOFF_LINES[handoffLineIdx];
   typeDialogue(name, line); document.getElementById('dialog').style.display = 'block';
   playHandoffVoice(HANDOFF_VOICE[handoffLineIdx]);
-  codecLinesShown++;
-  if (codecLinesShown > 1) playCodecSfx('codec_blip.mp3');
-  setCodecVisible(true, name);
+  // No codec portraits here (2026-12-10): both speakers are in the scene;
+  // the codec is radio-only. Subtitles + voice carry the line.
 }
 function startDonaldBeat() {
   // Donald stumbles through the south entrance doorway into the hall.
@@ -2097,7 +2111,7 @@ function startDonaldBeat() {
   setCodecVisible(false);
   stopHandoffVoice();
   const d = donald.group;
-  d.position.set(0, 0, 12.5); d.rotation.set(0, Math.PI, 0); d.visible = true;
+  d.position.set(0, CHAR_LIFT, 12.5); d.rotation.set(0, Math.PI, 0); d.visible = true;
   handoffCine.fromPos = camera.position.clone();
   handoffCine.fromLook = new THREE.Vector3().copy(handoffMid);
   handoffCine.toPos = new THREE.Vector3(0, 2.2, 6);
@@ -2107,7 +2121,7 @@ function startDonaldBeat() {
 }
 function advanceHandoffLine() {
   if (!handoffCine) return;
-  if (handoffFlourish) { endFlourish(); return; } // E skips the flourish and shows the next line
+  if (handoffFlourish) { endFlourish(); return; } // defensive: the autopilot never calls this mid-flourish; ending one early still shows the next line
   if (handoffPhase === 'dialogue') {
     if (handoffLineIdx < HANDOFF_LINES.length - 1) {
       const next = () => { handoffLineIdx++; showHandoffLine(); };
@@ -2168,7 +2182,7 @@ function startHandoff() {
   handoffCine = { t: 0, dur: 5, fromPos: camera.position.clone(), fromLook: new THREE.Vector3(player.position.x - Math.sin(yaw) * 3, 1.6, player.position.z - Math.cos(yaw) * 3), toPos: handoffPairCam, toLook: handoffMid.clone() };
   document.getElementById('barTop').style.height = '8vh';
   document.getElementById('barBottom').style.height = '8vh';
-  handoffLineIdx = 0; discussionIdx = 0; handoffPhase = 'dialogue'; handoffDanceT = 0; handoffFlourish = null; handoffKiss = null; flourishSalsaIdx = 0; handoffWalkaway = null; handoffOrbitAngle = null; handoffWasFlourish = false; handoffCamLook = null; codecLinesShown = 0; showHandoffLine(); playCodecSfx('codec_call.mp3');
+  handoffLineIdx = 0; discussionIdx = 0; handoffPhase = 'dialogue'; handoffDanceT = 0; handoffFlourish = null; handoffKiss = null; flourishSalsaIdx = 0; handoffWalkaway = null; handoffOrbitAngle = null; handoffWasFlourish = false; handoffCamLook = null; voiceDone = true; lineHoldT = null; showHandoffLine();
   missionStage = 'handoffCine'; updateMissionHUD();
 }
 function endHandoffCine() {
@@ -2425,9 +2439,12 @@ renderer.domElement.addEventListener('touchstart', (e)=>{ const tt=e.changedTouc
 renderer.domElement.addEventListener('touchend', (e)=>{ if(!started) return; for(const tt of e.changedTouches){ if(Math.hypot(tt.clientX-tapSX, tt.clientY-tapSY)<15 && Date.now()-tapST<500) nearestTalk(); } }, {passive:true});
 
 function nearestTalk() {
+  // Autopilot (2026-12-10): no player input during the handoff cinematic
+  // or any cinematic — tap / E / USE / X / Cross do nothing here; the
+  // handoff dialogue advances itself and other cinematics are timed.
+  if (handoffCine || cinematic) return;
   noteActivity(); // talking / advancing dialogue ends any idle orbit
   if (missionStage === 'outside') return; // doors open automatically; handoff is inside, with Rochelle
-  if (handoffCine) { advanceHandoffLine(); return; }
   if (missionStage === 'handoff') {
     // Before the rendezvous, only Rochelle starts the handoff; guests
     // talk normally, cats are left alone until Rochelle takes over.
@@ -2572,14 +2589,24 @@ function animate() {
   if (handoffCine) {
     handoffCine.t += dt;
     if (handoffPhase === 'donald' && handoffCine.t >= handoffCine.dur) {
-      // Donald beat done: he falls flat in the hall, camera pans back.
-      donald.falling = 3.5; donald.group.position.set(0, CHAR_LIFT, 8);
+      // Donald beat done: he falls flat in the hall (he walked to (0, 8);
+      // no teleport), camera pans back.
+      donald.falling = 3.5;
       handoffPhase = 'discussion'; discussionIdx = 0; showDiscussionLine();
       handoffCine.fromPos = camera.position.clone(); handoffCine.fromLook = new THREE.Vector3(0, 1.2, 12.5);
       handoffCine.toPos = handoffPairCam; handoffCine.toLook = handoffMid.clone();
       handoffCine.t = 0; handoffCine.dur = 2; updateMissionHUD();
     }
-    // Dialogue and done phases hold for E; only the donald beat is timed.
+    // Autopilot (2026-12-10): the handoff dialogue runs hands-free. When
+    // a line is fully typed AND its voice has finished, hold a beat so it
+    // can be read, then advance. Never during a flourish (it auto-ends and
+    // advances itself), and never while a line is still typing/speaking.
+    if ((handoffPhase === 'dialogue' || handoffPhase === 'discussion') && !handoffFlourish) {
+      if (!typing && voiceDone) {
+        if (lineHoldT == null) lineHoldT = t;
+        if (t - lineHoldT >= 0.8) { lineHoldT = null; advanceHandoffLine(); }
+      } else lineHoldT = null;
+    } else lineHoldT = null;
   }
   if (cinematic) {
     cinematic.t += dt;
@@ -2847,11 +2874,18 @@ function animate() {
     if (w.t >= w.dur) { handoffWalkaway = null; endHandoffCine(); }
   }
   if (handoffCine && handoffPhase === 'donald') {
-    // Donald stumbles in from the doorway: slow wobbling walk north,
-    // then he will fall flat when the beat ends (see above).
+    // Donald stumbles in from the doorway: slow wobbling drunk walk north
+    // to (0, 8), then he falls flat when the beat ends (see above). The
+    // guest clip loop is gated off during the handoff, so this beat drives
+    // his mixer itself — without it he slides in frozen (the floating-
+    // ghost read). Progress-based, so he lands exactly at z = 8 by beat end.
     const d = donald.group;
-    d.position.z = Math.max(8, 12.5 - handoffCine.t * 1.1);
-    d.rotation.y = Math.PI; donald.moving = true; // drunkStumble clip plays via the guest clip loop
+    const ph = Math.min(handoffCine.t / handoffCine.dur, 1);
+    d.position.set(0, CHAR_LIFT, 12.5 - 4.5 * ph);
+    d.rotation.y = Math.PI; donald.moving = true;
+    if (mxClips['drunkStumble']) playMxCharClip(donald, 'drunkStumble');
+    else playMxCharClip(donald, 'drunkWalk');
+    if (donald.mixer) donald.mixer.update(dt);
   }
   updateDoors(dt);
   const back = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
