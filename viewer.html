@@ -2367,11 +2367,12 @@ danceSyncButtons();
 //    Kai's Elite Squad (4 models, exported from elitesquad.blend
 //    2026-12-08) join Terrorists too (24 models total) — they are his
 //    squad, Mixamo-rigged like the other terrorists, and they carry
-//    embedded materials so they need no texture override. Sandman joins
-//    Terrorists too (25 models total) — the wildcard / equalizer (Kyle,
-//    2026-12-10), Mixamo-rigged (41 bones), texture applied via basecolor
-//    (sandman_tactical_basecolor.png) like Kai since his FBX carries no
-//    materials.
+//    embedded materials so they need no texture override. Sandman is NOT
+//    a terrorist — he is a mysterious figure who ends up an agent like
+//    Kyle and Rochelle (Kyle, 2026-12-10), so he has his own agent library
+//    ('sandman') and is not in Terrorists. Mixamo-rigged (41 bones),
+//    texture applied via basecolor (sandman_tactical_basecolor.png) like
+//    Kai since his FBX carries no materials.
 //  - Hostages (7) -> Hostages: the roster's Hostage 1-7 ARE the mall
 //    shoppers (shopper1-7.glb); the mall mission holds them hostage.
 //  - Trick or Treaters (11) -> Trick-or-treaters.
@@ -2419,7 +2420,7 @@ const LIB_SHARED_CATS = ['Shared locomotion', 'Death & hit', 'Poses & gestures',
 const LIB_NONAGENT_SLOTS = { run: 'Standard_Run', jump: 'Jumping', sneak: 'Sneak_Walk' };
 const LIB_TYPES = [
   { id: 'terrorists', label: 'Terrorists', agent: false,
-    models: ['Enemy terror 1', 'Enemy terror 2', 'Enemy terror 3', 'Enemy terror 4', 'Enemy terror 5', 'Halloween Frankenstein', 'Halloween ghost', 'Halloween pumpkin', 'Halloween skeleton', 'Halloween witch', 'Mall Christmas sweater', 'Mall elf', 'Mall lights', 'Mall reindeer', 'Mall santa', 'Masquerade man black', 'Masquerade man navy', 'Masquerade red black', 'Masquerade woman blue', 'Kai', 'Elite Squad 1', 'Elite Squad 2', 'Elite Squad 3', 'Elite Squad 4', 'Sandman'],
+    models: ['Enemy terror 1', 'Enemy terror 2', 'Enemy terror 3', 'Enemy terror 4', 'Enemy terror 5', 'Halloween Frankenstein', 'Halloween ghost', 'Halloween pumpkin', 'Halloween skeleton', 'Halloween witch', 'Mall Christmas sweater', 'Mall elf', 'Mall lights', 'Mall reindeer', 'Mall santa', 'Masquerade man black', 'Masquerade man navy', 'Masquerade red black', 'Masquerade woman blue', 'Kai', 'Elite Squad 1', 'Elite Squad 2', 'Elite Squad 3', 'Elite Squad 4'],
     cats: ['Mall terrorists', 'Unwired combat', 'Unwired stealth & peek'],
     // Courtyard guards fire the same rifle/pistol clips Kyle does
     // (guard fire, wired 2026-11-23): the firing/aim/idle/walk/run/
@@ -2480,6 +2481,12 @@ const LIB_TYPES = [
   { id: 'combatRochelle', label: 'Combat Rochelle', agent: true,
     models: ['Rochelle (Combat)'],
     cats: ['Kyle movement & stealth', 'Rochelle sword & acrobatics', 'Unwired traversal', 'Unwired carrying', 'Unwired search', 'Unwired stealth & peek'],
+    include: [],
+    exclude: [],
+    extraSlots: { swordSlash: 'Sword_And_Shield_Slash', swordCombo: 'Sword_And_Shield_Slash_Advancing_Combo', swordQuick: 'Sword_And_Shield_Slash_Quick', bow: 'Bow_1046932', flipKick: 'Flip_Kick' } },
+  { id: 'sandman', label: 'Sandman', agent: true,
+    models: ['Sandman'],
+    cats: ['Kyle movement & stealth', 'Kyle combat', 'Unwired traversal', 'Unwired carrying', 'Unwired search', 'Unwired stealth & peek'],
     include: [],
     exclude: [],
     extraSlots: { swordSlash: 'Sword_And_Shield_Slash', swordCombo: 'Sword_And_Shield_Slash_Advancing_Combo', swordQuick: 'Sword_And_Shield_Slash_Quick', bow: 'Bow_1046932', flipKick: 'Flip_Kick' } },
