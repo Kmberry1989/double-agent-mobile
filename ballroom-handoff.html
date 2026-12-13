@@ -2052,11 +2052,11 @@ let discussionIdx = 0;
 const HANDOFF_VOICE = ['handoff_rochelle_1.mp3', 'handoff_kyle_1.mp3', 'handoff_rochelle_2.mp3'];
 const DISCUSSION_VOICE = ['handoff_kyle_2.mp3', 'handoff_rochelle_3.mp3', 'handoff_kyle_3.mp3'];
 let currentVoice = null, voiceDone = true, lineHoldT = null; // autopilot: voiceDone flips false while a handoff line's voice plays; lineHoldT is the read-hold timer
-function playAudioFile(path, volume) {
+function playAudioFile(path, volume, onPlayError) {
   try {
     const a = new Audio(path);
     if (volume !== undefined) a.volume = volume;
-    a.play().catch(()=>{});
+    a.play().catch(() => onPlayError?.(a));
     return a;
   } catch (e) { return null; }
 }
@@ -2064,12 +2064,14 @@ function playHandoffVoice(file) {
   stopHandoffVoice();
   voiceDone = true; // no voice for this line (or it failed to start) -> done at once
   if (!file) return;
-  const a = playAudioFile('assets/audio/' + file, 1.0);
+  const finishVoice = (audio) => {
+    if (currentVoice === audio) voiceDone = true;
+  };
+  const a = playAudioFile('assets/audio/' + file, 1.0, finishVoice);
   if (!a) return;
   currentVoice = a;
   voiceDone = false;
-  a.onended = () => { voiceDone = true; };
-  a.onerror = () => { voiceDone = true; }; // missing file (404) -> done, never stall
+  a.onended = a.onerror = () => finishVoice(a);
 }
 function stopHandoffVoice() {
   if (currentVoice) { try { currentVoice.pause(); } catch (e) {} currentVoice = null; }
