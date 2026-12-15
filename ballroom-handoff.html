@@ -63,6 +63,14 @@
     .codecFrame{width:64px}
     .codecFrame img{width:52px;height:52px}
   }
+  /* Desktop display pass (2026-12-15): on a monitor (>=1200px) the
+     phone-era HUD reads small — HUD/objective text +2px. Positions
+     unchanged; corners stay clear of each other at this width. */
+  @media (min-width:1200px){
+    #hud{font-size:16px}
+    #prompt{font-size:16px}
+    #mission{font-size:16px}
+  }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -145,7 +153,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 200);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
 scene.add(new THREE.AmbientLight(0xffe6b0, 0.85));
 scene.add(new THREE.HemisphereLight(0xffe6b0, 0x3a2410, 0.6));
 addSoftKeyLight(THREE, scene, { color:0xffdca8, intensity:0.65, position:[-18,22,12], bounds:36, far:140 });

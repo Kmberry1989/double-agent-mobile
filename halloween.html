@@ -38,6 +38,12 @@
   #cineTitle strong{display:block;font-size:clamp(16px,3vw,28px)}
   #cineTitle span{display:block;margin-top:6px;font-size:clamp(11px,1.8vw,15px);letter-spacing:.04em;font-weight:500;color:#e6e2ed}
   #cineSkip{display:none;position:fixed;right:18px;bottom:20px;z-index:8;background:rgba(8,8,14,.72);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:9px 14px;font-size:13px;pointer-events:auto}
+  /* Desktop display pass (2026-12-15): on a monitor (>=1200px) the
+     phone-era HUD reads small — HUD/objective text +2px. Positions
+     unchanged; corners stay clear of each other at this width. */
+  @media (min-width:1200px){
+    #mission{font-size:16px}
+  }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -112,7 +118,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 300);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 300);
 scene.add(new THREE.AmbientLight(0x8a7ab0, 0.6));
 scene.add(new THREE.HemisphereLight(0x3a4a6a, 0x1a1210, 0.9));
 const moonLight = new THREE.DirectionalLight(0xbfd0ff, 1.4);
@@ -884,8 +890,8 @@ function doShoot(ndcX, ndcY) {
 // ---- Scope + zoom (Part 2) ----
 // Scope sources: mouse right-hold, gamepad L2 hold (momentary), touch
 // SCOPE button and F key (latched toggles). Zoom: 2x/4x cycle via L3,
-// mouse wheel, or ZOOM button. FOV: 1x = 60, 2x = 30, 4x = 15.
-const BASE_FOV = 60;
+// mouse wheel, or ZOOM button. FOV: 1x = 75 (BASE_FOV), 2x = 30, 4x = 15.
+const BASE_FOV = 75;
 let scoped = false, zoomLevel = 2;
 const scopeSources = { mouse: false, pad: false, touch: false, key: false };
 function refreshScope() {

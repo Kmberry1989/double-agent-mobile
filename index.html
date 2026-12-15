@@ -94,6 +94,16 @@
   #overlay .levels a.cur{opacity:.45;pointer-events:none}
   .warn{color:#ffd166}
   .small{font-size:13px;color:#c8d2cc}
+  /* Desktop display pass (2026-12-15): on a monitor (>=1200px) the
+     phone-era HUD reads small — HUD/objective text +2px. Positions
+     unchanged; corners stay clear of each other at this width. */
+  @media (min-width:1200px){
+    #hud p{font-size:16px}
+    #hud b{font-size:17px}
+    #objectives p{font-size:16px}
+    #objectives p.small{font-size:15px}
+    #dmStatus{font-size:14px}
+  }
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -673,6 +683,7 @@ function fitWeapon(obj){
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
 renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 enableSoftShadows(THREE, renderer);
 const scene = new THREE.Scene();
@@ -680,7 +691,7 @@ scene.background = new THREE.Color(0x87a5a0);
 scene.fog = new THREE.Fog(0x87a5a0, 60, 140);
 const skybox = createSkybox(THREE, 'courtyard');
 scene.add(skybox);
-const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 300);
+const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 300);
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x334433, 0.9); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(30,50,20); sun.castShadow = true; scene.add(sun);
 sun.shadow.mapSize.set(2048, 2048);
@@ -4000,7 +4011,7 @@ let dmLastShot = 0;
 // ---------- Deathmatch new weapons (2026-11-27) ----------
 // Sniper scope: shown while aiming with the sniper rifle equipped
 // (the existing `aiming` flag — right-mouse / L2 / touch AIM). FOV is
-// the Halloween scope's (2x = 30, 4x = 15, base 70). Zoom cycles 2x/4x
+// the Halloween scope's (2x = 30, 4x = 15, base 75). Zoom cycles 2x/4x
 // on the mouse wheel, F, or the touch ZOOM button. Gamepad zoom is not
 // wired (L3 is sprint here) — the scope still works at 2x on a pad.
 let dmZoomLevel = 2, dmScoped = false, dmScopeApplied = null;
@@ -4010,7 +4021,7 @@ function refreshDmScope(){
   const key = scoped ? ('scoped-' + dmZoomLevel) : 'off';
   if (key === dmScopeApplied) return;
   dmScopeApplied = key; dmScoped = scoped;
-  camera.fov = scoped ? (dmZoomLevel === 2 ? 30 : 15) : 70;
+  camera.fov = scoped ? (dmZoomLevel === 2 ? 30 : 15) : 75;
   camera.updateProjectionMatrix();
   const ui = document.getElementById('scopeUI');
   if (ui) ui.style.display = scoped ? 'block' : 'none';

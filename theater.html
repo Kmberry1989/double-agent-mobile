@@ -44,6 +44,15 @@
     #overlay h1{font-size:26px}
     .padControls{font-size:12px;margin-top:8px}
   }
+  /* Desktop display pass (2026-12-15): on a monitor (>=1200px) the
+     phone-era HUD reads small — HUD/objective text +2px. Positions
+     unchanged; corners stay clear of each other at this width. */
+  @media (min-width:1200px){
+    #mission{font-size:16px}
+    #duelHud{font-size:16px}
+    #duelHud .pips{font-size:18px}
+    #duelStatus{font-size:15px}
+  }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -127,7 +136,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 200);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
 const ambient = new THREE.AmbientLight(0xffe6b0, 0.25); // house dark until the cinematic
 scene.add(ambient);
 scene.add(new THREE.HemisphereLight(0xffe6b0, 0x2a1a10, 0.25));

@@ -33,6 +33,13 @@
   #defuseUI{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);display:none;z-index:5;text-align:center;background:rgba(0,0,0,.55);padding:10px 14px;border-radius:10px;font-size:14px}
   #defuseBar{width:180px;height:10px;background:rgba(255,255,255,.2);border-radius:5px;margin-top:6px;overflow:hidden}
   #defuseFill{height:100%;width:0%;background:#33ff66;border-radius:5px}
+  /* Desktop display pass (2026-12-15): on a monitor (>=1200px) the
+     phone-era HUD reads small — HUD/objective text +2px. Positions
+     unchanged; corners stay clear of each other at this width. */
+  @media (min-width:1200px){
+    #mission{font-size:16px}
+    #dmStatus{font-size:14px}
+  }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -222,7 +229,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 900); // FOV 70, same as the courtyard — FOV 60 made the 1.8 m characters read huge indoors (Bug 3). Far 900: the 3x mall's night-city ring reaches ~390 m.
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 900); // FOV 75 (desktop pass 2026-12-15; was 70 — FOV 60 made the 1.8 m characters read huge indoors, Bug 3). Far 900: the 3x mall's night-city ring reaches ~390 m.
 // ---- Level scale (3x) ----
 // The mall level is 3x its original size; characters stay 1.8 m.
 // All level geometry lives in `level`, a group scaled 3x, so the
