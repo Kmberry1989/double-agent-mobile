@@ -83,6 +83,14 @@
   #kaiBarFill{display:block;height:100%;background:#ff2222;width:100%}
   #kaiFlash{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:7;font-size:clamp(22px,5vw,40px);font-weight:800;letter-spacing:2px;color:#ffd27a;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
   #kaiFlash.show{opacity:1}
+  /* Kai cinematic subtitles: house dialogue style (ballroom handoff),
+     bottom-centre name + typewriter line. Subtitles only — no codec
+     portraits for in-scene dialogue. Pointer-transparent: cinematics
+     are unskippable and take no input. */
+  #kaiSubtitle{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:min(560px,92vw);box-sizing:border-box;background:rgba(20,14,8,.92);border:1px solid #8a6b3a;border-radius:12px;padding:14px 16px;display:none;z-index:8;pointer-events:none}
+  #kaiSubtitle .name{color:#ffd97a;font-weight:700;margin-bottom:4px}
+  #kaiSubtitle .line{font-size:16px;line-height:1.45;min-height:1.45em}
+  body.kai-cine #touchUI{display:none !important}
   #objectives p{margin:4px 0;font-size:14px}
   #objectives .done{color:#7dff9a;text-decoration:line-through}
   #minimap{position:fixed;right:16px;top:16px;z-index:5;background:rgba(0,0,0,.6);border:1px solid #445}
@@ -128,6 +136,7 @@
 <div id="objectives"><p id="obj1">○ Defeat Kai — one on one</p><p class="small">Three phases on the helipad — dual gold Lugers, then his saber, then bare fists. Kai draws his saber when he is half beaten; beat him down further and he drops the blade and comes at you with his fists.</p></div>
 <div id="kaiBar"><div id="kaiBarName">KAI — THE DOPPELGÄNGER</div><div class="bar"><i id="kaiBarFill"></i></div><div id="kaiPhase" style="font-size:12px;color:#ffd27a;margin-top:4px">DUAL GOLD LUGERS — RANGED</div></div>
 <div id="kaiFlash"></div>
+<div id="kaiSubtitle"><div class="name" id="kaiSubName"></div><div class="line" id="kaiSubLine"></div></div>
 <div id="dmHud"><strong id="dmScore">Deathmatch · connecting</strong><div id="dmStatus">Waiting for relay</div><div id="dmAmmo">Glock · 12 / 12</div></div>
 <div id="scopeUI"><div id="scopeWrap"><div id="scopeRing"></div><img id="crosshairImg" src="assets/ui/crosshair-sniper.png" alt=""></div><div id="zoomLabel">2x</div></div>
 <div id="touchUI" aria-label="Touch controls">
@@ -259,6 +268,7 @@ const ANIM_MAP = {
   shoulderThrowAggressor:'Shoulder_Throw_Aggressor.fbx',
   shoulderThrowVictim:'Shoulder_Throw_Victim.fbx',
   // Extra weapon-specific loops / actions (already on disk, now bound in the resolver)
+  kneelingIdle:'Kneeling_Idle.fbx', kaiSwordSlash:'Sword_And_Shield_Slash_Quick.fbx',
   pistolIdle:'Pistol_Idle.fbx', pistolWalk:'Pistol_Walk.fbx', pistolRun:'Pistol_Run.fbx',
   pistolWalkArc:'Pistol_Walk_Arc.fbx', pistolKneelingIdle:'Pistol_Kneeling_Idle.fbx',
   rifleIdle:'Rifle_Idle.fbx', rifleWalk:'Rifle_Walk.fbx', rifleRun:'Rifle_Run.fbx',
@@ -985,6 +995,7 @@ heliRing.rotation.x = -Math.PI/2; heliRing.position.set(0, 0.03, 0); heliRing.re
 // a warm point light each; the north and south poles also carry a cool
 // spotlight aimed at the pad centre, so the circle reads cold against
 // the warm poles.
+const kaiFloodlights = []; // {pole, head, lamp, light, spot, baseLight, baseSpot} — cinematic sweep/dim/swing
 (function heliFloodlights(){
   const poleMat = mat(0x2e3438);
   const headMat = mat(0x1a1a1a);
@@ -997,10 +1008,13 @@ heliRing.rotation.x = -Math.PI/2; heliRing.position.set(0, 0.03, 0); heliRing.re
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18,12,10), glow);
     lamp.position.set(x,6.35,z); scene.add(lamp);
     const li = new THREE.PointLight(0xffe2b0, 14, 14); li.position.set(x,6.3,z); scene.add(li);
+    kaiFloodlights.push({ x, z, pole, head, lamp, light: li, spot: null, baseLight: 14, baseSpot: 0 });
   }
   for (const [x,z] of [[0,-16],[0,16]]){
     const sp = new THREE.SpotLight(0xbfd4ff, 60, 30, 0.55, 0.5);
     sp.position.set(x,6.5,z); sp.target.position.set(0,0,0); scene.add(sp); scene.add(sp.target);
+    const rec = kaiFloodlights.find((f)=>f.x === x && f.z === z);
+    if (rec){ rec.spot = sp; rec.baseSpot = 60; }
   }
 })();
 // Rain puddles on the deck: lighter blue-grey ellipses so the wet
@@ -1018,7 +1032,7 @@ heliRing.rotation.x = -Math.PI/2; heliRing.position.set(0, 0.03, 0); heliRing.re
 // cases near the edges, clear of the centre circle, the south spawn and
 // Kai's north hold. The HQ's sandbag walls, concrete barriers, pillars
 // and command platform are gone — this is all the cover the duel gets.
-box(-15,-4,1.2,4,1.0,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]}); box(15,4,1.2,4,1.0,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]});
+const kaiCrates = [box(-15,-4,1.2,4,1.0,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]}), box(15,4,1.2,4,1.0,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]})]; // breaking-point smash targets
 box(-15,8,1.5,1.0,0.8,0x2e3438); box(15,-8,1.5,1.0,0.8,0x2e3438);
 // Distant city skyline across the bay: dark buildings with lit windows,
 // two depth rings, bases sunk to the sea level (-6) so they read as a
@@ -1442,7 +1456,7 @@ let ammoInMag = 12, lastShot = 0, reloadUntil = 0, currentAnim = 'idle', pumpUnt
 const REV_BULLETS = 6, REV_CLICK_MS = 450, REV_RELOAD_MS = 2700, PUMP_T = 600;
 let reloadToken = 0;
 function startReload() {
-  if (execution) return;
+  if (execution || kaiScriptActive()) return;
   if (performance.now() > reloadUntil) {
     if (weaponVariant === 'Revolver'){
       const tok = ++reloadToken;
@@ -1665,7 +1679,7 @@ function setWeaponVariant(name){
   if (deathmatchMode) dmClient?.send('weapon',{weapon:weaponVariant});
 }
 function cycleWeapon(){
-  if (execution) return;
+  if (execution || kaiScriptActive()) return;
   const choices = dmAnyMode ? WEAPON_CYCLE : WEAPON_CYCLE.filter(v=>CAMPAIGN_WEAPONS.has(v.name));
   const i = choices.findIndex(v=>v.name===weaponVariant);
   setWeaponVariant(choices[(i + 1) % choices.length].name);
@@ -1875,7 +1889,7 @@ function setupGuardAnimation(g, model){
       return clip;
     };
     const loadBoth = ()=>{
-      Promise.all(['idle','walk'].map((a)=>loadClipFile(a, model))).then(()=>{
+      Promise.all((g.isKai ? ['idle','walk','run','talk','kneelingIdle','kaiSwordSlash','hitReaction'] : ['idle','walk']).map((a)=>loadClipFile(a, model))).then(()=>{
         // Compatibility gate: re-run the bone check on the raw track names
         // via a fresh load is overkill; instead, require that the clip's
         // tracks match this model's bones by checking one clip's names.
@@ -1905,6 +1919,10 @@ function updateGuardAnimation(g, dt){
     // plays, but do NOT switch back to idle/walk — the victim clip is
     // a one-shot that owns the guard until the chokehold ends.
     if (g.inChokehold){ g.mixer.update(dt); return; }
+    // Kai cinematic script owns his mixer while a beat runs
+    // (updateKaiScript updates it on real time) — never double-update.
+    if (g.isKai && kaiScriptActive()) return;
+    if (g.cineAction){ g.mixer.update(dt); return; }
     g.mixer.update(dt);
     const want = (g.lastSpeed && g.lastSpeed > 0.1) ? 'walk' : 'idle';
     if (g.guardLoop !== want && g.guardActions && g.guardActions[want]){
@@ -1933,13 +1951,6 @@ const KAI_WEAPONS = {
 };
 const KAI_SABER_HP = 150; // phase switch at/below half health (150/300)
 const KAI_FISTS_HP = 75;  // phase switch at/below a quarter health (75/300)
-// Cinematic beat on a phase switch (~2.5 s): while kaiCine is set the
-// main loop frames Kai (slow push-in, low three-quarter angle) and Kai
-// holds his attack — he is drawing his saber / dropping it. Player
-// input stays live; the camera is overridden only. When the timer
-// expires the follow camera resumes via its normal lerp (no snap).
-let kaiCine = null; // { until: ms, phase } | null
-function startKaiCine(phase){ kaiCine = { until: performance.now() + 2500, phase }; }
 function findLeftHandBone(model){
   let found = null;
   model.traverse((o)=>{ if (!o.isBone || found) return; if (boneKey(o.name) === 'lefthand') found = o; });
@@ -1975,32 +1986,771 @@ function kaiAttachPhaseWeapons(g, phase){
   if (spec.dual){ attachOne(spec.file, 'right'); attachOne(spec.file, 'left'); }
   else attachOne(spec.file, 'right');
 }
+// ---------- Kai cinematic script (Kyle's script, decided 2026-12-15) ----------
+// Intro B (Kai already waiting), mirror taunt, expanded saber-draw,
+// breaking point, cinematic unarmed saber disarm (the saber fight's
+// ending is not player-controlled), stagger, cinematic fist finish on
+// the killing blow, Outro A (the question). Dialogue below is Kyle-approved and verbatim — do not
+// rewrite. Standing cinematic rules: UNSKIPPABLE (no skip input exists
+// anywhere in this system), NO player input during any beat (every
+// input path gates on kaiScriptActive()), subtitles only (no codec
+// portraits — both men are in-scene), Kai holds his attacks and the
+// player is untouchable while a beat runs, gameplay resumes on its own
+// when the beat ends. Mission only: deathmatch/solo never queue beats.
+const KAI_TAUNT_HP = 200;      // mirror taunt threshold (Lugers phase)
+const KAI_BREAKING_HP = 100;   // breaking-point threshold (saber phase)
+const KAI_STAGGER_HP = 50;     // stagger threshold (fists phase)
+const KAI_SCRIPT_DUR = {       // s, real time, per beat (breaking and
+  intro: 14, taunt: 1.8, saberDraw: 2.5, breaking: 2.4, // saberDrop add
+  saberDrop: 3.6, stagger: 2.4, fistFinish: 4.2, outro: 16, // travel time
+};
+const KAI_SCRIPT_LINES = {
+  introKai: "They built me from you. Let's see which one of us they got right.",
+  introKyle: "Then you know how this ends.",
+  taunt: "You hesitate before you shoot. I don't.",
+  saberDraw: "Guns are for people who miss.",
+  breaking: "You hit harder than the file said.",
+  saberDrop: "No more toys.",
+  stagger: "Not... yet.",
+  outroKai: "One of the seven ordered me. Ask them which.",
+  outroKyle: "Tell them the original's still standing.",
+};
+let kaiScript = null;          // active beat { id, t, dur, flags, data }
+const kaiBeatQueue = [];       // queued beat ids, priority-ordered
+const kaiBeatFired = {};       // id -> true once queued (each beat once)
+let kaiFightStarted = false;   // false until the intro hands over control
+let kaiLightDim = 1;           // floodlight factor (dims for fists phase)
+let kaiFistFinishKind = 'fist'; // triggering blow kind for the fist finish
+function kaiScriptActive(){ return !!kaiScript; }
+function kaiRef(){ return guards.find((g)=>g.isKai) || null; }
+const _clamp01 = (v)=>Math.max(0, Math.min(1, v));
+const _smooth = (v)=>{ v = _clamp01(v); return v * v * (3 - 2 * v); };
+const _lerp = (a, b, k)=>a + (b - a) * k;
+function _angleLerp(a, b, k){
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * k;
+}
+function kaiFacePlayer(g){
+  const dx = player.position.x - g.group.position.x;
+  const dz = player.position.z - g.group.position.z;
+  g.yaw = Math.atan2(dx, dz); g.group.rotation.y = g.yaw;
+}
+function playerFaceKai(g){
+  const dx = g.group.position.x - player.position.x;
+  const dz = g.group.position.z - player.position.z;
+  yaw = Math.atan2(-dx, -dz); modelYaw = yaw; player.rotation.y = yaw;
+}
+// Subtitles: ballroom-handoff house style — bottom-centre name +
+// typewriter line, autopilot, pointer-transparent. No voice path
+// exists on this page, so subtitles carry the lines alone.
+let kaiSub = null; // { name, line, t }
+function showKaiSubtitle(name, line){
+  kaiSub = { name, line, t: 0 };
+  const box = document.getElementById('kaiSubtitle');
+  const nameEl = document.getElementById('kaiSubName');
+  const lineEl = document.getElementById('kaiSubLine');
+  if (!box || !nameEl || !lineEl) return;
+  nameEl.textContent = name; lineEl.textContent = '';
+  box.style.display = 'block';
+}
+function hideKaiSubtitle(){
+  kaiSub = null;
+  const box = document.getElementById('kaiSubtitle');
+  if (box) box.style.display = 'none';
+}
+function updateKaiSubtitle(rawDt){
+  if (!kaiSub) return;
+  kaiSub.t += rawDt;
+  const lineEl = document.getElementById('kaiSubLine');
+  if (!lineEl) return;
+  const n = Math.min(kaiSub.line.length, Math.floor(kaiSub.t / 0.028));
+  lineEl.textContent = kaiSub.line.slice(0, n);
+}
+// Kai one-shot/loop clips for beats (talk, sword slash, kneel). Same
+// bone gate as the death clip; a clip that does not match his rig
+// simply does not play and the beat continues on stillness/fallback.
+function playKaiCineClip(action, opts){
+  opts = opts || {};
+  const g = kaiRef();
+  if (!g || !g.mixer || !g.guardAnimOk || !g.realModel) return false;
+  const beatId = kaiScript ? kaiScript.id : null;
+  const run = (clip)=>{
+    if (!clip) return false;
+    try {
+      const bones = modelBoneSet(g.realModel); let hit = false;
+      clip.tracks.forEach((t)=>{ if (bones.has(boneKey(t.name))) hit = true; });
+      if (!hit) return false;
+      if (g.guardLoop && g.guardActions && g.guardActions[g.guardLoop]) g.guardActions[g.guardLoop].stop();
+      if (g.cineAction) g.cineAction.stop();
+      const a = g.mixer.clipAction(clip);
+      if (opts.loop) a.setLoop(THREE.LoopRepeat, Infinity);
+      else { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+      a.reset().setEffectiveTimeScale(opts.rate || 1).setEffectiveWeight(1).fadeIn(0.12).play();
+      g.cineAction = a; g.cineActionName = action; g.guardLoop = null;
+      // Stagger: the real kneel replaces the position fallback.
+      if (action === 'kneelingIdle' && kaiScript && kaiScript.id === 'stagger'){
+        g.group.position.y = CHAR_LIFT; g.group.rotation.x = 0;
+        kaiScript.data.kneelClip = true;
+      }
+      return true;
+    } catch (e) { return false; }
+  };
+  if (fbxClips[action]) return run(fbxClips[action]);
+  loadClipFile(action, g.realModel).then((clip)=>{
+    // Only start if the same beat is still running — never leak a
+    // cinematic clip into gameplay.
+    if (clip && kaiScript && kaiScript.id === beatId) run(clip);
+  });
+  return 'pending';
+}
+function stopKaiCineClip(){
+  const g = kaiRef(); if (!g) return;
+  if (g.cineAction){ try { g.cineAction.fadeOut(0.15); } catch (e) {} g.cineAction = null; g.cineActionName = null; }
+  if (!g.dead && g.guardActions && g.guardActions.idle && g.guardLoop !== 'idle'){
+    g.guardActions.idle.reset().fadeIn(0.15).play(); g.guardLoop = 'idle';
+  }
+}
+function applyKaiFloodlights(boost){
+  for (const f of kaiFloodlights){
+    f.light.intensity = f.baseLight * kaiLightDim * (boost || 1);
+    if (f.spot) f.spot.intensity = f.baseSpot * kaiLightDim * (boost || 1);
+  }
+}
+function resetKaiSpotTargets(){
+  for (const f of kaiFloodlights) if (f.spot) f.spot.target.position.set(0, 0, 0);
+}
+// Phase state change without the beat (the beat stages weapons/cards).
+function kaiSetPhaseState(g, phase){
+  g.phase = phase;
+  g.state = 'ALERT'; g.meter = 100; g.lastKnown = player.position.clone(); g.alertT = 0;
+  console.info('[double-agent] Kai phase ->', phase);
+}
 function kaiFlashPhase(text){
   const el = document.getElementById('kaiFlash'); if (!el) return;
   el.textContent = text; el.classList.add('show');
   clearTimeout(kaiFlashPhase._t);
   kaiFlashPhase._t = setTimeout(()=>el.classList.remove('show'), 2600);
 }
-function kaiSetPhase(g, phase){
-  if (!g || g.dead || g.phase === phase) return;
-  g.phase = phase;
-  kaiAttachPhaseWeapons(g, phase);
-  // The switch is an escalation: Kai knows exactly where you are now.
-  g.state = 'ALERT'; g.meter = 100; g.lastKnown = player.position.clone(); g.alertT = 0;
-  if (phase === 'saber'){ kaiFlashPhase('KAI DRAWS HIS SABER'); startKaiCine(phase); }
-  else if (phase === 'fists'){ kaiFlashPhase('KAI DROPS HIS SABER'); startKaiCine(phase); }
-  console.info('[double-agent] Kai phase ->', phase);
+// Beat queue. Priority: phase transitions first, then mid-fight beats
+// in threshold order; the outro preempts everything (checkKaiMission).
+// A mid-fight beat whose phase has passed by the time it reaches the
+// front is dropped, never played late.
+const KAI_BEAT_PRIORITY = { intro: 0, saberDraw: 1, saberDrop: 1, taunt: 2, breaking: 2, stagger: 2, fistFinish: 0, outro: 0 };
+function queueKaiBeat(id){
+  if (dmAnyMode || kaiBeatFired[id]) return;
+  if (kaiScript && kaiScript.id === id) return;
+  if (kaiBeatQueue.indexOf(id) >= 0) return;
+  kaiBeatFired[id] = true;
+  const pri = KAI_BEAT_PRIORITY[id];
+  let i = kaiBeatQueue.length;
+  while (i > 0 && KAI_BEAT_PRIORITY[kaiBeatQueue[i - 1]] > pri) i--;
+  kaiBeatQueue.splice(i, 0, id);
+  startNextKaiBeat();
+}
+function kaiBeatStillValid(id){
+  const g = kaiRef(); if (!g) return false;
+  if (id === 'taunt') return !g.dead && g.phase === 'lugers' && g.hp <= KAI_TAUNT_HP;
+  if (id === 'saberDraw') return !g.dead && g.phase === 'lugers';
+  if (id === 'breaking') return !g.dead && g.phase === 'saber' && g.hp <= KAI_BREAKING_HP;
+  if (id === 'saberDrop') return !g.dead && g.phase === 'saber';
+  if (id === 'stagger') return !g.dead && g.phase === 'fists' && g.hp <= KAI_STAGGER_HP;
+  if (id === 'fistFinish') return !g.dead && g.phase === 'fists';
+  if (id === 'outro') return g.dead;
+  if (id === 'intro') return !g.dead && !kaiFightStarted;
+  return false;
+}
+function startNextKaiBeat(){
+  if (kaiScript || dmAnyMode || gameOver) return;
+  if (execution || takedownCine || chokeholdTakedown) return; // wait out other cinematics
+  while (kaiBeatQueue.length){
+    const id = kaiBeatQueue.shift();
+    if (!kaiBeatStillValid(id)) continue; // phase passed — dropped
+    beginKaiBeat(id);
+    return;
+  }
+}
+function lockPlayerForBeat(){
+  aiming = false; rolling = false; leanAmt = 0;
+  headshotSlowT = 0; takedownSlowT = 0; hitStopT = 0; lastGunfireT = 0;
+  touchFx = 0; touchFz = 0; gpLean = 0;
+  clearActionBuffer();
+  if (typeof meleeSwing !== 'undefined') meleeSwing = null;
+  kickHitDone = true;
+  noteActivity();
+  document.body.classList.add('kai-cine');
+}
+function beginKaiBeat(id){
+  const g = kaiRef(); if (!g) return;
+  kaiScript = { id, t: 0, dur: KAI_SCRIPT_DUR[id], flags: {}, data: {}, startedAt: performance.now() };
+  lockPlayerForBeat();
+  if (g.cone) g.cone.visible = false; // no vision cone inside a cinematic
+  g.kbX = 0; g.kbZ = 0; g.staggerT = 0; g.lastSpeed = 0;
+  const d = kaiScript.data;
+  if (id === 'intro'){
+    // Kyle walks in from the south edge to his spawn; Kai waits at the
+    // far end, back turned. Fight setup at the end is today's setup.
+    player.position.set(0, CHAR_LIFT, 17.2);
+    yaw = 0; modelYaw = 0; pitch = 0.02; player.rotation.y = 0;
+    g.group.position.set(KAI_BOSS.x, CHAR_LIFT, KAI_BOSS.z);
+    g.yaw = Math.PI; g.group.rotation.y = Math.PI; // back turned
+    g.state = 'PATROL'; g.meter = 0; g.lastKnown = null;
+    d.stepAccum = 0;
+    playPlayerLoop('walk', 0.2);
+  } else if (id === 'taunt'){
+    kaiFacePlayer(g); playerFaceKai(g);
+    d.lineAt = 0.15;
+  } else if (id === 'saberDraw'){
+    kaiFacePlayer(g); playerFaceKai(g);
+    kaiSetPhaseState(g, 'saber');
+    // Holster the Lugers now; the saber is attached mid-beat (draw).
+    (g.kaiWeapons || []).forEach((p)=>{ if (p && p.parent) p.parent.remove(p); });
+    g.kaiWeapons = [];
+    kaiFlashPhase('KAI DRAWS HIS SABER');
+    playSfx(pickSfx(SFX_FILES.mechClick));
+  } else if (id === 'breaking'){
+    // Nearest intact deck crate; Kai crosses to it during the beat.
+    let crate = null, bestD = Infinity;
+    for (const c of kaiCrates){
+      if (obstacles.indexOf(c) < 0) continue; // already smashed/removed
+      const dist = Math.hypot(c.cx - g.group.position.x, c.cz - g.group.position.z);
+      if (dist < bestD){ bestD = dist; crate = c; }
+    }
+    d.crate = crate;
+    d.from = g.group.position.clone();
+    if (crate){
+      const toC = new THREE.Vector3(crate.cx - g.group.position.x, 0, crate.cz - g.group.position.z);
+      const len = Math.max(toC.length(), 0.01); toC.multiplyScalar(1 / len);
+      d.to = new THREE.Vector3(crate.cx - toC.x * 1.7, CHAR_LIFT, crate.cz - toC.z * 1.7);
+      d.crateYaw = Math.atan2(crate.cx - d.to.x, crate.cz - d.to.z);
+    } else {
+      d.to = g.group.position.clone(); d.crateYaw = g.yaw;
+    }
+    d.fromYaw = g.yaw;
+    const travel = Math.hypot(d.to.x - d.from.x, d.to.z - d.from.z);
+    d.crossDur = Math.max(0.5, Math.min(3, travel / 6)); // saber charge pace
+    kaiScript.dur = d.crossDur + 1.55;
+  } else if (id === 'saberDrop'){
+    // Cinematic saber-fight ending (Kyle, 2026-12-15): the player does
+    // not control the very end. Kai charges in for one final slash;
+    // Kyle dodges, catches the wrist and strips the saber away
+    // UNARMED (campaign Kyle has no blade). Phase/card flip at the
+    // disarm moment, not at beat start.
+    playerFaceKai(g);
+    d.playerFrom = player.position.clone();
+    d.kaiFrom = g.group.position.clone();
+    const axis = new THREE.Vector3(g.group.position.x - player.position.x, 0, g.group.position.z - player.position.z);
+    if (axis.lengthSq() < 0.01) axis.set(0, 0, -1); axis.normalize();
+    d.axis = axis;
+    d.side = new THREE.Vector3(-axis.z, 0, axis.x);
+    d.kaiTo = player.position.clone().addScaledVector(axis, 1.55);
+    d.kaiTo.y = CHAR_LIFT;
+    if (collides(d.kaiTo.x, d.kaiTo.z, false, g.group.position.x, g.group.position.z)){
+      d.kaiTo = player.position.clone().addScaledVector(axis, 2.3); d.kaiTo.y = CHAR_LIFT;
+    }
+    const dodgeDest = player.position.clone().addScaledVector(d.side, 0.8);
+    if (collides(dodgeDest.x, dodgeDest.z)) d.side.multiplyScalar(-1);
+    const travel = Math.hypot(d.kaiTo.x - d.kaiFrom.x, d.kaiTo.z - d.kaiFrom.z);
+    d.chargeDur = Math.max(0.45, Math.min(2.5, travel / 6));
+    kaiScript.dur = d.chargeDur + 2.7;
+    d.saber = (g.kaiWeapons || [])[0] || null; // stays in hand until stripped
+    d.saberVel = null; d.saberRest = false;
+    if (travel > 1.8) playKaiCineClip('run', { loop: true });
+  } else if (id === 'fistFinish'){
+    // Cinematic fist-fight ending (Kyle: "fist finish plays on the
+    // killing blow"). The triggering blow already connected in
+    // meleeHit; the choreographed combination below puts Kai down,
+    // then Outro A follows directly. Not the execution system.
+    kaiFacePlayer(g); playerFaceKai(g);
+    d.kind = kaiFistFinishKind || 'fist';
+    d.playerFrom = player.position.clone();
+    d.kaiFrom = g.group.position.clone();
+    const axis = new THREE.Vector3(g.group.position.x - player.position.x, 0, g.group.position.z - player.position.z);
+    if (axis.lengthSq() < 0.01) axis.set(0, 0, -1); axis.normalize();
+    d.axis = axis;
+    d.side = new THREE.Vector3(-axis.z, 0, axis.x);
+  } else if (id === 'stagger'){
+    kaiFacePlayer(g); playerFaceKai(g);
+    d.kneelClip = false;
+    playKaiCineClip('kneelingIdle', { loop: true });
+  } else if (id === 'outro'){
+    d.from = player.position.clone();
+    const toKai = new THREE.Vector3(g.group.position.x - player.position.x, 0, g.group.position.z - player.position.z);
+    const dist = toKai.length();
+    if (dist > 2.2){
+      toKai.normalize();
+      d.to = player.position.clone().addScaledVector(toKai, dist - 2.2);
+    } else d.to = player.position.clone();
+    d.to.y = CHAR_LIFT;
+    d.stepAccum = 0;
+    d.walkDur = Math.max(1.2, Math.min(6, Math.max(0, dist - 2.2) / 3.2));
+    if (dist > 2.4) playPlayerLoop('walk', 0.2);
+  }
+}
+function finishKaiBeat(){
+  const beat = kaiScript; if (!beat) return;
+  const g = kaiRef();
+  kaiScript = null;
+  hideKaiSubtitle();
+  stopKaiCineClip();
+  resetKaiSpotTargets();
+  applyKaiFloodlights(1);
+  if (g){
+    // Reload windows pause inside a beat (neither side gains time).
+    const elapsedMs = performance.now() - (beat.startedAt || performance.now());
+    if (g.phase === 'lugers' && g.reloadUntil) g.reloadUntil += elapsedMs;
+    if (reloadUntil) reloadUntil += elapsedMs;
+    if (!g.dead){ g.group.position.y = CHAR_LIFT; g.group.rotation.x = 0; }
+    if (g.cone && !g.dead) g.cone.visible = true;
+    g.meleeT = performance.now(); // no instant attack the frame it ends
+    g.shotT = performance.now();
+  }
+  if (beat.id === 'intro'){
+    // Hand over control with today's exact fight setup.
+    player.position.set(0, CHAR_LIFT, 14);
+    yaw = 0; modelYaw = 0; pitch = 0.02; player.rotation.y = 0;
+    if (g){
+      g.group.position.set(KAI_BOSS.x, CHAR_LIFT, KAI_BOSS.z);
+      g.yaw = 0; g.group.rotation.y = 0;
+      g.state = 'PATROL'; g.meter = 0; g.lastKnown = null; g.wp = 0;
+      g.ammo = KAI_LUGER_MAG; g.reloadUntil = 0;
+    }
+    kaiFightStarted = true;
+    aiming = false;
+    playPlayerLoop('idle', 0.2);
+  }
+  if (beat.id === 'outro'){
+    document.body.classList.remove('kai-cine');
+    won = true; updateObjectives();
+    endScreen('MISSION COMPLETE — Kai is down. The doppelganger is finished.');
+    return;
+  }
+  if (beat.id === 'fistFinish') queueKaiBeat('outro'); // straight into Outro A
+  startNextKaiBeat();
+  if (!kaiScript){
+    document.body.classList.remove('kai-cine');
+    // Pointer lock lost mid-beat (Esc): the beat still played through;
+    // offer the overlay again so control can be re-taken.
+    if (!dmAnyMode && !gameOver && !won && !locked && !touchMode && !gp.seen){
+      document.getElementById('overlay').style.display = 'flex';
+    }
+  }
+}
+function updateKaiScript(rawDt){
+  // Queued beats also start from here (e.g. after another cinematic).
+  if (!kaiScript){ startNextKaiBeat(); return; }
+  const beat = kaiScript, g = kaiRef();
+  if (!g){ kaiScript = null; document.body.classList.remove('kai-cine'); return; }
+  if (gameOver && beat.id !== 'outro'){ // player died — lose screen owns it
+    kaiScript = null; hideKaiSubtitle();
+    document.body.classList.remove('kai-cine');
+    return;
+  }
+  beat.t += rawDt;
+  const t = beat.t, d = beat.data, f = beat.flags;
+  clearActionBuffer(); // nothing buffered leaks out of a beat
+  // Kai's mixer is owned by the script while a beat runs (guard
+  // animation update stands down — see updateGuardAnimation).
+  if (g.mixer && (g.guardAnimOk || g.deathPlaying)){
+    try { g.mixer.update(rawDt); } catch (e) {}
+  }
+  updateKaiSubtitle(rawDt);
+  if (beat.id === 'intro'){
+    if (t < 4){ // walk in, over-the-shoulder
+      const k = _smooth(t / 4);
+      const z = _lerp(17.2, 14, k);
+      d.stepAccum += Math.abs(z - player.position.z);
+      if (d.stepAccum >= 0.75){ d.stepAccum -= 0.75; playFootstep(); }
+      player.position.set(0, CHAR_LIFT, z);
+      yaw = 0; modelYaw = 0; player.rotation.y = 0;
+    } else if (!f.stopped){ f.stopped = true; player.position.set(0, CHAR_LIFT, 14); playPlayerLoop('idle', 0.25); }
+    if (t >= 5 && t < 6.6){ // the turn + floodlight snap
+      const k = _smooth((t - 5) / 1.6);
+      g.yaw = _angleLerp(Math.PI, 0, k); g.group.rotation.y = g.yaw;
+      if (!f.snapped && t >= 5.2){ f.snapped = true; applyKaiFloodlights(1.9); }
+      if (f.snapped && t >= 6.2) applyKaiFloodlights(_lerp(1.9, 1, _smooth((t - 6.2) / 0.8)));
+    } else if (t >= 6.6){ g.yaw = 0; g.group.rotation.y = 0; }
+    if (!f.line1 && t >= 7){ f.line1 = true; showKaiSubtitle('KAI', KAI_SCRIPT_LINES.introKai); playKaiCineClip('talk'); }
+    if (!f.line2 && t >= 10.2){
+      f.line2 = true; stopKaiCineClip();
+      showKaiSubtitle('KYLE', KAI_SCRIPT_LINES.introKyle);
+      playPlayerOneShot('talk');
+    }
+    if (!f.raise && t >= 12.6){
+      f.raise = true; hideKaiSubtitle();
+      aiming = true; playPlayerLoop('aimPistol', 0.2); // weapons up
+      kaiFacePlayer(g); playerFaceKai(g);
+    }
+  } else if (beat.id === 'taunt'){
+    if (!f.line && t >= d.lineAt){
+      f.line = true; showKaiSubtitle('KAI', KAI_SCRIPT_LINES.taunt);
+      playKaiCineClip('talk');
+    }
+  } else if (beat.id === 'saberDraw'){
+    // Searchlight sweep: the north spot crosses the deck, settles on Kai.
+    const north = kaiFloodlights.find((x)=>x.z === -16 && x.spot);
+    if (north){
+      const k = _smooth(t / 1.6);
+      north.spot.target.position.set(
+        _lerp(-11, g.group.position.x, k),
+        _lerp(0, 1.2, k),
+        _lerp(5, g.group.position.z, k));
+      north.spot.intensity = north.baseSpot * kaiLightDim * _lerp(1, 1.8, k);
+    }
+    if (!f.line && t >= 0.5){ f.line = true; showKaiSubtitle('KAI', KAI_SCRIPT_LINES.saberDraw); }
+    if (!f.drawn && t >= 1.1){
+      f.drawn = true;
+      kaiAttachPhaseWeapons(g, 'saber'); // the draw
+      playSfx(pickSfx(SFX_FILES.slashMiss));
+    }
+  } else if (beat.id === 'breaking'){
+    if (t < d.crossDur){ // cross to the crate at saber-charge pace
+      const k = _smooth(t / d.crossDur);
+      g.group.position.lerpVectors(d.from, d.to, k);
+      g.group.position.y = CHAR_LIFT;
+      g.yaw = _angleLerp(d.fromYaw, d.crateYaw, k); g.group.rotation.y = g.yaw;
+      if (!f.walkClip){ f.walkClip = true; playKaiCineClip('walk', { loop: true }); }
+    } else if (!f.swung){
+      f.swung = true; stopKaiCineClip();
+      g.group.position.copy(d.to); g.yaw = d.crateYaw; g.group.rotation.y = g.yaw;
+      playKaiCineClip('kaiSwordSlash', { rate: 1.15 });
+      playSfx(pickSfx(SFX_FILES.slashMiss));
+    }
+    if (!f.smashed && t >= d.crossDur + 0.35){
+      f.smashed = true;
+      playSfx(pickSfx(SFX_FILES.slashHit));
+      if (d.crate && obstacles.indexOf(d.crate) >= 0){
+        const c = d.crate;
+        const at = new THREE.Vector3(c.cx, 0.8, c.cz);
+        spawnParticles(at, 0x8a6a3a, 26, 4.5, 0.14, 1.1, 9.8); // wood debris
+        spawnParticles(at, 0x6a4f2a, 14, 3, 0.09, 0.9, 9.8);
+        clearDecalsNear(c.cx, c.cz, 3);
+        scene.remove(c.mesh); // burst: mesh, collider and LOS all go —
+        obstacles.splice(obstacles.indexOf(c), 1); // no invisible cover
+        const li = losMeshes.indexOf(c.mesh);
+        if (li >= 0) losMeshes.splice(li, 1);
+        d.smashedAt = at;
+      } else {
+        const at = g.group.position.clone(); at.y = 0.4;
+        spawnSparks(at); d.smashedAt = at;
+      }
+      // Nearest floodlight pole shudders; its light swings.
+      let pole = null, bestD = Infinity;
+      for (const fl of kaiFloodlights){
+        const dist = Math.hypot(fl.x - g.group.position.x, fl.z - g.group.position.z);
+        if (dist < bestD){ bestD = dist; pole = fl; }
+      }
+      d.pole = pole;
+      if (pole) d.poleLightFrom = pole.light.position.clone();
+    }
+    if (f.smashed && d.pole){
+      const k = Math.max(0, 1 - (t - d.crossDur - 0.35) / 1.1);
+      const sway = Math.sin((t - d.crossDur - 0.35) * 22) * 0.012 * k;
+      d.pole.pole.rotation.z = sway; d.pole.head.rotation.z = sway;
+      d.pole.light.position.set(
+        d.poleLightFrom.x + Math.sin((t - d.crossDur - 0.35) * 9) * 0.8 * k,
+        d.poleLightFrom.y,
+        d.poleLightFrom.z + Math.cos((t - d.crossDur - 0.35) * 7.3) * 0.8 * k);
+      if (t >= beat.dur - 0.05){
+        d.pole.pole.rotation.z = 0; d.pole.head.rotation.z = 0;
+        d.pole.light.position.copy(d.poleLightFrom);
+      }
+    }
+    if (!f.line && t >= d.crossDur + 0.6){ f.line = true; showKaiSubtitle('KAI', KAI_SCRIPT_LINES.breaking); }
+  } else if (beat.id === 'saberDrop'){
+    const cd = d.chargeDur;
+    if (t < cd){ // Kai charges in for the final slash
+      const k = _smooth(t / cd);
+      g.group.position.lerpVectors(d.kaiFrom, d.kaiTo, k);
+      g.group.position.y = CHAR_LIFT;
+      kaiFacePlayer(g); playerFaceKai(g);
+    } else if (!f.slash){
+      f.slash = true;
+      g.group.position.copy(d.kaiTo); kaiFacePlayer(g);
+      playKaiCineClip('kaiSwordSlash', { rate: 1.2 }); // final slash
+      playSfx(pickSfx(SFX_FILES.slashMiss));
+    }
+    if (t >= cd + 0.05 && t < cd + 0.85){ // Kyle dodges off the line
+      if (!f.dodge){ f.dodge = true; playPlayerOneShot('roll', { rate: 1.5 }); }
+      const k = _smooth((t - cd - 0.05) / 0.8);
+      player.position.copy(d.playerFrom).addScaledVector(d.side, 0.8 * k);
+      player.position.y = CHAR_LIFT; playerFaceKai(g);
+    }
+    if (t >= cd + 0.85 && t < cd + 1.35){ // step in, catch the wrist
+      if (!f.catch){ f.catch = true; playPlayerOneShot('hook', { rate: 1.25 }); }
+      const k = _smooth((t - cd - 0.85) / 0.5);
+      player.position.copy(d.playerFrom)
+        .addScaledVector(d.side, _lerp(0.8, 0.3, k))
+        .addScaledVector(d.axis, 0.35 * k);
+      player.position.y = CHAR_LIFT; playerFaceKai(g); kaiFacePlayer(g);
+    }
+    if (!f.disarm && t >= cd + 1.35){ // strip the saber away, unarmed
+      f.disarm = true;
+      playKaiCineClip('hitReaction');
+      playSfx(pickSfx(SFX_FILES.hit));
+      kaiSetPhaseState(g, 'fists');
+      kaiFlashPhase('KAI DROPS HIS SABER');
+      const saber = d.saber;
+      g.kaiWeapons = [];
+      if (saber && saber.parent){
+        scene.attach(saber); // world transform preserved, then it flies
+        const away = d.side.clone().multiplyScalar(1.9).addScaledVector(d.axis, -0.7);
+        d.saberVel = away; d.saberVel.y = 1.1;
+        d.saberSpin = 9;
+      }
+      d.recoilFrom = g.group.position.clone();
+      d.recoilTo = g.group.position.clone().addScaledVector(d.axis, 0.85);
+      d.recoilTo.y = CHAR_LIFT;
+    }
+    if (f.disarm && t < cd + 2.0){ // Kai recoils empty-handed
+      const k = _smooth((t - cd - 1.35) / 0.65);
+      g.group.position.lerpVectors(d.recoilFrom, d.recoilTo, k);
+      g.group.position.y = CHAR_LIFT; kaiFacePlayer(g); playerFaceKai(g);
+    }
+    if (f.disarm && d.saber && !d.saberRest){
+      d.saberVel.y -= 9.8 * rawDt;
+      d.saber.position.addScaledVector(d.saberVel, rawDt);
+      d.saber.rotation.x += d.saberSpin * rawDt;
+      d.saber.rotation.z += d.saberSpin * 0.6 * rawDt;
+      if (d.saber.position.y <= 0.1){
+        d.saber.position.y = 0.1;
+        if (!f.clatter){
+          f.clatter = true;
+          spawnSparks(d.saber.position.clone()); // one spark on impact
+          playSfx(pickSfx(SFX_FILES.mechClick)); // clatter + slide
+        }
+        d.saberVel.y = Math.abs(d.saberVel.y) > 1 ? -d.saberVel.y * 0.25 : 0;
+        d.saberVel.x *= Math.max(0, 1 - 3.2 * rawDt);
+        d.saberVel.z *= Math.max(0, 1 - 3.2 * rawDt);
+        d.saberSpin *= Math.max(0, 1 - 3.2 * rawDt);
+        if (Math.hypot(d.saberVel.x, d.saberVel.z) < 0.08 && d.saberVel.y === 0) d.saberRest = true;
+      }
+    }
+    // Floodlights dim a notch for the fists phase — and stay dimmed.
+    if (f.disarm){
+      kaiLightDim = _lerp(1, 0.62, _smooth((t - cd - 1.35) / 1.2));
+      applyKaiFloodlights(1);
+    }
+    if (!f.line && t >= cd + 1.95){
+      f.line = true; showKaiSubtitle('KAI', KAI_SCRIPT_LINES.saberDrop);
+      playKaiCineClip('talk'); // no shoulder-roll/knuckle clip exists
+    }
+  } else if (beat.id === 'stagger'){
+    if (!d.kneelClip){
+      // Fallback until/if Kneeling_Idle takes: lower + bow, then rise.
+      const down = t < 0.6 ? _smooth(t / 0.6) : (t > beat.dur - 0.6 ? _smooth((beat.dur - t) / 0.6) : 1);
+      g.group.position.y = CHAR_LIFT - 0.55 * down;
+      g.group.rotation.x = 0.18 * down;
+    }
+    if (!f.line && t >= 0.55){ f.line = true; showKaiSubtitle('KAI', KAI_SCRIPT_LINES.stagger); }
+  } else if (beat.id === 'fistFinish'){
+    // Choreographed finishing combination: jab, cross, hook, hook
+    // finisher, then the last blow (kick if the trigger was a kick).
+    // Kai recoils a step per contact; Kyle steps in after him.
+    const combo = [
+      { at: 0.25, clip: 'leadJab', rate: 1.15 },
+      { at: 0.85, clip: 'jabCross', rate: 1.6 },
+      { at: 1.45, clip: 'hook', rate: 1.3 },
+      { at: 2.05, clip: 'meleeHook', rate: 0.85 },
+      { at: 2.7, clip: d.kind === 'kick' ? 'kick' : 'meleeHook', rate: d.kind === 'kick' ? 0.95 : 0.7, final: true },
+    ];
+    combo.forEach((step, i)=>{
+      if (f['combo' + i] || t < step.at) return;
+      f['combo' + i] = true;
+      playPlayerOneShot(step.clip, { rate: step.rate });
+      playKaiCineClip('hitReaction');
+      playSfx(pickSfx(SFX_FILES.hit));
+      playSfx(pickSfx(SFX_FILES.enemyHitVocal));
+      const chest = g.group.position.clone(); chest.y += 1.35;
+      spawnBloodMist(chest); spawnBloodSpatter(chest);
+      if (step.final){
+        g.hp = 0; g.dead = true;
+        if (g.cone) g.cone.visible = false;
+        if (playGuardDeath(g, pickRandomDeath()) === false) tipGuardOver(g);
+      }
+    });
+    const contacts = combo.filter((step)=>t >= step.at).length;
+    const retreat = Math.min(contacts, 4) * 0.38;
+    const kaiPos = d.kaiFrom.clone().addScaledVector(d.axis, retreat);
+    if (!g.dead && !collides(kaiPos.x, kaiPos.z, false, g.group.position.x, g.group.position.z)){
+      g.group.position.copy(kaiPos); g.group.position.y = CHAR_LIFT; kaiFacePlayer(g);
+    }
+    const advance = Math.min(contacts, 4) * 0.34;
+    const playerPos = d.playerFrom.clone().addScaledVector(d.axis, advance);
+    if (!collides(playerPos.x, playerPos.z)) player.position.copy(playerPos);
+    player.position.y = CHAR_LIFT; playerFaceKai(g);
+    if (!f.settle && t >= 3.5){ f.settle = true; playPlayerLoop('idle', 0.25); }
+  } else if (beat.id === 'outro'){
+    if (t < d.walkDur){
+      const k = _smooth(t / d.walkDur);
+      const prev = player.position.clone();
+      player.position.lerpVectors(d.from, d.to, k);
+      player.position.y = CHAR_LIFT;
+      d.stepAccum += Math.hypot(player.position.x - prev.x, player.position.z - prev.z);
+      if (d.stepAccum >= 0.75){ d.stepAccum -= 0.75; playFootstep(); }
+      playerFaceKai(g);
+    } else if (!f.stopped){ f.stopped = true; player.position.copy(d.to); playPlayerLoop('idle', 0.25); playerFaceKai(g); }
+    if (!f.line1 && t >= d.walkDur + 0.6){ f.line1 = true; showKaiSubtitle('KAI', KAI_SCRIPT_LINES.outroKai); }
+    if (!f.line2 && t >= d.walkDur + 4.6){
+      f.line2 = true; showKaiSubtitle('KYLE', KAI_SCRIPT_LINES.outroKyle);
+      playPlayerOneShot('talk');
+    }
+    if (!f.hold && t >= d.walkDur + 8.6){ f.hold = true; hideKaiSubtitle(); }
+  }
+  if (beat.t >= beat.dur) finishKaiBeat();
+}
+// Cinematic camera per beat. Returns { pos, look, lerp } or null.
+function kaiScriptCamera(){
+  const beat = kaiScript, g = kaiRef();
+  if (!beat || !g) return null;
+  const t = beat.t, gp = g.group.position, pp = player.position;
+  const toPlayer = new THREE.Vector3(pp.x - gp.x, 0, pp.z - gp.z);
+  if (toPlayer.lengthSq() < 0.01) toPlayer.set(0, 0, 1); toPlayer.normalize();
+  const side = new THREE.Vector3(-toPlayer.z, 0, toPlayer.x);
+  const face = gp.clone(); face.y += 1.75;
+  if (beat.id === 'intro'){
+    if (t < 4){ // over Kyle's shoulder, walking in
+      const k = _smooth(t / 4);
+      return { pos: new THREE.Vector3(_lerp(2.3, 1.5, k), 2.25, _lerp(20.6, 17.8, k)),
+               look: new THREE.Vector3(0, 1.5, -13), lerp: 0.06 };
+    }
+    if (t < 7){ // slow orbit/dolly to the reveal
+      const k = _smooth((t - 4) / 3);
+      const ang = _lerp(0.25, 0.85, k);
+      const pos = new THREE.Vector3(gp.x + Math.sin(ang) * 5.2, 2.0, gp.z + Math.cos(ang) * 5.2);
+      return { pos, look: face, lerp: 0.045 };
+    }
+    if (t < 10.2){ // Kai's line, slow push-in on the face
+      const k = _smooth((t - 7) / 3.2);
+      const pos = new THREE.Vector3(gp.x + Math.sin(0.85) * _lerp(5.2, 4.2, k), 1.95, gp.z + Math.cos(0.85) * _lerp(5.2, 4.2, k));
+      return { pos, look: face, lerp: 0.05 };
+    }
+    if (t < 12.6){ // Kyle answers
+      const pos = new THREE.Vector3(pp.x - 3.4, 2.0, pp.z - 4.6);
+      const look = pp.clone(); look.y += 1.7;
+      return { pos, look, lerp: 0.05 };
+    }
+    // Weapons up: settle behind Kyle for the hand-over.
+    return { pos: new THREE.Vector3(pp.x + 1.1, 2.1, pp.z + 3.4),
+             look: new THREE.Vector3(0, 1.5, -13), lerp: 0.06 };
+  }
+  if (beat.id === 'taunt'){ // cut to his face
+    const pos = gp.clone().addScaledVector(toPlayer, 3.1).addScaledVector(side, 1.1);
+    pos.y = gp.y + 1.8;
+    return { pos, look: face, lerp: 0.35 };
+  }
+  if (beat.id === 'saberDraw'){ // low three-quarter push-in (existing framing)
+    const k = _clamp01(t / beat.dur);
+    const dist = 5.5 - 1.5 * k;
+    const pos = gp.clone().addScaledVector(toPlayer, dist * 0.7).addScaledVector(side, dist * 0.7);
+    pos.y = gp.y + 1.1 + 0.4 * (1 - k);
+    const look = gp.clone(); look.y += 1.4;
+    return { pos, look, lerp: 0.08 };
+  }
+  if (beat.id === 'breaking'){
+    const target = beat.data.crate
+      ? new THREE.Vector3(beat.data.crate.cx, 0.9, beat.data.crate.cz)
+      : gp.clone().setY(1.2);
+    const mid = gp.clone().add(target).multiplyScalar(0.5); mid.y = 1.3;
+    const pos = mid.clone().addScaledVector(toPlayer, 4.6).addScaledVector(side, 2.6);
+    pos.y = 2.3;
+    if (beat.flags.smashed){ // camera shake on the smash
+      const k = Math.max(0, 1 - (t - beat.data.crossDur - 0.35) / 0.45);
+      pos.x += (Math.random() - 0.5) * 0.14 * k;
+      pos.y += (Math.random() - 0.5) * 0.11 * k;
+    }
+    return { pos, look: mid, lerp: 0.07 };
+  }
+  if (beat.id === 'saberDrop'){
+    const cd = beat.data.chargeDur;
+    const mid = pp.clone().add(gp).multiplyScalar(0.5); mid.y = 1.35;
+    if (t < cd + 1.35){ // side two-shot for the final exchange
+      const pos = mid.clone().addScaledVector(side, 4.4).addScaledVector(toPlayer, 1.2);
+      pos.y = 2.0;
+      return { pos, look: mid, lerp: 0.06 };
+    }
+    // Push in on the stripped saber, then tilt up to his face.
+    const saberPos = beat.data.saber ? beat.data.saber.position.clone() : gp.clone().setY(0.4);
+    const k = _smooth((t - cd - 1.7) / 1.0);
+    const look = saberPos.clone().lerp(face, k);
+    const pos = gp.clone().addScaledVector(toPlayer, 3.6).addScaledVector(side, 1.8);
+    pos.y = gp.y + _lerp(1.0, 1.7, k);
+    return { pos, look, lerp: 0.07 };
+  }
+  if (beat.id === 'fistFinish'){ // side profile, slow push-in
+    const mid = pp.clone().add(gp).multiplyScalar(0.5); mid.y = 1.35;
+    const dist = _lerp(4.8, 3.9, _smooth(t / beat.dur));
+    const pos = mid.clone().addScaledVector(side, dist).addScaledVector(toPlayer, 0.8);
+    pos.y = 1.9;
+    return { pos, look: mid, lerp: 0.06 };
+  }
+  if (beat.id === 'stagger'){ // low angle on the kneel
+    const pos = gp.clone().addScaledVector(toPlayer, 3.8).addScaledVector(side, 1.6);
+    pos.y = gp.y + 1.15;
+    const look = gp.clone(); look.y += 1.0;
+    return { pos, look, lerp: 0.07 };
+  }
+  if (beat.id === 'outro'){
+    const mid = pp.clone().add(gp).multiplyScalar(0.5); mid.y = 1.1;
+    const ang = 0.7 + _smooth(t / beat.dur) * 0.55; // slow orbit
+    const dist = _lerp(6.4, 4.6, _smooth(t / beat.dur));
+    const dir = new THREE.Vector3(gp.x - pp.x, 0, gp.z - pp.z);
+    if (dir.lengthSq() < 0.01) dir.set(0, 0, -1); dir.normalize();
+    const base = Math.atan2(dir.x, dir.z);
+    const pos = mid.clone().add(new THREE.Vector3(Math.sin(base + ang) * dist, 1.6, Math.cos(base + ang) * dist));
+    return { pos, look: mid, lerp: 0.04 };
+  }
+  return null;
+}
+// Fist-finish entry (meleeHit killing blow, fists phase only). The
+// blow has connected; Kai is held at 1 hp so the choreographed
+// combination — not the plain damage path — puts him down. Queued
+// mid-fight beats are cleared; Outro A follows the finish directly.
+function startKaiFistFinish(kind){
+  const g = kaiRef();
+  if (dmAnyMode || !g || g.dead || g.phase !== 'fists') return false;
+  if (kaiBeatFired.fistFinish || kaiScript) return false;
+  kaiBeatFired.fistFinish = true;
+  kaiFistFinishKind = kind || 'fist';
+  kaiBeatQueue.length = 0;
+  g.hp = 1;
+  beginKaiBeat('fistFinish');
+  return !!kaiScript;
+}
+function startKaiIntro(){
+  if (dmAnyMode || kaiBeatFired.intro || kaiFightStarted) return;
+  queueKaiBeat('intro');
 }
 function checkKaiMission(now){
   if (gameOver || won || dmAnyMode) return;
-  const kai = guards.find(g=>g.isKai);
+  const kai = kaiRef();
   if (!kai) return;
-  if (kai.dead){ won = true; updateObjectives(); endScreen('MISSION COMPLETE — Kai is down. The doppelganger is finished.'); return; }
-  if (!kai.dead && kai.phase === 'lugers' && kai.hp <= KAI_SABER_HP){
-    kaiSetPhase(kai, 'saber');
-  } else if (!kai.dead && kai.phase === 'saber' && kai.hp <= KAI_FISTS_HP){
-    kaiSetPhase(kai, 'fists');
+  if (kaiScript && (kaiScript.id === 'fistFinish' || kaiScript.id === 'outro')) return;
+  if (kai.dead){
+    // Outro preempts everything: clear the queue, cut any live beat
+    // cleanly, then play the question. Mission complete follows it.
+    if (!kaiBeatFired.outro){
+      kaiBeatQueue.length = 0;
+      if (kaiScript && kaiScript.id !== 'outro'){
+        const cut = kaiScript; kaiScript = null;
+        hideKaiSubtitle(); stopKaiCineClip();
+        resetKaiSpotTargets(); applyKaiFloodlights(1);
+        if (!kai.dead){ kai.group.position.y = CHAR_LIFT; kai.group.rotation.x = 0; }
+        if (cut.id === 'intro') kaiFightStarted = true;
+      }
+      queueKaiBeat('outro');
+    }
+    return;
   }
+  if (!kaiFightStarted) return;
+  // Phase transitions queue ahead of mid-fight beats (priority queue);
+  // a beat whose phase has passed is dropped at the front.
+  if (kai.phase === 'lugers' && kai.hp <= KAI_SABER_HP) queueKaiBeat('saberDraw');
+  if (kai.phase === 'saber' && kai.hp <= KAI_FISTS_HP) queueKaiBeat('saberDrop');
+  if (kai.hp <= KAI_TAUNT_HP) queueKaiBeat('taunt');
+  if (kai.hp <= KAI_BREAKING_HP) queueKaiBeat('breaking');
+  if (kai.hp <= KAI_STAGGER_HP) queueKaiBeat('stagger');
 }
 
 // ---------- Kai's real model + phase weapons (with capsule fallback) ----------
@@ -2718,7 +3468,7 @@ let touchFx = 0, touchFz = 0, touchSprint = false, touchSprintToggle = false; //
 const isTouchDevice = (typeof window !== 'undefined') && (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0);
 addEventListener('keydown', e=>{
   keys[e.code]=true;
-  if (execution) return; // cinematic: no player input (held keys still tracked)
+  if (execution || kaiScriptActive()) return; // cinematic: no player input (held keys still tracked)
   if (e.code==='KeyC') cycleStance();
   if (e.code==='KeyY') cycleWeather();
   if (e.code==='Digit1'){ setWeaponVariant('Glock'); }
@@ -2761,9 +3511,9 @@ addEventListener('keydown', e=>{
   if (e.code==='Space'){ e.preventDefault(); if (grounded && !crawling && !rolling){ vy=7.5; grounded=false; playPlayerOneShot('jump'); } }
 });
 addEventListener('keyup', e=>{ keys[e.code]=false; });
-addEventListener('mousemove', e=>{ if (!locked || execution) return; yaw -= e.movementX*0.0022; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*0.0022)); });
+addEventListener('mousemove', e=>{ if (!locked || execution || kaiScriptActive()) return; yaw -= e.movementX*0.0022; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*0.0022)); });
 addEventListener('mousedown', e=>{
-  if (!locked || execution) return;
+  if (!locked || execution || kaiScriptActive()) return;
   if (e.button===2) aiming = true;
   if (e.button===0) tryShoot();
 });
@@ -2771,10 +3521,11 @@ addEventListener('mouseup', e=>{ if (e.button===2) aiming=false; });
 addEventListener('contextmenu', e=>e.preventDefault());
 // Sniper zoom (deathmatch, 2026-11-27): the mouse wheel cycles 2x/4x
 // while the sniper rifle is equipped. No wheel binding existed here.
-addEventListener('wheel', e=>{ if (!execution && dmAnyMode && weaponVariant==='SniperRifle'){ e.preventDefault(); cycleDmZoom(); } }, { passive: false });
+addEventListener('wheel', e=>{ if (!execution && !kaiScriptActive() && dmAnyMode && weaponVariant==='SniperRifle'){ e.preventDefault(); cycleDmZoom(); } }, { passive: false });
 document.getElementById('startBtn').addEventListener('click', ()=>{
   ensureAudio(); // unlock audio on the same gesture that starts the game
   document.getElementById('overlay').style.display='none';
+  startKaiIntro(); // mission only; no-op in deathmatch / after the intro
   // Mobile: start directly with touch controls — do NOT require pointer lock,
   // which phones do not support. Desktop keeps the existing pointer-lock flow.
   if (isTouchDevice || touchForced){
@@ -2784,7 +3535,7 @@ document.getElementById('startBtn').addEventListener('click', ()=>{
     canvas.requestPointerLock();
   }
 });
-document.addEventListener('pointerlockchange', ()=>{ locked = document.pointerLockElement===canvas; if (!touchMode && !gp.seen && !locked && !gameOver && !won) document.getElementById('overlay').style.display='flex'; });
+document.addEventListener('pointerlockchange', ()=>{ locked = document.pointerLockElement===canvas; if (!touchMode && !gp.seen && !locked && !gameOver && !won && !kaiScriptActive()) document.getElementById('overlay').style.display='flex'; }); // unskippable: losing pointer lock never interrupts a beat
 
 // ---------- Gamepad (PS4 DualShock 4, Bluetooth) ----------
 // Same actions as the keyboard / touch buttons — left stick moves,
@@ -2803,7 +3554,7 @@ function pollGamepad(dt) {
   }
   if (gameOver || won) return;
   if (document.getElementById('overlay').style.display !== 'none') return;
-  if (execution) { aiming = false; return; } // cinematic: controller input locked
+  if (execution || kaiScriptActive()) { aiming = false; return; } // cinematic: controller input locked
   // Right stick: camera look (same as pointer-lock mouse look).
   if (gp.rx || gp.ry) {
     yaw -= gp.rx * GP.LOOK_SPEED * dt;
@@ -2963,7 +3714,7 @@ function updateMeleeStepIn(sw, dt){
 // by the impact freeze); dt ages the queued press (hit-stop scaled,
 // so the freeze cannot make a good press go stale either).
 function updateMeleeCombat(chainDt, dt, now){
-  if (gameOver || won || chokeholdTakedown || takedownCine || execution){
+  if (gameOver || won || chokeholdTakedown || takedownCine || execution || kaiScriptActive()){
     clearActionBuffer();
     if (meleeSwing && !meleeSwing.hitDone) meleeSwing.hitDone = true; // no late hit out of a takedown
     if (gameOver || won) meleeSwing = null;
@@ -2997,7 +3748,7 @@ function meleeHit(dmg, range, kind = 'fist'){
   // Guards are hidden and frozen in deathmatch; the knife is its melee.
   // Without this gate a punch or kick could damage a hidden guard and
   // hit-stop a relay match.
-  if (dmAnyMode || execution) return null; // deathmatch excluded; no new hits mid-cinematic
+  if (dmAnyMode || execution || kaiScriptActive()) return null; // deathmatch excluded; no new hits mid-cinematic
   range = range || 2.0;
   const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   let best = null, bestD = range;
@@ -3010,6 +3761,19 @@ function meleeHit(dmg, range, kind = 'fist'){
     if (d < bestD){ best = g; bestD = d; }
   }
   if (!best) return null;
+  // Cinematic fist finish: a melee/kick killing blow on Kai in the
+  // fists phase locks into the scripted finishing combination (its
+  // own path — executions still never trigger on Kai). Gunfire kills
+  // skip this entirely and go straight to Outro A via checkKaiMission.
+  if (best.isKai && best.phase === 'fists' && best.hp - dmg <= 0 &&
+      startKaiFistFinish(kind)){
+    best.meter = 100; best.state = 'ALERT'; best.lastKnown = player.position.clone();
+    const chest = best.group.position.clone(); chest.y += 1.3;
+    spawnBloodMist(chest); spawnBloodSpatter(chest);
+    playSfx(pickSfx(SFX_FILES.hit));
+    playSfx(pickSfx(SFX_FILES.enemyHitVocal));
+    return best;
+  }
   // Automatic execution: a killing close-combat blow on an aware guard.
   // Kai (isKai) is explicitly excluded — boss death stays the win flow.
   const executing = best.hp - dmg <= 0 && best.state === 'ALERT' && !best.isKai &&
@@ -3028,7 +3792,7 @@ function meleeHit(dmg, range, kind = 'fist'){
   return best;
 }
 function doMelee(fromBuffer){
-  if (execution){ clearActionBuffer(); return; }
+  if (execution || kaiScriptActive()){ clearActionBuffer(); return; }
   if (!fromBuffer && takedownAvailable()){ clearActionBuffer(); tryTakedown(); return; }
   if (gameOver || won){ clearActionBuffer(); return; }
   noteActivity();
@@ -3068,7 +3832,7 @@ const KICK_DMG = 60, KICK_RANGE = 2.5, KICK_RATE = 0.6, KICK_HIT_T = 0.65;
 const KICK_RECOVER = 2.0 / KICK_RATE + 0.2; // clip length at 0.6x + recovery
 let kickUntil = 0, kickHitDone = true;
 function doKick(fromBuffer){
-  if (execution){ clearActionBuffer(); return; }
+  if (execution || kaiScriptActive()){ clearActionBuffer(); return; }
   if (gameOver || won){ clearActionBuffer(); return; }
   const now = performance.now();
   if (now < reloadUntil) return; // cannot kick while reloading
@@ -3096,7 +3860,7 @@ function kickHit(){
   // range) is just a whiff — no damage, no hit-stop.
   const g = meleeHit(KICK_DMG, KICK_RANGE, 'kick');
   if (!g) return;
-  if (execution) return; // fatality holds him; no hit-stop/knockback out of the cinematic
+  if (execution || kaiScriptActive()) return; // cinematic holds him; no hit-stop/knockback out of it
   hitStopT = HITSTOP_T; timeScale = HITSTOP_SCALE; // impact beat, even on a kill
   if (g.dead) return; // the death animation handles a killed guard
   // Knockback: ~1.6 m away from the player (8 m/s decaying at 5/s),
@@ -3190,7 +3954,7 @@ function updateExecution(rawDt){
     }
   }, { passive: true });
   canvas.addEventListener('touchmove', (e)=>{
-    if (!touchMode || execution) return;
+    if (!touchMode || execution || kaiScriptActive()) return;
     for (const t of e.changedTouches){
       if (t.identifier === lookId){
         yaw -= (t.clientX - lookLastX) * 0.0042;
@@ -3204,13 +3968,13 @@ function updateExecution(rawDt){
   let lastTouchBtn = 0;
   function bindBtn(id, onDown, onUp){
     const el = document.getElementById(id); if (!el) return;
-    el.addEventListener('touchstart', (e)=>{ e.preventDefault(); if (execution) return; lastTouchBtn = Date.now(); onDown && onDown(); }, { passive: false });
+    el.addEventListener('touchstart', (e)=>{ e.preventDefault(); if (execution || kaiScriptActive()) return; lastTouchBtn = Date.now(); onDown && onDown(); }, { passive: false });
     el.addEventListener('touchend', (e)=>{ e.preventDefault(); onUp && onUp(); }, { passive: false });
     el.addEventListener('touchcancel', ()=>{ onUp && onUp(); });
     // Desktop click fallback for the touch buttons (e.g. testing on desktop).
     // Ignored shortly after a real touch, so a synthetic click after a tap
     // cannot double-toggle Aim/Crouch or double-fire.
-    el.addEventListener('click', (e)=>{ e.preventDefault(); if (execution || Date.now() - lastTouchBtn < 600) return; onDown && onDown(); onUp && onUp(); });
+    el.addEventListener('click', (e)=>{ e.preventDefault(); if (execution || kaiScriptActive() || Date.now() - lastTouchBtn < 600) return; onDown && onDown(); onUp && onUp(); });
   }
   // FIRE (2026-11-14): aim is a precursor to shooting, so there is no
   // separate AIM button — holding FIRE aims (camera + spread tighten)
@@ -3953,7 +4717,7 @@ function deathmatchShoot(){
   if(ammoInMag<=0&&!DM_CONSUMABLES.has(weaponVariant))startReload();
 }
 function tryShoot(){
-  if (execution) return;
+  if (execution || kaiScriptActive()) return;
   if(dmAnyMode){deathmatchShoot();return;}
   noteActivity(); // shooting ends any idle orbit
   const now = performance.now();
@@ -4055,7 +4819,7 @@ function tryShoot(){
   noiseAlert(26, true);
 }
 function tryTakedown(){
-  if (execution) return;
+  if (execution || kaiScriptActive()) return;
   noteActivity(); // a takedown ends any idle orbit
   if (gameOver || won) return;
   if (carriedBody) return; // carrying a body: drop it first (KeyG / CARRY)
@@ -4163,7 +4927,7 @@ function startChokeholdTakedown(g){
 }
 let rollCooldownUntil = 0;
 function tryRoll(){
-  if (execution) return;
+  if (execution || kaiScriptActive()) return;
   // Dodge roll (movement stream 2026-11-14): X on keyboard, ROLL on touch.
   // Rolls in the current move direction, else straight ahead (camera
   // forward). One-shot clip is Run To Rolling (1.9 s); the movement burst
@@ -4220,7 +4984,7 @@ function nearestDeadGuard(maxD){
   return best;
 }
 function toggleCarryDrop(){
-  if (execution) return;
+  if (execution || kaiScriptActive()) return;
   noteActivity(); // picking up / dropping a body ends any idle orbit
   if (gameOver || won) return;
   if (carriedBody){ dropCarriedBody(); return; }
@@ -4383,7 +5147,7 @@ function exitCover(){
   inCover = false; coverNx = 0; coverNz = 0;
 }
 function tryInteract(){
-  if (gameOver || won || dmAnyMode || execution) return;
+  if (gameOver || won || dmAnyMode || execution || kaiScriptActive()) return;
   // Kai mission: nothing to pick up, nowhere to exfil — USE is cover only.
   if (inCover){ exitCover(); return; }
   // Near a wall, USE takes cover (back against the wall, facing out).
@@ -4417,15 +5181,16 @@ function playerStealthFactor(){
   return 1.0;
 }
 function updateGuard(g, dt, now){
-  if (g.dead){ if (g.deathPlaying && g.mixer){ try { g.mixer.update(dt); } catch (e) {} return; } if (g.mixer && !g.mixerStopped){ try { g.mixer.stopAllAction(); } catch (e) {} g.mixerStopped = true; } return; }
+  if (g.dead){ if (g.isKai && kaiScriptActive()) return; // script owns his mixer
+    if (g.deathPlaying && g.mixer){ try { g.mixer.update(dt); } catch (e) {} return; } if (g.mixer && !g.mixerStopped){ try { g.mixer.stopAllAction(); } catch (e) {} g.mixerStopped = true; } return; }
   // Chokehold takedown: the guard is frozen (AI off, victim clip playing)
   // for the 10.9 s chokehold — no patrol, no detection, no movement. The
   // victim clip's own mixer update runs in updateGuardAnimation's
   // chokehold branch; here we only stop the AI from moving/seeing him.
   if (g.inChokehold) return;
-  // Cinematic beat: Kai holds his attack while the camera frames him
-  // drawing his saber / dropping it.
-  if (g.isKai && kaiCine) return;
+  // Cinematic script: Kai holds everything while a beat runs, and
+  // before the intro hands over control he simply waits on the pad.
+  if (g.isKai && (kaiScriptActive() || !kaiFightStarted)) return;
   const p = player.position, gp = g.group.position;
   // Heavy kick knockback: the guard slides away from the player,
   // decaying (8 m/s at 5/s ≈ 1.6 m total), with collision so it cannot
@@ -4660,6 +5425,7 @@ function animate(){
   // 1.0x. Only the gameplay dt is scaled — weather/sky and the idle
   // orbit keep real-time timing.
   updateExecution(rawDt);
+  updateKaiScript(rawDt); // Kai cinematic script (unskippable, real time)
   if (headshotSlowT > 0) headshotSlowT -= rawDt;
   if (takedownSlowT > 0) takedownSlowT -= rawDt;
   if (hitStopT > 0) hitStopT -= rawDt;
@@ -4723,7 +5489,7 @@ function animate(){
     if (gp.connected) { fx += gp.lx; fz += -gp.ly; }
     // Chokehold takedown: Kyle is planted for the 10.9 s choke — no walking
     // away mid-choke (the clip is positional; moving would break the hold).
-    if (chokeholdTakedown || execution){ fx = 0; fz = 0; } // planted during cinematics
+    if (chokeholdTakedown || execution || kaiScriptActive()){ fx = 0; fz = 0; } // planted during cinematics
     const moving = fx!==0 || fz!==0;
     if (rolling){
       // Dodge roll: fixed-direction burst, steering locked, collision kept.
@@ -4854,7 +5620,7 @@ function animate(){
     let leanTarget = 0;
     // Lean works while aiming, and from cover to peek out (in cover the
     // player is not necessarily aiming, so cover counts as a lean stance).
-    if ((aiming || inCover) && !crawling && !rolling && !execution){
+    if ((aiming || inCover) && !crawling && !rolling && !execution && !kaiScriptActive()){
       if (touchLean !== 0) leanTarget = touchLean;
       else if (gpLean !== 0) leanTarget = gpLean;
       else if (keys['KeyQ'] && !keys['KeyE']) leanTarget = -1;
@@ -4866,7 +5632,7 @@ function animate(){
     currentAnim = animStateName(moving, sprinting, fx, fz, turnDir);
     // Drive the FBX state machine from game state. Jump is a one-shot
     // (triggered on Space), not a loop — fall is the airborne loop.
-    if (currentAnim !== 'jump') updatePlayerAnimation(currentAnim, weapon, aiming, crouching);
+    if (currentAnim !== 'jump' && !kaiScriptActive()) updatePlayerAnimation(currentAnim, weapon, aiming, crouching); // script drives player clips during beats
     if(!dmAnyMode){
       inDuct = inDuctZone(player.position.x, player.position.z);
       guards.forEach(g=>updateGuard(g,dt,now));
@@ -4875,7 +5641,7 @@ function animate(){
     }
     updateCarriedBody();
     updateStealthButtons();
-    if(!dmAnyMode)updateCameras(dt);
+    if(!dmAnyMode && kaiFightStarted && !kaiScriptActive())updateCameras(dt);
     if(deathmatchMode&&dmClient&&dmStarted&&!dmPaused&&health>0&&now-dmLastSent>=50){dmLastSent=now;dmLastSentX=player.position.x;dmLastSentZ=player.position.z;dmLastSentYaw=yaw;dmClient.send('move',{x:player.position.x,z:player.position.z,yaw});}
     // Global detection is the worst guard meter (cameras add on top).
     let worst = detection; guards.forEach(g=>{ worst=Math.max(worst,g.meter); });
@@ -4902,13 +5668,16 @@ function animate(){
   skybox.position.copy(camera.position);
   const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const overlayHidden = document.getElementById('overlay').style.display === 'none';
-  const orbiting = idleOrbitActive(rawDt, !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden && !execution);
+  const orbiting = idleOrbitActive(rawDt, !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden && !execution && !kaiScriptActive());
   // Crosshair fades out while the idle cinematic orbits (the CSS
   // transition makes it a slow ~0.5 s fade), and back in for normal play.
-  document.getElementById('cross').style.opacity = orbiting ? '0' : '.85';
+  document.getElementById('cross').style.opacity = (orbiting || kaiScriptActive()) ? '0' : '.85';
   let camPos;
   let camLerp = 0.35, camLook = null;
-  if (execution){
+  const _scriptCam = kaiScriptCamera();
+  if (_scriptCam){
+    camPos = _scriptCam.pos; camLook = _scriptCam.look; camLerp = _scriptCam.lerp;
+  } else   if (execution){
     // Execution camera: same side-profile shot as the takedown killshot,
     // blending back to normal framing over the last EXEC_CAM_RETURN_T.
     const g = execution.guard;
@@ -4938,28 +5707,6 @@ function animate(){
     const side = new THREE.Vector3(-fwd.z, 0, fwd.x);
     camPos = mid.clone().addScaledVector(side, 3.5); camPos.y += 0.6;
     camLerp = 0.12; camLook = mid;
-  } else if (kaiCine){
-    // Kai phase-change cinematic (~2.5 s): low three-quarter shot of
-    // Kai, slow push-in from 5.5 m to 4 m. Expires in the loop below
-    // (kaiCine = null), and the follow camera resumes via its lerp.
-    const kg = guards.find(g=>g.isKai);
-    if (kg && !kg.dead){
-      const _t = 1 - Math.max(0, kaiCine.until - performance.now()) / 2500;
-      const _toP = player.position.clone().sub(kg.group.position).setY(0).normalize();
-      const _side = new THREE.Vector3(-_toP.z, 0, _toP.x);
-      const _d = 5.5 - 1.5 * _t;
-      camPos = kg.group.position.clone().addScaledVector(_toP, _d * 0.7).addScaledVector(_side, _d * 0.7);
-      camPos.y = kg.group.position.y + 1.1 + 0.4 * (1 - _t);
-      camLerp = 0.08; camLook = kg.group.position.clone(); camLook.y += 1.4;
-    } else {
-      // Kai died mid-beat (player kept shooting): end the cinematic and
-      // fall back to the normal follow cam instead of lerping nowhere.
-      kaiCine = null;
-      camPos = player.position.clone().addScaledVector(back, aiming?CAM_AIM_BACK:CAM_HIP_BACK).addScaledVector(right, aiming?CAM_AIM_RIGHT:CAM_HIP_RIGHT);
-      camPos.addScaledVector(right, leanAmt * 0.5);
-      camPos.y = player.position.y + (crawling?0.9:(crouching?1.6:2.1)) + Math.sin(pitch)*1.2;
-    }
-    if (kaiCine && performance.now() >= kaiCine.until) kaiCine = null;
   } else if (chokeholdTakedown){
     // Rear chokehold camera: same side profile shot as the killshot, so
     // the choke reads clearly — Kyle behind the guard, forearm across
