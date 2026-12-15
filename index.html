@@ -2174,6 +2174,13 @@ function soloShootResolve(dir){
   return { point: camera.position.clone().addScaledVector(dir, 60), group: null, hit: false };
 }
 let yaw = -Math.PI/4, pitch = 0.12, vy = 0, grounded = true, crouching = false, aiming = false;
+// Over-the-shoulder camera offsets (2026-12-15, Kyle: aiming with any
+// weapon brings the camera closer over the shoulder): hip fire sits
+// CAM_HIP_BACK m behind and CAM_HIP_RIGHT m right of the player;
+// aiming pulls in to CAM_AIM_BACK / CAM_AIM_RIGHT. The lerp in
+// animate() smooths the pull-in. Tune closer/farther here.
+const CAM_HIP_BACK = 3.4, CAM_HIP_RIGHT = 1.1;
+const CAM_AIM_BACK = 1.3, CAM_AIM_RIGHT = 0.65;
 // ---------- Movement stream (2026-11-14): lean / crawl / roll / sneak ----------
 // crawling = prone (third C stance); sneaking = quiet-mode flag (composes
 // with crouch, shares the Sneaking_Forward clip with crouch-walk — no
@@ -5365,7 +5372,7 @@ function animate(){
   } else if (orbiting) {
     camPos = orbitCamPos(new THREE.Vector3());
   } else {
-    camPos = player.position.clone().addScaledVector(back, aiming?2.2:3.4).addScaledVector(right, aiming?0.9:1.1);
+    camPos = player.position.clone().addScaledVector(back, aiming?CAM_AIM_BACK:CAM_HIP_BACK).addScaledVector(right, aiming?CAM_AIM_RIGHT:CAM_HIP_RIGHT);
     camPos.addScaledVector(right, leanAmt * 0.5); // lean shifts the view sideways to peek
     camPos.y = player.position.y + (crawling?0.9:(crouching?1.6:2.1)) + Math.sin(pitch)*1.2;
   }
