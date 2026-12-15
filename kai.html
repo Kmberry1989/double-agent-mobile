@@ -91,6 +91,23 @@
   #kaiSubtitle .name{color:#ffd97a;font-weight:700;margin-bottom:4px}
   #kaiSubtitle .line{font-size:16px;line-height:1.45;min-height:1.45em}
   body.kai-cine #touchUI{display:none !important}
+  /* Kai cinematics watch mode (?watch=cinematics, launched from the
+     viewer): the mission scene and beats with no combat loops. Combat
+     HUD and controls never show; the beat menu exists only at rest,
+     and the fade covers held resets between beats. */
+  body.kai-watch #overlay,body.kai-watch #hud,body.kai-watch #objectives,body.kai-watch #minimap,body.kai-watch #cross,body.kai-watch #touchUI,body.kai-watch #dmHud,body.kai-watch #scopeUI{display:none !important}
+  #kaiWatchFade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9}
+  #kaiWatchMenu{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10;width:min(700px,94vw);box-sizing:border-box;background:rgba(8,12,16,.9);border:1px solid #8a6b3a;border-radius:14px;padding:16px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.55)}
+  #kaiWatchMenu[hidden]{display:none}
+  #kaiWatchMenu h1{margin:0 0 4px;font-size:22px;letter-spacing:2px;color:#ffd27a}
+  #kaiWatchMenu p{margin:0 0 12px;font-size:13px;color:#c8d2cc}
+  #kaiWatchMenu .watchGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  #kaiWatchMenu button{font-size:14px;padding:10px 8px;background:#222;color:#eee;border:1px solid #555;border-radius:8px;cursor:pointer}
+  #kaiWatchMenu button:hover:not(:disabled),#kaiWatchMenu button:focus-visible:not(:disabled){border-color:#ffd27a;color:#ffd27a}
+  #kaiWatchMenu button:disabled{opacity:.45;cursor:default}
+  #kaiWatchPlayAll{width:100%;margin-bottom:8px;background:#ffd27a !important;color:#111 !important;border-color:#ffd27a !important;font-weight:700}
+  #kaiWatchMenu .watchBack{display:inline-block;margin-top:12px;color:#ffd27a;font-size:14px}
+  @media (max-width:760px){#kaiWatchMenu{bottom:10px;padding:12px}#kaiWatchMenu .watchGrid{grid-template-columns:repeat(2,1fr)}#kaiWatchMenu h1{font-size:19px}}
   #objectives p{margin:4px 0;font-size:14px}
   #objectives .done{color:#7dff9a;text-decoration:line-through}
   #minimap{position:fixed;right:16px;top:16px;z-index:5;background:rgba(0,0,0,.6);border:1px solid #445}
@@ -137,6 +154,23 @@
 <div id="kaiBar"><div id="kaiBarName">KAI — THE DOPPELGÄNGER</div><div class="bar"><i id="kaiBarFill"></i></div><div id="kaiPhase" style="font-size:12px;color:#ffd27a;margin-top:4px">DUAL GOLD LUGERS — RANGED</div></div>
 <div id="kaiFlash"></div>
 <div id="kaiSubtitle"><div class="name" id="kaiSubName"></div><div class="line" id="kaiSubLine"></div></div>
+<div id="kaiWatchFade" aria-hidden="true"></div>
+<section id="kaiWatchMenu" aria-label="Kai cinematics" hidden>
+  <h1>KAI — CINEMATICS</h1>
+  <p>Watch mode — the full script, without the combat.</p>
+  <button id="kaiWatchPlayAll" type="button">Play all</button>
+  <div class="watchGrid">
+    <button type="button" data-watch-beat="intro">Intro — already waiting</button>
+    <button type="button" data-watch-beat="taunt">Mirror taunt</button>
+    <button type="button" data-watch-beat="saberDraw">Saber draw</button>
+    <button type="button" data-watch-beat="breaking">Breaking point</button>
+    <button type="button" data-watch-beat="saberDrop">Saber disarm</button>
+    <button type="button" data-watch-beat="stagger">The stagger</button>
+    <button type="button" data-watch-beat="fistFinish">Fist finish</button>
+    <button type="button" data-watch-beat="outro">Outro — the question</button>
+  </div>
+  <a class="watchBack" href="viewer.html">Back to viewer</a>
+</section>
 <div id="dmHud"><strong id="dmScore">Deathmatch · connecting</strong><div id="dmStatus">Waiting for relay</div><div id="dmAmmo">Glock · 12 / 12</div></div>
 <div id="scopeUI"><div id="scopeWrap"><div id="scopeRing"></div><img id="crosshairImg" src="assets/ui/crosshair-sniper.png" alt=""></div><div id="zoomLabel">2x</div></div>
 <div id="touchUI" aria-label="Touch controls">
@@ -188,6 +222,12 @@ const deathmatchMode = dmParams.get('mode') === 'deathmatch';
 const soloAiMode = dmParams.get('mode') === 'solo-ai';
 const coopMode = deathmatchMode && dmParams.get('coop') === '1';
 const dmAnyMode = deathmatchMode || soloAiMode;
+// Kai cinematics watch mode (viewer launch, Kyle 2026-12-15): the same
+// helipad and scripted beats, back-to-back with no combat loops. A
+// deathmatch/solo param always wins, so watch can never leak into a
+// match; without the param the mission is exactly as before.
+const kaiWatchMode = !dmAnyMode && dmParams.get('watch') === 'cinematics';
+if (kaiWatchMode){ document.body.classList.add('kai-watch'); document.title = 'Kai Cinematics — Watch Mode | Undercover: Double Agent'; }
 const dmBotCount = (soloAiMode || coopMode) ? cleanBotCount(dmParams.get('bots')) : 0;
 const dmBotDifficulty = cleanDifficulty(dmParams.get('difficulty'));
 let dmClient = null, dmSlot = -1, dmPlayers = [null,null], dmLastSent = 0, dmStarted = false, dmPaused = false, dmFinished = false, dmLastSentX = null, dmLastSentZ = null, dmLastSentYaw = null;
@@ -1966,7 +2006,10 @@ function applyKaiTexture(obj){
 }
 function kaiAttachPhaseWeapons(g, phase){
   if (!g || !g.realModel) return;
-  // Detach the old phase weapons first.
+  // Detach the old phase weapons first. The generation token also
+  // drops a same-phase load that was still in flight across a reset
+  // (watch-mode beat staging), so weapons never duplicate.
+  const gen = (g.kaiWeaponGen = (g.kaiWeaponGen || 0) + 1);
   (g.kaiWeapons || []).forEach((p)=>{ if (p && p.parent) p.parent.remove(p); });
   g.kaiWeapons = [];
   const spec = KAI_WEAPONS[phase]; if (!spec) return;
@@ -1974,7 +2017,7 @@ function kaiAttachPhaseWeapons(g, phase){
   const attachOne = (file, side)=>{
     gltfLoader.load('assets/weapons/' + file, (gltf)=>{
       // Stale-load guard: the phase (or Kai) may have changed while loading.
-      if (g.dead || g.phase !== phase) return;
+      if (g.kaiWeaponGen !== gen || g.dead || g.phase !== phase) return;
       const pivot = new THREE.Group(); pivot.add(gltf.scene);
       if (!fitWeapon(gltf.scene)) return;
       const hand = side === 'left' ? findLeftHandBone(g.realModel) : findHandBone(g.realModel);
@@ -2139,7 +2182,7 @@ function kaiFlashPhase(text){
 // front is dropped, never played late.
 const KAI_BEAT_PRIORITY = { intro: 0, saberDraw: 1, saberDrop: 1, taunt: 2, breaking: 2, stagger: 2, fistFinish: 0, outro: 0 };
 function queueKaiBeat(id){
-  if (dmAnyMode || kaiBeatFired[id]) return;
+  if (dmAnyMode || kaiWatchMode || kaiBeatFired[id]) return;
   if (kaiScript && kaiScript.id === id) return;
   if (kaiBeatQueue.indexOf(id) >= 0) return;
   kaiBeatFired[id] = true;
@@ -2162,7 +2205,7 @@ function kaiBeatStillValid(id){
   return false;
 }
 function startNextKaiBeat(){
-  if (kaiScript || dmAnyMode || gameOver) return;
+  if (kaiScript || dmAnyMode || kaiWatchMode || gameOver) return;
   if (execution || takedownCine || chokeholdTakedown) return; // wait out other cinematics
   while (kaiBeatQueue.length){
     const id = kaiBeatQueue.shift();
@@ -2302,10 +2345,11 @@ function finishKaiBeat(){
     if (g.phase === 'lugers' && g.reloadUntil) g.reloadUntil += elapsedMs;
     if (reloadUntil) reloadUntil += elapsedMs;
     if (!g.dead){ g.group.position.y = CHAR_LIFT; g.group.rotation.x = 0; }
-    if (g.cone && !g.dead) g.cone.visible = true;
+    if (g.cone && !g.dead && !kaiWatchMode) g.cone.visible = true;
     g.meleeT = performance.now(); // no instant attack the frame it ends
     g.shotT = performance.now();
   }
+  if (kaiWatchMode){ kaiWatchBeatFinished(beat.id); return; }
   if (beat.id === 'intro'){
     // Hand over control with today's exact fight setup.
     player.position.set(0, CHAR_LIFT, 14);
@@ -2492,6 +2536,7 @@ function updateKaiScript(rawDt){
       kaiSetPhaseState(g, 'fists');
       kaiFlashPhase('KAI DROPS HIS SABER');
       const saber = d.saber;
+      if (saber) saber.userData.kaiDroppedSaber = true; // deck prop; watch resets can find it
       g.kaiWeapons = [];
       if (saber && saber.parent){
         scene.attach(saber); // world transform preserved, then it flies
@@ -2709,7 +2754,7 @@ function kaiScriptCamera(){
 // mid-fight beats are cleared; Outro A follows the finish directly.
 function startKaiFistFinish(kind){
   const g = kaiRef();
-  if (dmAnyMode || !g || g.dead || g.phase !== 'fists') return false;
+  if (dmAnyMode || kaiWatchMode || !g || g.dead || g.phase !== 'fists') return false;
   if (kaiBeatFired.fistFinish || kaiScript) return false;
   kaiBeatFired.fistFinish = true;
   kaiFistFinishKind = kind || 'fist';
@@ -2719,11 +2764,11 @@ function startKaiFistFinish(kind){
   return !!kaiScript;
 }
 function startKaiIntro(){
-  if (dmAnyMode || kaiBeatFired.intro || kaiFightStarted) return;
+  if (dmAnyMode || kaiWatchMode || kaiBeatFired.intro || kaiFightStarted) return;
   queueKaiBeat('intro');
 }
 function checkKaiMission(now){
-  if (gameOver || won || dmAnyMode) return;
+  if (gameOver || won || dmAnyMode || kaiWatchMode) return;
   const kai = kaiRef();
   if (!kai) return;
   if (kaiScript && (kaiScript.id === 'fistFinish' || kaiScript.id === 'outro')) return;
@@ -2751,6 +2796,237 @@ function checkKaiMission(now){
   if (kai.hp <= KAI_TAUNT_HP) queueKaiBeat('taunt');
   if (kai.hp <= KAI_BREAKING_HP) queueKaiBeat('breaking');
   if (kai.hp <= KAI_STAGGER_HP) queueKaiBeat('stagger');
+}
+
+// ---------- Kai cinematics watch mode (?watch=cinematics) ----------
+// Viewer-launched playback of the exact mission script with the combat
+// loops removed: same helipad, rain, floodlights, camera work and
+// subtitles. Beats reuse beginKaiBeat/updateKaiScript unchanged; watch
+// mode only stages each beat (positions, phase, HP, weapons, props,
+// floodlight dim) behind a brief fade-held reset and sequences them.
+// The menu is navigation at rest only — once a beat starts there is no
+// input path that can cut it short (Kyle's unskippable rule).
+const KAI_WATCH_BEATS = ['intro', 'taunt', 'saberDraw', 'breaking', 'saberDrop', 'stagger', 'fistFinish', 'outro'];
+const KAI_WATCH_STAGE = {
+  intro:      { phase: 'lugers', hp: 300, dim: 1,    player: [0, 17.2], kai: [0, -13], kaiYaw: Math.PI, aim: false },
+  taunt:      { phase: 'lugers', hp: 200, dim: 1,    player: [0, 14],   kai: [0, -13], kaiYaw: 0,       aim: true },
+  saberDraw:  { phase: 'lugers', hp: 150, dim: 1,    player: [0, 14],   kai: [0, -13], kaiYaw: 0,       aim: true },
+  breaking:   { phase: 'saber',  hp: 100, dim: 1,    player: [0, 14],   kai: [0, -13], kaiYaw: 0,       aim: true },
+  saberDrop:  { phase: 'saber',  hp: 75,  dim: 1,    player: [0, 5],    kai: [0, 0],   kaiYaw: 0,       aim: false },
+  stagger:    { phase: 'fists',  hp: 50,  dim: 0.62, player: [0, 5],    kai: [0, 1.8], kaiYaw: 0,       aim: false },
+  fistFinish: { phase: 'fists',  hp: 1,   dim: 0.62, player: [0, 5],    kai: [0, 3.4], kaiYaw: 0,       aim: false },
+  outro:      { phase: 'fists',  hp: 0,   dim: 0.62, player: [0, 5],    kai: [0, 0],   kaiYaw: 0,       aim: false },
+};
+let kaiWatchQueue = [];        // beats still to play in this run
+let kaiWatchTransition = null; // { next, t, dur, staged, wait, camPos, camLook }
+let kaiWatchRestCam = null;    // held framing at rest / during a reset
+function kaiWatchSetMenu(visible){
+  const menu = document.getElementById('kaiWatchMenu');
+  if (!menu) return;
+  menu.hidden = !visible;
+  menu.querySelectorAll('button').forEach((b)=>{ b.disabled = !visible; });
+}
+function kaiWatchShowMenu(preserveCam){
+  kaiWatchTransition = null;
+  const fade = document.getElementById('kaiWatchFade');
+  if (fade) fade.style.opacity = '0';
+  document.body.classList.remove('kai-cine');
+  if (!preserveCam){
+    const g = kaiRef();
+    const look = g ? player.position.clone().add(g.group.position).multiplyScalar(0.5) : new THREE.Vector3(0, 1.4, -13);
+    look.y = 1.3;
+    kaiWatchRestCam = { pos: camera.position.clone(), look };
+  }
+  kaiWatchSetMenu(true);
+}
+function kaiWatchStageCamera(id){
+  const g = kaiRef();
+  const pp = player.position, gp = g ? g.group.position : new THREE.Vector3(0, CHAR_LIFT, -13);
+  let pos, look;
+  if (id === 'intro'){
+    pos = new THREE.Vector3(2.3, 2.25, 20.6);
+    look = new THREE.Vector3(0, 1.5, -13);
+  } else if (id === 'taunt' || id === 'saberDraw' || id === 'breaking'){
+    const toPlayer = new THREE.Vector3(pp.x - gp.x, 0, pp.z - gp.z).normalize();
+    const side = new THREE.Vector3(-toPlayer.z, 0, toPlayer.x);
+    pos = gp.clone().addScaledVector(toPlayer, 4.2).addScaledVector(side, 1.5);
+    pos.y = gp.y + 1.9;
+    look = gp.clone(); look.y += 1.55;
+  } else {
+    const mid = pp.clone().add(gp).multiplyScalar(0.5);
+    const axis = new THREE.Vector3(gp.x - pp.x, 0, gp.z - pp.z);
+    if (axis.lengthSq() < 0.01) axis.set(0, 0, -1); axis.normalize();
+    const side = new THREE.Vector3(-axis.z, 0, axis.x);
+    pos = mid.clone().addScaledVector(side, id === 'outro' ? 6.2 : 5.0).addScaledVector(axis, -1.0);
+    pos.y = 2.1;
+    look = mid.clone(); look.y = 1.3;
+  }
+  kaiWatchRestCam = { pos, look };
+  camera.position.copy(pos);
+  camera.lookAt(look);
+}
+function kaiWatchRestoreCrates(){
+  for (const c of kaiCrates){
+    if (scene.children.indexOf(c.mesh) < 0) scene.add(c.mesh);
+    c.mesh.visible = true;
+    if (obstacles.indexOf(c) < 0) obstacles.push(c);
+    if (losMeshes.indexOf(c.mesh) < 0) losMeshes.push(c.mesh);
+  }
+}
+function kaiWatchClearKaiWeapons(g, preserveDropped){
+  g.kaiWeaponGen = (g.kaiWeaponGen || 0) + 1; // drop in-flight loads
+  (g.kaiWeapons || []).forEach((p)=>{ if (p && p.parent) p.parent.remove(p); });
+  g.kaiWeapons = [];
+  if (!preserveDropped){
+    scene.children.slice().forEach((o)=>{ if (o.userData && o.userData.kaiDroppedSaber) scene.remove(o); });
+  }
+}
+function kaiWatchResetAnimations(g, aim){
+  hideKaiSubtitle();
+  stopKaiCineClip();
+  if (g.deathAction){ try { g.deathAction.stop(); } catch (e) {} g.deathAction = null; }
+  g.deathPlaying = false; g.mixerStopped = false;
+  if (g.guardActions && g.guardActions.idle){
+    g.guardActions.idle.reset().fadeIn(0.12).play(); g.guardLoop = 'idle';
+  }
+  if (playerOneShot){ try { playerOneShot.stop(); } catch (e) {} playerOneShot = null; playerOneShotName = null; }
+  if (playerHeldPose && playerActions[playerHeldPose]) playerActions[playerHeldPose].stop();
+  playerHeldPose = null;
+  playerDesiredLoop = aim ? 'aimPistol' : 'idle';
+  playPlayerLoop(playerDesiredLoop, 0.15);
+}
+function kaiWatchStageBeat(id){
+  const g = kaiRef(); if (!g) return;
+  const cfg = KAI_WATCH_STAGE[id]; if (!cfg) return;
+  kaiBeatQueue.length = 0;
+  Object.keys(kaiBeatFired).forEach((k)=>{ delete kaiBeatFired[k]; });
+  gameOver = false; won = false; health = 100; detection = 0;
+  aiming = cfg.aim; rolling = false; crouching = false; crawling = false;
+  sneaking = false; inCover = false; leanAmt = 0; vy = 0; grounded = true;
+  reloadUntil = 0; ammoInMag = weaponStats().max;
+  kaiFightStarted = false; // Kai holds until a beat owns him; no combat
+  const flash = document.getElementById('kaiFlash');
+  if (flash) flash.classList.remove('show');
+  // Props: crates restored only for beats up to the smash (after it the
+  // smashed crate stays smashed, as in the mission); the dropped saber
+  // stays on the deck through the fists beats, as in the mission.
+  if (id === 'intro' || id === 'taunt' || id === 'saberDraw' || id === 'breaking') kaiWatchRestoreCrates();
+  kaiWatchClearKaiWeapons(g, id === 'stagger' || id === 'fistFinish' || id === 'outro');
+  while (decals.length){ const d = decals.pop(); scene.remove(d); }
+  while (particles.length){ const p = particles.pop(); scene.remove(p.mesh); }
+  kaiLightDim = cfg.dim;
+  resetKaiSpotTargets();
+  for (const f of kaiFloodlights){
+    f.pole.rotation.z = 0; f.head.rotation.z = 0;
+    f.light.position.set(f.x, 6.3, f.z);
+  }
+  applyKaiFloodlights(1);
+  g.dead = false; g.hp = cfg.hp; g.maxHp = KAI_BOSS.hp; g.phase = cfg.phase;
+  g.state = id === 'intro' ? 'PATROL' : 'ALERT';
+  g.meter = id === 'intro' ? 0 : 100;
+  g.lastKnown = id === 'intro' ? null : new THREE.Vector3(cfg.player[0], CHAR_LIFT, cfg.player[1]);
+  g.alertT = 0; g.ammo = KAI_LUGER_MAG; g.reloadUntil = 0;
+  g.staggerT = 0; g.kbX = 0; g.kbZ = 0; g.lastSpeed = 0;
+  g.meleeT = performance.now(); g.shotT = performance.now();
+  g.group.position.set(cfg.kai[0], CHAR_LIFT, cfg.kai[1]);
+  g.yaw = cfg.kaiYaw; g.group.rotation.set(0, cfg.kaiYaw, 0);
+  g.group.visible = true;
+  if (g.cone) g.cone.visible = false;
+  player.position.set(cfg.player[0], CHAR_LIFT, cfg.player[1]);
+  yaw = 0; modelYaw = 0; pitch = 0.02;
+  player.rotation.set(0, 0, 0); player.scale.set(1, 1, 1);
+  kaiWatchResetAnimations(g, cfg.aim);
+  if (cfg.phase !== 'fists') kaiAttachPhaseWeapons(g, cfg.phase);
+  if (id === 'fistFinish' && g.realModel) DEATH_POOL.forEach((a)=>loadClipFile(a, g.realModel));
+  if (id === 'outro'){
+    g.dead = true;
+    if (g.mixer){ try { g.mixer.stopAllAction(); } catch (e) {} g.mixerStopped = true; }
+    tipGuardOver(g); // down on the deck, as the mission outro finds him
+    if (g.cone) g.cone.visible = false;
+  }
+  updateWeaponVisibility();
+  kaiWatchStageCamera(id);
+}
+function kaiWatchBeatReady(id){
+  const g = kaiRef();
+  if (!g || !g.realModel || !riggedModel || !g.guardAnimOk || !fbxClips.idle) return false;
+  if (id === 'intro' && !fbxClips.walk) return false;
+  if (id === 'intro' || id === 'taunt' || id === 'saberDraw') return (g.kaiWeapons || []).length >= 2;
+  if (id === 'breaking' || id === 'saberDrop') return (g.kaiWeapons || []).length >= 1;
+  return true;
+}
+function kaiWatchStartTransition(next){
+  const dir = camera.getWorldDirection(new THREE.Vector3());
+  kaiWatchTransition = {
+    next, t: 0, dur: 0.9, staged: false, wait: 0,
+    camPos: camera.position.clone(),
+    camLook: camera.position.clone().addScaledVector(dir, 8),
+  };
+  document.body.classList.add('kai-cine');
+}
+function kaiWatchStart(ids){
+  if (!kaiWatchMode || kaiScript || kaiWatchTransition || !ids.length) return;
+  ensureAudio(); // unlock audio on the menu gesture
+  kaiWatchQueue = ids.slice();
+  kaiWatchSetMenu(false);
+  kaiWatchStartTransition(kaiWatchQueue.shift());
+}
+function kaiWatchBeatFinished(id){
+  if (id === 'fistFinish'){
+    // The script flows straight into Outro A, as in the mission — no
+    // reset between the finish and the question.
+    if (kaiWatchQueue[0] === 'outro') kaiWatchQueue.shift();
+    kaiBeatFired.outro = true;
+    beginKaiBeat('outro');
+    return;
+  }
+  if (kaiWatchQueue.length){ kaiWatchStartTransition(kaiWatchQueue.shift()); return; }
+  kaiWatchShowMenu(false);
+}
+function updateKaiWatch(rawDt){
+  if (!kaiWatchMode) return;
+  const g = kaiRef();
+  if (!kaiScript && g) updateGuardAnimation(g, rawDt); // idle at rest
+  const tr = kaiWatchTransition; if (!tr) return;
+  tr.t += rawDt;
+  if (!tr.staged && tr.t >= 0.3){
+    kaiWatchStageBeat(tr.next);
+    tr.staged = true;
+    tr.camPos = kaiWatchRestCam.pos.clone();
+    tr.camLook = kaiWatchRestCam.look.clone();
+  }
+  // Hold under the fade until models/weapons are actually in hand
+  // (bounded, so a failed load falls back instead of hanging).
+  if (tr.staged && tr.t >= 0.55 && !kaiWatchBeatReady(tr.next) && tr.wait < 6){
+    tr.wait += rawDt; tr.t = 0.55;
+  }
+  const fade = document.getElementById('kaiWatchFade');
+  if (fade){
+    const o = tr.t < 0.3 ? tr.t / 0.3 : (tr.t < 0.6 ? 1 : Math.max(0, 1 - (tr.t - 0.6) / 0.3));
+    fade.style.opacity = String(o);
+  }
+  if (tr.t >= tr.dur){
+    const next = tr.next;
+    kaiWatchTransition = null;
+    if (fade) fade.style.opacity = '0';
+    beginKaiBeat(next); // unskippable from here: menu is gone, input locked
+  }
+}
+function kaiWatchCamera(){
+  if (!kaiWatchMode || kaiScript) return null;
+  if (kaiWatchTransition) return { pos: kaiWatchTransition.camPos, look: kaiWatchTransition.camLook, lerp: 0.18 };
+  if (kaiWatchRestCam) return { pos: kaiWatchRestCam.pos, look: kaiWatchRestCam.look, lerp: 0.06 };
+  return null;
+}
+function initKaiWatchMode(){
+  if (!kaiWatchMode) return;
+  kaiWatchStageBeat('intro');
+  kaiWatchShowMenu(true);
+  const playAll = document.getElementById('kaiWatchPlayAll');
+  if (playAll) playAll.addEventListener('click', ()=>kaiWatchStart(KAI_WATCH_BEATS));
+  document.querySelectorAll('#kaiWatchMenu [data-watch-beat]').forEach((b)=>{
+    b.addEventListener('click', ()=>kaiWatchStart([b.getAttribute('data-watch-beat')]));
+  });
 }
 
 // ---------- Kai's real model + phase weapons (with capsule fallback) ----------
@@ -3467,6 +3743,7 @@ let touchMode = false, touchForced = false;
 let touchFx = 0, touchFz = 0, touchSprint = false, touchSprintToggle = false; // touchSprint = stick pushed to its edge; touchSprintToggle = SPRINT button held on
 const isTouchDevice = (typeof window !== 'undefined') && (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0);
 addEventListener('keydown', e=>{
+  if (kaiWatchMode) return; // watch mode: menu buttons only, no game input
   keys[e.code]=true;
   if (execution || kaiScriptActive()) return; // cinematic: no player input (held keys still tracked)
   if (e.code==='KeyC') cycleStance();
@@ -3511,9 +3788,9 @@ addEventListener('keydown', e=>{
   if (e.code==='Space'){ e.preventDefault(); if (grounded && !crawling && !rolling){ vy=7.5; grounded=false; playPlayerOneShot('jump'); } }
 });
 addEventListener('keyup', e=>{ keys[e.code]=false; });
-addEventListener('mousemove', e=>{ if (!locked || execution || kaiScriptActive()) return; yaw -= e.movementX*0.0022; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*0.0022)); });
+addEventListener('mousemove', e=>{ if (kaiWatchMode || !locked || execution || kaiScriptActive()) return; yaw -= e.movementX*0.0022; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*0.0022)); });
 addEventListener('mousedown', e=>{
-  if (!locked || execution || kaiScriptActive()) return;
+  if (kaiWatchMode || !locked || execution || kaiScriptActive()) return;
   if (e.button===2) aiming = true;
   if (e.button===0) tryShoot();
 });
@@ -3521,8 +3798,9 @@ addEventListener('mouseup', e=>{ if (e.button===2) aiming=false; });
 addEventListener('contextmenu', e=>e.preventDefault());
 // Sniper zoom (deathmatch, 2026-11-27): the mouse wheel cycles 2x/4x
 // while the sniper rifle is equipped. No wheel binding existed here.
-addEventListener('wheel', e=>{ if (!execution && !kaiScriptActive() && dmAnyMode && weaponVariant==='SniperRifle'){ e.preventDefault(); cycleDmZoom(); } }, { passive: false });
+addEventListener('wheel', e=>{ if (!kaiWatchMode && !execution && !kaiScriptActive() && dmAnyMode && weaponVariant==='SniperRifle'){ e.preventDefault(); cycleDmZoom(); } }, { passive: false });
 document.getElementById('startBtn').addEventListener('click', ()=>{
+  if (kaiWatchMode) return; // watch mode starts from its own menu
   ensureAudio(); // unlock audio on the same gesture that starts the game
   document.getElementById('overlay').style.display='none';
   startKaiIntro(); // mission only; no-op in deathmatch / after the intro
@@ -3535,7 +3813,7 @@ document.getElementById('startBtn').addEventListener('click', ()=>{
     canvas.requestPointerLock();
   }
 });
-document.addEventListener('pointerlockchange', ()=>{ locked = document.pointerLockElement===canvas; if (!touchMode && !gp.seen && !locked && !gameOver && !won && !kaiScriptActive()) document.getElementById('overlay').style.display='flex'; }); // unskippable: losing pointer lock never interrupts a beat
+document.addEventListener('pointerlockchange', ()=>{ locked = document.pointerLockElement===canvas; if (!kaiWatchMode && !touchMode && !gp.seen && !locked && !gameOver && !won && !kaiScriptActive()) document.getElementById('overlay').style.display='flex'; }); // unskippable: losing pointer lock never interrupts a beat
 
 // ---------- Gamepad (PS4 DualShock 4, Bluetooth) ----------
 // Same actions as the keyboard / touch buttons — left stick moves,
@@ -3546,6 +3824,7 @@ document.addEventListener('pointerlockchange', ()=>{ locked = document.pointerLo
 const gp = createGamepad();
 let gpSprintToggle = false, gpLean = 0, gpFireTimer = null;
 function pollGamepad(dt) {
+  if (kaiWatchMode) return; // watch mode takes no controller game input
   gp.update();
   // Cross on the start overlay = Enter (controller-only start).
   if (gp.pressed(GP.CROSS)) {
@@ -5426,6 +5705,7 @@ function animate(){
   // orbit keep real-time timing.
   updateExecution(rawDt);
   updateKaiScript(rawDt); // Kai cinematic script (unskippable, real time)
+  updateKaiWatch(rawDt); // watch-mode sequencing (no-op outside watch mode)
   if (headshotSlowT > 0) headshotSlowT -= rawDt;
   if (takedownSlowT > 0) takedownSlowT -= rawDt;
   if (hitStopT > 0) hitStopT -= rawDt;
@@ -5477,7 +5757,7 @@ function animate(){
   chainTimeScale += (chainTarget - chainTimeScale) * Math.min(1, rawDt * SLOWMO_RAMP);
   if (Math.abs(chainTarget - chainTimeScale) < 0.002) chainTimeScale = chainTarget;
   const chainDt = rawDt * chainTimeScale;
-  if (!gameOver && !won && !(deathmatchMode&&(!dmStarted||dmPaused||health<=0)) && (locked || touchMode || gp.seen)){
+  if (!kaiWatchMode && !gameOver && !won && !(deathmatchMode&&(!dmStarted||dmPaused||health<=0)) && (locked || touchMode || gp.seen)){
     const sprinting = ((keys['ShiftLeft']||keys['ShiftRight']) || touchSprint || touchSprintToggle || gpSprintToggle) && !crouching && !sneaking && !rolling;
     // In cover the player slides along the wall slowly (1.5 m/s, sneak pace).
     let speed = inCover?1.5:(crawling?1.2:(sneaking?1.5:(crouching?2:(sprinting?7:(aiming?2.5:4.2)))));
@@ -5668,13 +5948,13 @@ function animate(){
   skybox.position.copy(camera.position);
   const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const overlayHidden = document.getElementById('overlay').style.display === 'none';
-  const orbiting = idleOrbitActive(rawDt, !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden && !execution && !kaiScriptActive());
+  const orbiting = idleOrbitActive(rawDt, !kaiWatchMode && !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden && !execution && !kaiScriptActive());
   // Crosshair fades out while the idle cinematic orbits (the CSS
   // transition makes it a slow ~0.5 s fade), and back in for normal play.
   document.getElementById('cross').style.opacity = (orbiting || kaiScriptActive()) ? '0' : '.85';
   let camPos;
   let camLerp = 0.35, camLook = null;
-  const _scriptCam = kaiScriptCamera();
+  const _scriptCam = kaiScriptCamera() || kaiWatchCamera();
   if (_scriptCam){
     camPos = _scriptCam.pos; camLook = _scriptCam.look; camLerp = _scriptCam.lerp;
   } else   if (execution){
@@ -5741,8 +6021,8 @@ function animate(){
   // Kai boss bar: HP + current weapon phase, readable at a glance.
   // Hidden in deathmatch mode (the mission HUD is single-player only).
   const _kai = guards.find(g=>g.isKai);
-  const _kb = document.getElementById('kaiBar'); if (_kb) _kb.style.display = (_kai && !dmAnyMode) ? '' : 'none';
-  const _ob = document.getElementById('objectives'); if (_ob) _ob.style.display = dmAnyMode ? 'none' : '';
+  const _kb = document.getElementById('kaiBar'); if (_kb) _kb.style.display = (_kai && !dmAnyMode && (!kaiWatchMode || kaiScriptActive())) ? '' : 'none';
+  const _ob = document.getElementById('objectives'); if (_ob) _ob.style.display = (dmAnyMode || kaiWatchMode) ? 'none' : '';
   if (_kai){
     const _kf = document.getElementById('kaiBarFill'); if (_kf) _kf.style.width = Math.max(0,_kai.hp/_kai.maxHp*100)+'%';
     const _kp = document.getElementById('kaiPhase'); if (_kp) _kp.textContent = KAI_WEAPONS[_kai.phase].label + (_kai.phase==='lugers' ? ' — RANGED' : ' — MELEE');
@@ -5916,6 +6196,7 @@ if(soloAiMode)spawnDmBots();
 // a placement never waits on a network load (see dmThrownModels).
 if (dmAnyMode){ loadDmThrownModel('throwingKnife', (playerLoadout === 'white' ? 'white_pen.glb' : 'black_pen.glb')); loadDmThrownModel('grenade', (playerLoadout === 'white' ? 'white_grenade.glb' : 'black_grenade.glb')); loadDmThrownModel('claymore', (playerLoadout === 'white' ? 'white_claymore.glb' : 'black_claymore.glb')); }
 addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
+initKaiWatchMode(); // no-op unless ?watch=cinematics
 animate();
 </script>
 </body>

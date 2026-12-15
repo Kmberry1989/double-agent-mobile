@@ -63,6 +63,12 @@
   #danceSub { position: absolute; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 6; max-width: 92vw; padding: 10px 16px; background: rgba(0,0,0,0.78); border-radius: 8px; font-size: 16px; line-height: 1.4; text-align: center; pointer-events: none; }
   #danceSub[hidden] { display: none; }
   #danceSubName { color: #ffd27a; font-weight: 600; }
+  /* Kai cinematics watch mode (2026-12-15): launches the helipad scene
+     in kai.html?watch=cinematics — same bar row as Dance Sequences. */
+  #kaiCineBar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; padding-top: 2px; }
+  #kaiCineBar .kaiCineTitle { font-size: 12px; color: #bbb; }
+  #kaiCineBar a { font-size: 13px; padding: 6px 8px; background: #222; color: #eee; border: 1px solid #444; border-radius: 6px; text-decoration: none; }
+  #kaiCineBar a:hover, #kaiCineBar a:focus-visible { border-color: #ffd27a; color: #ffd27a; }
   /* Character-type libraries (viewer-only, 2026-12-06, Part 6): one
      library per character type. Same dark bar row / panel as Dance
      Sequences and Names. */
@@ -123,6 +129,10 @@
     <button id="danceNextBtn" type="button" disabled>Next line</button>
     <button id="danceExitBtn" type="button" disabled>Exit</button>
     <span id="danceRead"></span>
+  </div>
+  <div id="kaiCineBar">
+    <span class="kaiCineTitle">Cinematics</span>
+    <a id="kaiCineWatch" href="kai.html?watch=cinematics">Kai — Watch cinematics</a>
   </div>
   <div id="libBar">
     <span class="libTitle">Character libraries</span>
