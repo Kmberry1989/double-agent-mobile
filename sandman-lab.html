@@ -55,6 +55,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createGamepad, GP } from './assets/js/gamepad.js';
 
 // Sandman Lab (2026-12-15): three playable equalizer prototypes in a test
@@ -224,7 +226,13 @@ function loadRawClip(action) {
 }
 function normalizeCharacter(obj, targetHeight) {
   obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
-  obj.rotation.y = Math.PI;
+  // No yaw offset: every lab model (Kyle_combat, enemy-terror, Sandman)
+  // faces +Z natively in three.js space (verified toe direction), and
+  // faceToward uses the guard convention yaw = atan2(dx, dz), so group +Z
+  // is the facing. A PI flip here (index.html's PLAYER-model offset,
+  // which pairs with its negated player-yaw math) turned everyone —
+  // Sandman included — to face away from movement/targets (2026-12-15).
+  obj.rotation.y = 0;
   obj.updateMatrixWorld(true);
   const box3 = new THREE.Box3().setFromObject(obj);
   const size = new THREE.Vector3(); box3.getSize(size);
@@ -260,6 +268,64 @@ function applySandmanTexture(obj) {
   obj.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
     m.map = base; m.needsUpdate = true;
   }); });
+}
+
+// ---------- Sandman's gun (house attach pattern from index.html) ----------
+// black_aks74u.glb: matches his aks74u shot sound and black tactical
+// gear. Unprefixed aks74u.glb is the enemy pool (weapon split) and the
+// white/black sets are player loadouts — Sandman is an agent ally, so
+// the black-set rifle is his. Grip origin is set in the file; fitWeapon
+// only aligns the long axis to +Z, never recenters (index.html rules).
+const gltfLoader = new GLTFLoader();
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
+gltfLoader.setDRACOLoader(dracoLoader);
+dracoLoader.preload();
+function fitWeapon(obj) {
+  obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  let box = new THREE.Box3().setFromObject(obj); const size = new THREE.Vector3(); box.getSize(size);
+  if (size.x > size.z && size.x >= size.y) obj.rotation.y = Math.PI / 2;
+  box = new THREE.Box3().setFromObject(obj); box.getSize(size);
+  const longest = Math.max(size.x, size.y, size.z);
+  if (!longest || longest <= 0) return false;
+  box = new THREE.Box3().setFromObject(obj); obj.userData.muzzleZ = box.max.z;
+  return true;
+}
+function findHandBone(model) {
+  let found = null;
+  model.traverse((o) => { if (!o.isBone || found) return; if (boneKey(o.name) === 'righthand') found = o; });
+  if (!found) model.traverse((o) => { if (!o.isBone || found) return; if (boneKey(o.name).indexOf('righthand') >= 0) found = o; });
+  return found;
+}
+function attachPivotToHand(pivot, handBone, worldYaw, rootGroup) {
+  if (!pivot || !handBone || pivot.userData.handAttached) return false;
+  try {
+    rootGroup.updateMatrixWorld(true);
+    const hp = new THREE.Vector3(); handBone.getWorldPosition(hp);
+    // Weapon +Z must point along (sin worldYaw, cos worldYaw) — his facing.
+    const fwd = new THREE.Vector3(Math.sin(worldYaw), 0, Math.cos(worldYaw));
+    scene.attach(pivot); // preserve world transform while re-parenting
+    pivot.position.copy(hp).addScaledVector(fwd, 0.08); // grip in the palm, barrel just forward of it
+    pivot.quaternion.setFromEuler(new THREE.Euler(0, worldYaw, 0));
+    pivot.scale.setScalar(1);
+    handBone.attach(pivot); // preserves the world transform above as a bone-local offset
+    pivot.userData.handAttached = true;
+    return true;
+  } catch (e) { console.warn('[sandman-lab] hand attach failed:', e); return false; }
+}
+let sandmanGun = null;
+function loadSandmanGun() {
+  gltfLoader.load('assets/weapons/black_aks74u.glb', (gltf) => {
+    const pivot = new THREE.Group(); pivot.add(gltf.scene);
+    if (!fitWeapon(gltf.scene)) return;
+    pivot.userData.muzzleZ = gltf.scene.userData.muzzleZ;
+    pivot.visible = false; scene.add(pivot);
+    sandmanGun = pivot;
+    // No PI offset (see normalizeCharacter): forward world yaw = group yaw.
+    const hand = sandman.model ? findHandBone(sandman.model) : null;
+    if (hand) attachPivotToHand(pivot, hand, sandman.yaw, sandman.group);
+    console.info('[sandman-lab] Sandman gun attached to hand bone:', hand ? hand.name : 'none');
+  }, undefined, () => console.warn('[sandman-lab] Sandman gun failed to load'));
 }
 
 class Actor {
@@ -448,6 +514,9 @@ function callSandman() {
   sandmanVariantRun = currentVariant;
   sandmanState = 'entering'; sandmanT = 0; sandmanShotT = 0; sandmanTarget = null;
   sandman.group.visible = true; sandman.setOpacity(1);
+  // Rifle in hand for The Drop-In / The Overwatch; The Disarm works
+  // unarmed, so the gun stays hidden there (never floating or clipping).
+  if (sandmanGun) sandmanGun.visible = sandmanVariantRun !== 'disarm';
   const p = player.group.position;
   if (sandmanVariantRun === 'dropin') {
     // THE DROP-IN entry: falls in beside the player.
@@ -808,6 +877,7 @@ document.getElementById('autoCall').addEventListener('change', (e) => {
     ...enemies.map((e, i) => e.actor.load('enemy-terror' + (i + 1) + '.fbx')),
   ]);
   document.getElementById('loading').style.display = 'none';
+  loadSandmanGun(); // attaches to his right hand once decoded
   newWave();
   if (pickedVariant) setStatus(VARIANTS[currentVariant].label + ' ready — your pick from last time. Call Sandman (G / Triangle).');
   const clock = new THREE.Clock();
