@@ -226,6 +226,7 @@ const ANIM_MAP = {
   // finisher. All three are repo-scale Mixamo clips (rest Hips ~0.39),
   // so processClip leaves them alone (no unit scaling).
   leadJab:'Lead_Jab.fbx', hook:'Hook.fbx',
+  jabCross:'Jab_Cross.fbx', bodyJabCross:'Body_Jab_Cross.fbx',
   // Takedown hook (Kyle's pick 2026-11-14): Drive melee_hook (0.47 s hook
   // punch) — the melee combo finisher. The file is a raw
   // Mixamo export in cm (UnitScaleFactor 1.0); processClip scales its
@@ -376,7 +377,7 @@ function playGuardDeath(g, action){
   });
   return 'pending';
 }
-const CORE_PRELOAD = ['idle','walk','run','sprint','crouchIdle','crouchWalk','sneak','crawl','crawlBack','crawlIdle','meleeHook','leadJab','hook','takedownChokeholdAttacker','takedownChokeholdVictim',
+const CORE_PRELOAD = ['idle','walk','run','sprint','crouchIdle','crouchWalk','sneak','crawl','crawlBack','crawlIdle','meleeHook','leadJab','jabCross','hook','bodyJabCross','takedownChokeholdAttacker','takedownChokeholdVictim',
   // Roll / aim / fire (2026-11-22, Kyle: roll, aim and fire animations are
   // broken): these clips were loaded on demand the first time the player
   // used them, so the first roll slid with no animation, the first aim
@@ -2822,16 +2823,157 @@ function pollGamepad(dt) {
 // threw ReferenceError on press (only the touch MELEE button could
 // reach it). Top level now, so H, the touch button, and the
 // gamepad Square / L1 all call the same doMelee().
-// Melee combo (Kyle, 2026-11-14): three chained punches — Lead Jab,
-// Hook, then the Melee_Hook finisher. Pressing MELEE (or H) again
-// within 0.9 s of the last press advances the chain; waiting longer
-// restarts it at the jab. A takedown still takes priority over the
-// combo. Each hit damages a guard in front (2 m, ~60 deg arc):
-// 34 / 34 / 50, so a full combo kills a guard (100 hp).
-const MELEE_COMBO = ['leadJab', 'hook', 'meleeHook'];
-const MELEE_COMBO_DMG = [34, 34, 50];
+// Melee combo (Kyle, 2026-11-14; flow pass 2026-12-15): five chained
+// punches — Lead Jab, Jab-Cross, Hook, Body Jab-Cross, then the
+// Melee_Hook finisher. The theater sword treatment adapted to fists:
+// a press mid-swing is buffered (not dropped), the next punch cancels
+// the recovery at CANCEL_CONNECT of the clip after a hit (CANCEL_WHIFF
+// after a miss), damage lands at fist contact (HIT_T_FRAC), a connect
+// freezes the world for a beat (MELEE_HITSTOP_T, lighter than the
+// kick's), and each swing steps in toward a guard in front so the
+// chain does not drift out of range. The 0.9 s chain window runs from
+// the cancel point. A takedown still takes priority on a fresh press.
+// Damage 20/25/25/20/50: the finisher drops a fresh guard (100 hp).
+const MELEE_COMBO = ['leadJab', 'jabCross', 'hook', 'bodyJabCross', 'meleeHook'];
+const MELEE_COMBO_DMG = [20, 25, 25, 20, 50];
+// Measured clip lengths (s); fallback pacing if a clip has not loaded.
+const MELEE_CLIP_T = { leadJab: 0.90, jabCross: 1.30, hook: 0.867, bodyJabCross: 0.90, meleeHook: 0.467 };
+// ---- Fist-flow tuning (2026-12-15, mirrors theater.html) ----
+// The chain used to restart a clip and land damage on every press,
+// however fast they came. These are the one-place knobs for the
+// tighter flow: a press slightly early is buffered, a connect opens
+// the next punch much earlier than a whiff, and damage waits for the
+// fist. The kick shares the buffer (see doKick).
+const INPUT_BUFFER_T = 0.4;      // s a queued melee/kick press stays valid
+const CANCEL_CONNECT = 0.55;     // fraction of clip before chaining after a hit
+const CANCEL_WHIFF = 0.80;       // fraction of clip before chaining after a miss
+const HIT_T_FRAC = 0.35;         // fraction of clip when the fist connects
+const MELEE_HITSTOP_T = 0.060;   // s impact freeze on a melee connect (kick: HITSTOP_T)
+const MELEE_MAX_T = 1.0;         // s cap on a combo clip's effective length
+const STEP_IN_RANGE = 3.0;       // m: step-in/facing assist reach
+const STEP_IN_TRIGGER = 1.2;     // m: step in only beyond this distance
+const STEP_IN_DIST = 1.1;        // m: distance the step-in closes to
+const STEP_IN_MAX = 0.8;         // m: most ground one swing can cover
+const MELEE_CHAIN_WINDOW = 900;  // ms to chain after the cancel point
 let meleeComboStep = 0, meleeComboUntil = 0;
+let meleeSwing = null;           // active swing state (see beginMeleeSwing)
+let bufferedAction = null, bufferedAge = 0; // 'melee' | 'kick', one slot
+let chainTimeScale = 1;          // timeScale without hit-stop (swing clock)
+function clearActionBuffer(){ bufferedAction = null; bufferedAge = 0; }
+function meleeCancelAt(sw){
+  return sw.dur * (sw.connected ? CANCEL_CONNECT : CANCEL_WHIFF);
+}
+function meleeStepTarget(){
+  // Step-in/facing assist target: nearest live guard within
+  // STEP_IN_RANGE in the front hemisphere. Single-player only —
+  // deathmatch melee is the knife, and magnetism against players or
+  // bots would desync feel.
+  if (dmAnyMode) return null;
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  let best = null, bestD = STEP_IN_RANGE;
+  for (const g of guards){
+    if (g.dead) continue;
+    const dx = g.group.position.x - player.position.x, dz = g.group.position.z - player.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= bestD || d < 0.01) continue;
+    if ((dx * fx + dz * fz) / d <= 0) continue; // behind — no assist
+    best = g; bestD = d;
+  }
+  return best ? { guard: best, dist: bestD } : null;
+}
+function beginMeleeSwing(step){
+  const key = MELEE_COMBO[step];
+  const raw = fbxClips[key] ? fbxClips[key].duration : (MELEE_CLIP_T[key] || 0.4);
+  const dur = Math.min(raw, MELEE_MAX_T);
+  playPlayerOneShot(key, { rate: raw / dur });
+  const tgt = meleeStepTarget();
+  meleeSwing = {
+    step, key, dur, t: 0, hitAt: dur * HIT_T_FRAC,
+    hitDone: false, connected: false, windowSet: false,
+    target: tgt ? tgt.guard : null, stepTravel: 0, stepSpeed: 0,
+  };
+  if (tgt && tgt.dist > STEP_IN_TRIGGER && !crawling && !rolling){
+    meleeSwing.stepTravel = Math.min(tgt.dist - STEP_IN_DIST, STEP_IN_MAX);
+    meleeSwing.stepSpeed = meleeSwing.stepTravel / Math.max(meleeSwing.hitAt, 0.01);
+  }
+  meleeComboStep = (step + 1) % MELEE_COMBO.length;
+}
+function resolveMeleeHit(sw){
+  sw.hitDone = true;
+  const g = meleeHit(MELEE_COMBO_DMG[sw.step]); // null in deathmatch (gated there)
+  sw.connected = !!g;
+  if (g){
+    // Impact freeze through the kick's hit-stop mechanism, lighter
+    // tier. The swing clock is exempt (chainTimeScale), so a buffered
+    // press still fires at its cancel point on schedule.
+    hitStopT = Math.max(hitStopT, MELEE_HITSTOP_T); timeScale = HITSTOP_SCALE;
+  }
+}
+function updateMeleeStepIn(sw, dt){
+  if (!sw.target || sw.t > sw.hitAt || crawling || rolling) return;
+  const tp = sw.target.group.position;
+  const dx = tp.x - player.position.x, dz = tp.z - player.position.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 0.01) return;
+  // Facing assist: ease yaw toward the guard during startup so a guard
+  // at the edge of the arc is centred by contact. The hit arc check in
+  // meleeHit stays the fairness gate.
+  const ty = Math.atan2(-dx, -dz);
+  const dy = ((ty - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  yaw += dy * Math.min(1, dt * 10);
+  if (sw.stepTravel <= 0 || dist <= STEP_IN_DIST) return;
+  const move = Math.min(sw.stepTravel, dist - STEP_IN_DIST, sw.stepSpeed * dt);
+  if (move <= 0) return;
+  const nx = player.position.x + dx / dist * move;
+  const nz = player.position.z + dz / dist * move;
+  for (const g of guards){
+    if (g === sw.target || g.dead) continue;
+    if (Math.hypot(g.group.position.x - nx, g.group.position.z - nz) < 0.6) return; // would slide through them
+  }
+  if (!collides(nx, player.position.z)) player.position.x = nx;
+  if (!collides(player.position.x, nz)) player.position.z = nz;
+  sw.stepTravel -= move;
+}
+// Per-frame fist state. chainDt drives the swing clock (slow-mo
+// scaled, exempt from hit-stop so a buffered press is never delayed
+// by the impact freeze); dt ages the queued press (hit-stop scaled,
+// so the freeze cannot make a good press go stale either).
+function updateMeleeCombat(chainDt, dt, now){
+  if (gameOver || won || chokeholdTakedown || takedownCine){
+    clearActionBuffer();
+    if (meleeSwing && !meleeSwing.hitDone) meleeSwing.hitDone = true; // no late hit out of a takedown
+    if (gameOver || won) meleeSwing = null;
+    return;
+  }
+  if (bufferedAction){
+    bufferedAge += dt;
+    if (bufferedAge > INPUT_BUFFER_T) clearActionBuffer();
+  }
+  if (meleeSwing){
+    const sw = meleeSwing;
+    sw.t += chainDt;
+    updateMeleeStepIn(sw, chainDt);
+    if (!sw.hitDone && sw.t >= sw.hitAt) resolveMeleeHit(sw);
+    if (!sw.windowSet && sw.t >= meleeCancelAt(sw)){
+      sw.windowSet = true;
+      meleeComboUntil = now + MELEE_CHAIN_WINDOW; // window runs from the cancel point
+    }
+    if (bufferedAction && sw.t >= meleeCancelAt(sw) && (bufferedAction === 'kick' || now >= kickUntil)){
+      const act = bufferedAction; clearActionBuffer();
+      if (act === 'melee') doMelee(true); else doKick(true);
+      return;
+    }
+    if (sw.t >= sw.dur && sw.hitDone) meleeSwing = null;
+  } else if (bufferedAction && now >= kickUntil){
+    const act = bufferedAction; clearActionBuffer();
+    if (act === 'melee') doMelee(true); else doKick(true);
+  }
+}
 function meleeHit(dmg, range){
+  // Guards are hidden and frozen in deathmatch; the knife is its melee.
+  // Without this gate a punch or kick could damage a hidden guard and
+  // hit-stop a relay match.
+  if (dmAnyMode) return null;
   range = range || 2.0;
   const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   let best = null, bestD = range;
@@ -2856,16 +2998,26 @@ function meleeHit(dmg, range){
   }
   return best;
 }
-function doMelee(){
-  if (takedownAvailable()){ tryTakedown(); return; }
+function doMelee(fromBuffer){
+  if (!fromBuffer && takedownAvailable()){ clearActionBuffer(); tryTakedown(); return; }
+  if (gameOver || won){ clearActionBuffer(); return; }
   noteActivity();
   const now = performance.now();
-  if (now > meleeComboUntil) meleeComboStep = 0; // chain expired — restart at the jab
-  const step = meleeComboStep;
-  playPlayerOneShot(MELEE_COMBO[step]);
-  meleeHit(MELEE_COMBO_DMG[step]);
-  meleeComboStep = (meleeComboStep + 1) % MELEE_COMBO.length;
-  meleeComboUntil = now + 900; // 0.9 s to chain the next hit
+  // Mid-swing presses are buffered, not dropped: exactly one queued
+  // punch, fired by updateMeleeCombat at the cancel point. Rapid
+  // presses (or holding H into key repeat) can no longer restart the
+  // clip or land damage faster than the chain paces it.
+  if (meleeSwing && meleeSwing.t < meleeCancelAt(meleeSwing)){
+    if (!fromBuffer){ bufferedAction = 'melee'; bufferedAge = 0; }
+    return;
+  }
+  // During kick recovery only a press in the last buffer window queues.
+  if (now < kickUntil){
+    if (!fromBuffer && kickUntil - now <= INPUT_BUFFER_T * 1000){ bufferedAction = 'melee'; bufferedAge = 0; }
+    return;
+  }
+  const step = now > meleeComboUntil ? 0 : meleeComboStep; // chain expired — restart at the jab
+  beginMeleeSwing(step);
 }
 // ---- Heavy kick (2026-11-22, Kyle: "Slow strong and heavy kick") ----
 // The kick is a combat move, not an emote. SLOW: Side_Kick plays at
@@ -2885,12 +3037,23 @@ function doMelee(){
 const KICK_DMG = 60, KICK_RANGE = 2.5, KICK_RATE = 0.6, KICK_HIT_T = 0.65;
 const KICK_RECOVER = 2.0 / KICK_RATE + 0.2; // clip length at 0.6x + recovery
 let kickUntil = 0, kickHitDone = true;
-function doKick(){
-  if (gameOver || won) return;
+function doKick(fromBuffer){
+  if (gameOver || won){ clearActionBuffer(); return; }
   const now = performance.now();
-  if (now < kickUntil) return; // still recovering from the last kick
   if (now < reloadUntil) return; // cannot kick while reloading
   if (rolling || crawling) return; // not from the ground or mid-roll
+  // A kick pressed mid-punch queues and cancels the punch recovery.
+  if (meleeSwing && meleeSwing.t < meleeCancelAt(meleeSwing)){
+    if (!fromBuffer){ bufferedAction = 'kick'; bufferedAge = 0; }
+    return;
+  }
+  if (now < kickUntil){
+    // Still recovering: a press in the last buffer window queues and
+    // fires the moment recovery ends; earlier presses are dropped —
+    // the kick stays a committed move.
+    if (!fromBuffer && kickUntil - now <= INPUT_BUFFER_T * 1000){ bufferedAction = 'kick'; bufferedAge = 0; }
+    return;
+  }
   noteActivity();
   kickUntil = now + KICK_RECOVER * 1000;
   kickHitDone = false;
@@ -4434,6 +4597,14 @@ function animate(){
   timeScale += (timeScaleTarget - timeScale) * Math.min(1, rawDt * SLOWMO_RAMP);
   if (Math.abs(timeScaleTarget - timeScale) < 0.002) timeScale = timeScaleTarget;
   const dt = rawDt * timeScale;
+  // Chain clock for fist combat: the same slow-mo as the world, exempt
+  // from hit-stop, so a buffered punch fires at its cancel point on
+  // schedule (theater sword-flow treatment). Buffer staleness ages on
+  // dt instead, so the freeze cannot eat a press either.
+  const chainTarget = takedownSlowT > 0 ? TAKEDOWN_SLOWMO : ((headshotSlowT > 0 || nearBattle) ? SLOWMO_SCALE : 1);
+  chainTimeScale += (chainTarget - chainTimeScale) * Math.min(1, rawDt * SLOWMO_RAMP);
+  if (Math.abs(chainTarget - chainTimeScale) < 0.002) chainTimeScale = chainTarget;
+  const chainDt = rawDt * chainTimeScale;
   if (!gameOver && !won && !(deathmatchMode&&(!dmStarted||dmPaused||health<=0)) && (locked || touchMode || gp.seen)){
     const sprinting = ((keys['ShiftLeft']||keys['ShiftRight']) || touchSprint || touchSprintToggle || gpSprintToggle) && !crouching && !sneaking && !rolling;
     // In cover the player slides along the wall slowly (1.5 m/s, sneak pace).
@@ -4615,6 +4786,7 @@ function animate(){
   // hit-stop do not shift the impact pose. If the kick was interrupted
   // (another one-shot took over), the hit never fires.
   if (!kickHitDone && !gameOver && !won && playerOneShotName === 'kick' && playerOneShot && playerOneShot.time >= KICK_HIT_T){ kickHitDone = true; kickHit(); }
+  updateMeleeCombat(chainDt, dt, now); // fist chain: buffer, cancel, contact hit, step-in
   updateEffects(dt);
   // Over-the-shoulder camera. While idle the orbit takes over the view
   // (lerped, like the over-shoulder position, so the transition is
