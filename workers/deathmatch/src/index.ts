@@ -519,12 +519,42 @@ export function shouldStartMatch(mode: RoomMode, players: (Player|null)[], onlin
   return players.every(p => !!p && online.has(p.token));
 }
 
+// Next alarm time for a room. NEVER in the past: setAlarm(past) refires
+// immediately, and an alarm that reschedules itself in the past is a
+// tight loop that burns the account's whole Durable Objects daily quota
+// (the FWF relay did exactly this on Dec 15, 2026 — ~87,000 alarms in
+// two hours from one lobby disconnect). This relay's version of the trap
+// was an untripped claymore: checkMines leaves it in state, so its
+// armedAt stayed in the past and every alarm rescheduled itself
+// immediately. Past-due work is always applied by the alarm invocation
+// itself before it reschedules, so dropping past times here loses
+// nothing. The co-op bot tick is the one recurring deadline: it is
+// floored 100 ms out so a late alarm ticks once and recovers its 500 ms
+// cadence instead of either looping or freezing the bots. If everything
+// is past due (TTL included), fire in 1 s so the expiry branch runs.
+export function nextAlarmAt(state: RoomState, now: number): number {
+  const times: number[] = [state.createdAt + ROOM_TTL_MS];
+  for (const p of state.players) {
+    if (!p) continue;
+    if (p.reloadAt > 0) times.push(p.reloadAt);
+    if (p.respawnAt > 0) times.push(p.respawnAt);
+    if (p.disconnectedAt && !state.finished) times.push(p.disconnectedAt + 30_000);
+  }
+  for (const g of state.grenades) times.push(g.detonateAt);
+  for (const m of state.mines) times.push(m.armedAt);
+  if (state.mode === 'coop' && state.startedAt && !state.finished && state.players.some(p => p && !p.disconnectedAt)) {
+    times.push(Math.max((state.lastBotTick || now) + BOT_TICK_MS, now + 100));
+  }
+  const future = times.filter(t => t > now);
+  return future.length ? Math.min(...future) : now + 1000;
+}
+
 export class DeathmatchRoom extends DurableObject<Env> {
   private statePromise:Promise<RoomState>;
   constructor(ctx:DurableObjectState,env:Env){super(ctx,env);this.statePromise=ctx.blockConcurrencyWhile(async()=>{let state=await ctx.storage.get<RoomState>('room');if(!state){state=blankState();await ctx.storage.put('room',state);}return state;});}
   private async load(){await this.statePromise;return (await this.ctx.storage.get<RoomState>('room'))!;}
   private async save(state:RoomState){await this.ctx.storage.put('room',state);}
-  private async scheduleAlarm(state:RoomState){const times:number[]=[state.createdAt+ROOM_TTL_MS];for(const p of state.players){if(!p)continue;if(p.reloadAt>0)times.push(p.reloadAt);if(p.respawnAt>0)times.push(p.respawnAt);if(p.disconnectedAt&&!state.finished)times.push(p.disconnectedAt+30_000);}for(const g of state.grenades)times.push(g.detonateAt);for(const m of state.mines)times.push(m.armedAt);if(state.mode==='coop'&&state.startedAt&&!state.finished&&state.players.some(p=>p&&!p.disconnectedAt))times.push((state.lastBotTick||Date.now())+BOT_TICK_MS);await this.ctx.storage.setAlarm(Math.min(...times));}
+  private async scheduleAlarm(state:RoomState){await this.ctx.storage.setAlarm(nextAlarmAt(state,Date.now()));}
   private onlineTokens(exclude?:WebSocket){return new Set(this.ctx.getWebSockets().filter(ws=>ws!==exclude).map(ws=>{try{return (ws.deserializeAttachment() as any).token;}catch{return '';}}));}
   private publicState(state:RoomState){const online=this.onlineTokens();const anyConnected=state.players.some(p=>p&&!p.disconnectedAt);return {type:'state',map:state.map,mode:state.mode,started:state.startedAt!==null&&!state.finished,finished:state.finished,reason:state.finishReason,paused:state.mode==='coop'?!anyConnected:state.players.some(p=>!!p?.disconnectedAt),winner:state.winner,winnerTeam:state.winnerTeam,teamScore:state.teamScore,events:state.events||[],grenades:state.grenades.map(g=>({x:g.x,z:g.z,detonateAt:g.detonateAt,owner:g.owner})),mines:state.mines.map(m=>({owner:m.owner,x:m.x,z:m.z,yaw:m.yaw,armedAt:m.armedAt})),bots:state.bots.map(b=>({id:b.id,name:b.name,character:b.character,loadout:b.loadout,weapon:b.weapon,x:b.x,z:b.z,yaw:b.yaw,health:b.health,score:b.score,ammo:b.ammo,dead:b.dead,respawnAt:b.respawnAt,lastShotAt:b.lastShotAt||0})),players:state.players.map(p=>p?{slot:p.slot,name:p.name,character:p.character,loadout:p.loadout,x:p.x,z:p.z,yaw:p.yaw,health:p.health,score:p.score,ammo:p.ammo,weapon:p.weapon,counts:p.counts||{},respawnAt:p.respawnAt,connected:online.has(p.token)}:null)};}
   private async broadcast(state:RoomState){const message=JSON.stringify(this.publicState(state));const hadEvents=(state.events||[]).length>0;if(hadEvents){state.events=[];await this.save(state);}for(const ws of this.ctx.getWebSockets())try{ws.send(message);}catch{}}

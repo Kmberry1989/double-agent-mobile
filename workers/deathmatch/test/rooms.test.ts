@@ -1,6 +1,6 @@
 import { env, exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { createBotsForRoom, tickBots, resolveHumanShot, applyGrenadeBlasts, checkMines, placeMine, grenadeDamageAt, GRENADE_FUSE_MS, shouldStartMatch } from '../src/index.ts';
+import { createBotsForRoom, tickBots, resolveHumanShot, applyGrenadeBlasts, checkMines, placeMine, grenadeDamageAt, GRENADE_FUSE_MS, shouldStartMatch, nextAlarmAt } from '../src/index.ts';
 import type { RoomState } from '../src/index.ts';
 
 // A fabricated co-op room for the pure-helper tests (no DO websockets:
@@ -505,5 +505,21 @@ describe('katana duel', () => {
     const behind = resolveHumanShot(state, 0, { type: 'shoot', weapon: 'Katana' }, 6000);
     expect(behind.hit).toBe(false);
     expect(other.health).toBe(3);
+  });
+});
+
+describe('nextAlarmAt', () => {
+  it('never schedules in the past: an untripped claymore cannot loop the alarm', () => {
+    // Regression class from the FWF relay's Dec 15, 2026 quota burn: a
+    // past deadline left in state (here a claymore's armedAt) made every
+    // alarm reschedule itself immediately.
+    const s = coopState({ mines: [{ owner: 0, x: 1, z: 1, yaw: 0, armedAt: 2000 }], lastBotTick: 100_000 });
+    const at = nextAlarmAt(s, 100_000);
+    expect(at).toBeGreaterThan(100_000);
+    expect(at).toBe(100_500); // next bot tick, not the past armedAt
+  });
+  it('floors a late bot tick 100 ms out instead of refiring immediately', () => {
+    const s = coopState({ lastBotTick: 1000 });
+    expect(nextAlarmAt(s, 100_000)).toBe(100_100);
   });
 });
