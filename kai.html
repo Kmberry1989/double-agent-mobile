@@ -1839,12 +1839,19 @@ function makeGuard(x,z,waypoints){
 // helipad. Three phases (see KAI_WEAPONS / kaiSetPhase): dual gold
 // Lugers at range, saber when he is half beaten, bare fists when he is
 // down to a quarter.
+// Dual gold Lugers: 8 rounds per gun, 16 total — a real magazine, not
+// the generic guard 30. When both run dry he reloads for ~2.5 s,
+// exposed, with an audible mech-click tell at start and finish so the
+// player can hear the window open and close (Kyle, 2026-12-15).
+const KAI_LUGER_MAG = 16;
+const KAI_RELOAD_MS = 2500;
 const KAI_BOSS = { name: 'KAI', file: 'Kai.fbx', texture: 'assets/characters/textures/kai_military_officer_basecolor.png', x: 0, z: -13, waypoints: [[0,-13],[8,-13],[-8,-13]], hp: 300 }; // holds the north end of the pad
 const guards = [
   (()=>{
     const g = makeGuard(KAI_BOSS.x, KAI_BOSS.z, KAI_BOSS.waypoints);
     g.name = 'KAI'; g.isKai = true; g.hp = KAI_BOSS.hp; g.maxHp = KAI_BOSS.hp;
     g.phase = 'lugers'; g.file = KAI_BOSS.file; g.shotInterval = 800;
+    g.ammo = KAI_LUGER_MAG; // first magazine is 16, not the guard 30
     g.meleeT = 0; g.kaiWeapons = [];
     return g;
   })(),
@@ -4467,8 +4474,15 @@ function updateGuard(g, dt, now){
   } else if (g.state==='ALERT'){
     // Guard ammo: MP5K, 30-round mag like the player's rifle. No
     // infinite fire — when the mag runs dry the guard reloads for ~2 s
-    // (no shots) and then resumes with a full mag.
-    if (g.reloadUntil && now >= g.reloadUntil) { g.ammo = 30; g.reloadUntil = 0; }
+    // (no shots) and then resumes with a full mag. Kai is the exception:
+    // dual Lugers, KAI_LUGER_MAG rounds and a KAI_RELOAD_MS reload with
+    // an audible click tell (see KAI_LUGER_MAG above).
+    if (g.reloadUntil && now >= g.reloadUntil) {
+      const kaiReloaded = g.isKai && g.phase==='lugers';
+      g.ammo = kaiReloaded ? KAI_LUGER_MAG : 30;
+      g.reloadUntil = 0;
+      if (kaiReloaded) playSfx(pickSfx(SFX_FILES.mechClick)); // reload complete — window closes
+    }
     if (g.lastKnown){ const dx=g.lastKnown.x-gp.x, dz=g.lastKnown.z-gp.z; const d=Math.hypot(dx,dz); desiredYaw=Math.atan2(dx,dz); speed = d>(g.isKai&&g.phase!=='lugers'?2.2:2) ? (g.isKai&&g.phase==='saber'?6:(g.isKai&&g.phase==='fists'?7:4.5)) : 0;
       // Fist-fight phase: Kai closes fast and throws punches — no blade,
       // no shooting. A punch lands inside 1.8 m, once per 0.7 s, for 10
@@ -4491,7 +4505,10 @@ function updateGuard(g, dt, now){
         }
       }
       else if (!execution && seen && dist<22 && !g.reloadUntil && now-g.shotT>(g.shotInterval||900)){ g.shotT=now; lastGunfireT = now; g.ammo--; // !execution above: no interrupting an execution
-        if (g.ammo <= 0) g.reloadUntil = now + 2000;
+        if (g.ammo <= 0) {
+          g.reloadUntil = now + (g.isKai ? KAI_RELOAD_MS : 2000);
+          if (g.isKai) playSfx(pickSfx(SFX_FILES.mechClick)); // reload start — audible tell, he is exposed
+        }
         // Guard shot: tracer + flash + casing from the guard's muzzle,
         // blood mist + spatter on Kyle at the hit point (his chest).
         const gMuzzle = _guardMuzzle.set(gp.x + Math.sin(g.yaw)*0.5, gp.y + 1.45, gp.z + Math.cos(g.yaw)*0.5);

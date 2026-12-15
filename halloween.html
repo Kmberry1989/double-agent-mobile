@@ -37,7 +37,6 @@
   #cineTitle{position:fixed;left:50%;bottom:11vh;transform:translateX(-50%);z-index:7;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 2px 10px #000;letter-spacing:.13em;font-weight:800;color:#f2d6a1}
   #cineTitle strong{display:block;font-size:clamp(16px,3vw,28px)}
   #cineTitle span{display:block;margin-top:6px;font-size:clamp(11px,1.8vw,15px);letter-spacing:.04em;font-weight:500;color:#e6e2ed}
-  #cineSkip{display:none;position:fixed;right:18px;bottom:20px;z-index:8;background:rgba(8,8,14,.72);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:9px 14px;font-size:13px;pointer-events:auto}
   /* Desktop display pass (2026-12-15): on a monitor (>=1200px) the
      phone-era HUD reads small — HUD/objective text +2px. Positions
      unchanged; corners stay clear of each other at this width. */
@@ -55,7 +54,7 @@
 <button id="zoomBtn">ZOOM</button>
 <div id="scopeUI"><div id="scopeWrap"><div id="scopeRing"></div><img id="crosshairImg" src="assets/ui/crosshair-sniper.png" alt=""></div><div id="zoomLabel">2x</div></div>
 <div id="barTop"></div><div id="barBottom"></div>
-<div id="cineTitle"><strong>FIVE INTRUDERS. ONE STREET.</strong><span>Keep the neighbors safe.</span></div><button id="cineSkip" type="button">Skip intro · Space</button>
+<div id="cineTitle"><strong>FIVE INTRUDERS. ONE STREET.</strong><span>Keep the neighbors safe.</span></div>
 <div id="overlay"><h1>Trick or Treat</h1><p>Sniper nest — the street is yours to watch.</p><button id="startBtn">Enter the nest</button><p class="padControls">PS4 controller — Right stick look · L2 Scope · L3 Zoom 2x/4x · X / R1 / R2 Shoot</p><p class="padControls">Mouse — look · Right-mouse Scope · Click Shoot · Wheel Zoom · F Scope · Touch — drag look · SCOPE / FIRE / ZOOM</p></div>
 <div id="win"><h1>Mission complete</h1><p id="winText"></p><button onclick="location.reload()">Play again</button></div>
 <div id="fail"><h1>Mission failed</h1><p id="failText"></p><button onclick="location.reload()">Try again</button></div>
@@ -955,7 +954,6 @@ function finishIntroCine() {
   document.getElementById('barTop').style.height = '0';
   document.getElementById('barBottom').style.height = '0';
   document.getElementById('cineTitle').style.opacity = '0';
-  document.getElementById('cineSkip').style.display = 'none';
   refreshScope();
 }
 document.getElementById('startBtn').onclick = () => {
@@ -965,15 +963,10 @@ document.getElementById('startBtn').onclick = () => {
   document.getElementById('barTop').style.height = '7vh';
   document.getElementById('barBottom').style.height = '7vh';
   document.getElementById('cineTitle').style.opacity = '1';
-  document.getElementById('cineSkip').style.display = 'block';
   if (!isTouch) renderer.domElement.requestPointerLock();
 };
-document.getElementById('cineSkip').addEventListener('click', finishIntroCine);
 addEventListener('keydown', (e) => {
-  if (introCine) {
-    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); finishIntroCine(); }
-    return;
-  }
+  if (introCine) return; // cinematic plays through — no skip, no input (Kyle, 2026-12-15)
   keys[e.key.toLowerCase()] = true;
   if (e.key.toLowerCase() === 'e' && started && !e.repeat) { e.preventDefault(); doShoot(0, 0); }
   if (e.key.toLowerCase() === 'f' && started && !e.repeat) { e.preventDefault(); scopeSources.key = !scopeSources.key; refreshScope(); noteActivity(); }
