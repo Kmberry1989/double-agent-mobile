@@ -2266,7 +2266,7 @@ let ammoInMag = 12, lastShot = 0, reloadUntil = 0, currentAnim = 'idle', pumpUnt
 const REV_BULLETS = 6, REV_CLICK_MS = 450, REV_RELOAD_MS = 2700, PUMP_T = 600;
 let reloadToken = 0;
 function startReload() {
-  if (execution) return;
+  if (execution || sandmanCine) return;
   if (performance.now() > reloadUntil) {
     if (weaponVariant === 'Revolver'){
       const tok = ++reloadToken;
@@ -2490,7 +2490,7 @@ function setWeaponVariant(name){
   if (deathmatchMode) dmClient?.send('weapon',{weapon:weaponVariant});
 }
 function cycleWeapon(){
-  if (execution) return;
+  if (execution || sandmanCine) return;
   const choices = dmAnyMode ? WEAPON_CYCLE : WEAPON_CYCLE.filter(v=>CAMPAIGN_WEAPONS.has(v.name));
   const i = choices.findIndex(v=>v.name===weaponVariant);
   setWeaponVariant(choices[(i + 1) % choices.length].name);
@@ -3458,7 +3458,7 @@ let touchFx = 0, touchFz = 0, touchSprint = false, touchSprintToggle = false; //
 const isTouchDevice = (typeof window !== 'undefined') && (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0);
 addEventListener('keydown', e=>{
   keys[e.code]=true;
-  if (execution) return; // cinematic: no player input (held keys still tracked)
+  if (execution || sandmanCine) return; // cinematic: no player input (held keys still tracked)
   if (e.code==='KeyC') cycleStance();
   if (e.code==='KeyY') cycleWeather();
   if (e.code==='Digit1'){ setWeaponVariant('Glock'); }
@@ -3501,9 +3501,9 @@ addEventListener('keydown', e=>{
   if (e.code==='Space'){ e.preventDefault(); if (grounded && !crawling && !rolling){ vy=7.5; grounded=false; playPlayerOneShot('jump'); } }
 });
 addEventListener('keyup', e=>{ keys[e.code]=false; });
-addEventListener('mousemove', e=>{ if (!locked || execution) return; yaw -= e.movementX*0.0022; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*0.0022)); });
+addEventListener('mousemove', e=>{ if (!locked || execution || sandmanCine) return; yaw -= e.movementX*0.0022; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*0.0022)); });
 addEventListener('mousedown', e=>{
-  if (!locked || execution) return;
+  if (!locked || execution || sandmanCine) return;
   if (e.button===2) aiming = true;
   if (e.button===0) tryShoot();
 });
@@ -3511,7 +3511,7 @@ addEventListener('mouseup', e=>{ if (e.button===2) aiming=false; });
 addEventListener('contextmenu', e=>e.preventDefault());
 // Sniper zoom (deathmatch, 2026-11-27): the mouse wheel cycles 2x/4x
 // while the sniper rifle is equipped. No wheel binding existed here.
-addEventListener('wheel', e=>{ if (!execution && dmAnyMode && weaponVariant==='SniperRifle'){ e.preventDefault(); cycleDmZoom(); } }, { passive: false });
+addEventListener('wheel', e=>{ if (!execution && !sandmanCine && dmAnyMode && weaponVariant==='SniperRifle'){ e.preventDefault(); cycleDmZoom(); } }, { passive: false });
 document.getElementById('startBtn').addEventListener('click', ()=>{
   ensureAudio(); // unlock audio on the same gesture that starts the game
   document.getElementById('overlay').style.display='none';
@@ -3543,7 +3543,7 @@ function pollGamepad(dt) {
   }
   if (gameOver || won) return;
   if (document.getElementById('overlay').style.display !== 'none') return;
-  if (execution) { aiming = false; return; } // cinematic: controller input locked
+  if (execution || sandmanCine) { aiming = false; return; } // cinematic: controller input locked
   // Right stick: camera look (same as pointer-lock mouse look).
   if (gp.rx || gp.ry) {
     yaw -= gp.rx * GP.LOOK_SPEED * dt;
@@ -3703,7 +3703,7 @@ function updateMeleeStepIn(sw, dt){
 // by the impact freeze); dt ages the queued press (hit-stop scaled,
 // so the freeze cannot make a good press go stale either).
 function updateMeleeCombat(chainDt, dt, now){
-  if (gameOver || won || chokeholdTakedown || takedownCine || execution){
+  if (gameOver || won || chokeholdTakedown || takedownCine || execution || sandmanCine){
     clearActionBuffer();
     if (meleeSwing && !meleeSwing.hitDone) meleeSwing.hitDone = true; // no late hit out of a takedown
     if (gameOver || won) meleeSwing = null;
@@ -3737,7 +3737,7 @@ function meleeHit(dmg, range, kind = 'fist'){
   // Guards are hidden and frozen in deathmatch; the knife is its melee.
   // Without this gate a punch or kick could damage a hidden guard and
   // hit-stop a relay match.
-  if (dmAnyMode || execution) return null; // deathmatch excluded; no new hits mid-cinematic
+  if (dmAnyMode || execution || sandmanCine) return null; // deathmatch excluded; no new hits mid-cinematic
   range = range || 2.0;
   const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   let best = null, bestD = range;
@@ -3768,7 +3768,7 @@ function meleeHit(dmg, range, kind = 'fist'){
   return best;
 }
 function doMelee(fromBuffer){
-  if (execution){ clearActionBuffer(); return; }
+  if (execution || sandmanCine){ clearActionBuffer(); return; }
   if (!fromBuffer && takedownAvailable()){ clearActionBuffer(); tryTakedown(); return; }
   if (gameOver || won){ clearActionBuffer(); return; }
   noteActivity();
@@ -3808,7 +3808,7 @@ const KICK_DMG = 60, KICK_RANGE = 2.5, KICK_RATE = 0.6, KICK_HIT_T = 0.65;
 const KICK_RECOVER = 2.0 / KICK_RATE + 0.2; // clip length at 0.6x + recovery
 let kickUntil = 0, kickHitDone = true;
 function doKick(fromBuffer){
-  if (execution){ clearActionBuffer(); return; }
+  if (execution || sandmanCine){ clearActionBuffer(); return; }
   if (gameOver || won){ clearActionBuffer(); return; }
   const now = performance.now();
   if (now < reloadUntil) return; // cannot kick while reloading
@@ -3836,7 +3836,7 @@ function kickHit(){
   // range) is just a whiff — no damage, no hit-stop.
   const g = meleeHit(KICK_DMG, KICK_RANGE, 'kick');
   if (!g) return;
-  if (execution) return; // fatality holds him; no hit-stop/knockback out of the cinematic
+  if (execution || sandmanCine) return; // fatality holds him; no hit-stop/knockback out of the cinematic
   hitStopT = HITSTOP_T; timeScale = HITSTOP_SCALE; // impact beat, even on a kill
   if (g.dead) return; // the death animation handles a killed guard
   // Knockback: ~1.6 m away from the player (8 m/s decaying at 5/s),
@@ -3852,7 +3852,7 @@ function kickHit(){
 // through the cinematic. The guard is held staggered in place and dies
 // at the finisher's contact moment via the normal death path.
 function startExecution(guard, kind, dmg){
-  if (dmAnyMode || execution || !guard || guard.dead || guard.isKai) return false;
+  if (dmAnyMode || execution || sandmanCine || !guard || guard.dead || guard.isKai) return false;
   clearActionBuffer();
   hitStopT = 0; // slow-mo wins, never stack the freeze
   rolling = false;
@@ -3930,7 +3930,7 @@ function updateExecution(rawDt){
     }
   }, { passive: true });
   canvas.addEventListener('touchmove', (e)=>{
-    if (!touchMode || execution) return;
+    if (!touchMode || execution || sandmanCine) return;
     for (const t of e.changedTouches){
       if (t.identifier === lookId){
         yaw -= (t.clientX - lookLastX) * 0.0042;
@@ -3944,13 +3944,13 @@ function updateExecution(rawDt){
   let lastTouchBtn = 0;
   function bindBtn(id, onDown, onUp){
     const el = document.getElementById(id); if (!el) return;
-    el.addEventListener('touchstart', (e)=>{ e.preventDefault(); if (execution) return; lastTouchBtn = Date.now(); onDown && onDown(); }, { passive: false });
+    el.addEventListener('touchstart', (e)=>{ e.preventDefault(); if (execution || sandmanCine) return; lastTouchBtn = Date.now(); onDown && onDown(); }, { passive: false });
     el.addEventListener('touchend', (e)=>{ e.preventDefault(); onUp && onUp(); }, { passive: false });
     el.addEventListener('touchcancel', ()=>{ onUp && onUp(); });
     // Desktop click fallback for the touch buttons (e.g. testing on desktop).
     // Ignored shortly after a real touch, so a synthetic click after a tap
     // cannot double-toggle Aim/Crouch or double-fire.
-    el.addEventListener('click', (e)=>{ e.preventDefault(); if (execution || Date.now() - lastTouchBtn < 600) return; onDown && onDown(); onUp && onUp(); });
+    el.addEventListener('click', (e)=>{ e.preventDefault(); if (execution || sandmanCine || Date.now() - lastTouchBtn < 600) return; onDown && onDown(); onUp && onUp(); });
   }
   // FIRE (2026-11-14): aim is a precursor to shooting, so there is no
   // separate AIM button — holding FIRE aims (camera + spread tighten)
@@ -4693,12 +4693,12 @@ function deathmatchShoot(){
   if(ammoInMag<=0&&!DM_CONSUMABLES.has(weaponVariant))startReload();
 }
 function tryShoot(){
-  if (execution) return;
+  if (execution || sandmanCine) return;
   if(dmAnyMode){deathmatchShoot();return;}
   noteActivity(); // shooting ends any idle orbit
   const now = performance.now();
   if (gameOver || won) return;
-  if (takedownCine || chokeholdTakedown || execution) return; // no shooting mid-cinematic
+  if (takedownCine || chokeholdTakedown || execution || sandmanCine) return; // no shooting mid-cinematic
   if (now<reloadUntil) return;
   if (weaponVariant === 'Shotgun' && now < pumpUntil) return; // the pump must finish before the next shot
   const w = weaponStats();
@@ -4795,11 +4795,11 @@ function tryShoot(){
   noiseAlert(26, true);
 }
 function tryTakedown(){
-  if (execution) return;
+  if (execution || sandmanCine) return;
   noteActivity(); // a takedown ends any idle orbit
   if (gameOver || won) return;
   if (carriedBody) return; // carrying a body: drop it first (KeyG / CARRY)
-  if (takedownCine || chokeholdTakedown || execution) return; // a cinematic is already running
+  if (takedownCine || chokeholdTakedown || execution || sandmanCine) return; // a cinematic is already running
   for (const g of guards){
     if (g.dead) continue;
     const d = g.group.position.distanceTo(player.position);
@@ -4902,7 +4902,7 @@ function startChokeholdTakedown(g){
 }
 let rollCooldownUntil = 0;
 function tryRoll(){
-  if (execution) return;
+  if (execution || sandmanCine) return;
   // Dodge roll (movement stream 2026-11-14): X on keyboard, ROLL on touch.
   // Rolls in the current move direction, else straight ahead (camera
   // forward). One-shot clip is Run To Rolling (1.9 s); the movement burst
@@ -4940,7 +4940,7 @@ function isBehindGuard(g){
   return fwd.dot(toPlayer) < -0.6;
 }
 function takedownAvailable(){
-  if (gameOver || won || carriedBody) return null;
+  if (gameOver || won || carriedBody || sandmanCine) return null;
   for (const g of guards){
     if (g.dead) continue;
     if (g.group.position.distanceTo(player.position) > 2.8) continue;
@@ -4959,7 +4959,7 @@ function nearestDeadGuard(maxD){
   return best;
 }
 function toggleCarryDrop(){
-  if (execution) return;
+  if (execution || sandmanCine) return;
   noteActivity(); // picking up / dropping a body ends any idle orbit
   if (gameOver || won) return;
   if (carriedBody){ dropCarriedBody(); return; }
@@ -5122,7 +5122,7 @@ function exitCover(){
   inCover = false; coverNx = 0; coverNz = 0;
 }
 function tryInteract(){
-  if (gameOver || won || dmAnyMode || execution) return;
+  if (gameOver || won || dmAnyMode || execution || sandmanCine) return;
   // In cover, USE exits cover first (a second press then collects intel
   // or exfils) — predictable, and the pickingUp animation never has to
   // fight the cover pose.
@@ -5190,6 +5190,9 @@ function updateGuard(g, dt, now){
   const angle = Math.acos(Math.max(-1,Math.min(1,fwd.dot(toP))));
   const eye = new THREE.Vector3(gp.x,1.6,gp.z), target = new THREE.Vector3(p.x,1.4,p.z);
   const seen = dist<19 && angle<0.65 && hasLOS(eye,target) && !inCover && !inDuct; // in cover the player is hidden — guards cannot see or shoot them
+  const sandmanAggro = !dmAnyMode && sandman.state === 'active' && g.sandmanAggro && sandman.group.visible;
+  const sandmanDist = sandmanAggro ? Math.hypot(sandman.group.position.x - gp.x, sandman.group.position.z - gp.z) : Infinity;
+  const sandmanSeen = sandmanAggro && sandmanDist < 24 && hasLOS(eye, new THREE.Vector3(sandman.group.position.x, sandman.group.position.y + 1.4, sandman.group.position.z));
   const crouchFactor = playerStealthFactor();
   const sprinting = (keys['ShiftLeft'] || keys['ShiftRight'] || touchSprint || touchSprintToggle) && !sneaking && !crouching;
   if (seen){
@@ -5220,8 +5223,27 @@ function updateGuard(g, dt, now){
     // infinite fire — when the mag runs dry the guard reloads for ~2 s
     // (no shots) and then resumes with a full mag.
     if (g.reloadUntil && now >= g.reloadUntil) { g.ammo = 30; g.reloadUntil = 0; }
-    if (g.lastKnown){ const dx=g.lastKnown.x-gp.x, dz=g.lastKnown.z-gp.z; const d=Math.hypot(dx,dz); desiredYaw=Math.atan2(dx,dz); speed = d>2?4.5:0;
-      if (!execution && seen && dist<22 && !g.reloadUntil && now-g.shotT>900){ g.shotT=now; lastGunfireT = now; g.ammo--; // !execution above: no interrupting an execution
+    if (sandmanAggro){
+      // Assigned guards engage the ally instead of Kyle: close to rifle
+      // range, face him, and shoot him on the normal guard cadence.
+      const sx = sandman.group.position.x - gp.x, sz = sandman.group.position.z - gp.z;
+      desiredYaw = Math.atan2(sx, sz); speed = sandmanDist > 7 ? 4.5 : 0;
+      if (!execution && !sandmanCine && sandmanSeen && sandmanDist < 22 && !g.reloadUntil && now - g.shotT > 900){
+        g.shotT = now; lastGunfireT = now; g.ammo--;
+        if (g.ammo <= 0) g.reloadUntil = now + 2000;
+        const gMuzzle = _guardMuzzle.set(gp.x + Math.sin(g.yaw) * 0.5, gp.y + 1.45, gp.z + Math.cos(g.yaw) * 0.5);
+        const sChest = new THREE.Vector3(sandman.group.position.x, sandman.group.position.y + 1.4, sandman.group.position.z);
+        const gDir = _guardDir.copy(sChest).sub(gMuzzle).normalize();
+        showMuzzleFlash(gMuzzle, gDir);
+        spawnMuzzleSmoke(gMuzzle, gDir);
+        spawnTracer(gMuzzle, sChest);
+        ejectCasingAt(gp, new THREE.Vector3(Math.sin(g.yaw), 0, Math.cos(g.yaw)), gp.y + 1.3);
+        playSfx(sandmanDist < 8 ? SFX_FILES.enemyShotgun : pickSfx(SFX_FILES.enemyRifle));
+        if (sandmanDist > 10) playSfx(SFX_FILES.bulletWhizz);
+        damageSandman(6, sChest);
+      }
+    } else if (g.lastKnown){ const dx=g.lastKnown.x-gp.x, dz=g.lastKnown.z-gp.z; const d=Math.hypot(dx,dz); desiredYaw=Math.atan2(dx,dz); speed = d>2?4.5:0;
+      if (!execution && !sandmanCine && seen && dist<22 && !g.reloadUntil && now-g.shotT>900){ g.shotT=now; lastGunfireT = now; g.ammo--; // !execution above: no interrupting an execution
         if (g.ammo <= 0) g.reloadUntil = now + 2000;
         // Guard shot: tracer + flash + casing from the guard's muzzle,
         // blood mist + spatter on Kyle at the hit point (his chest).
@@ -5272,6 +5294,476 @@ function updateCameras(dt){
   });
 }
 
+
+// ---------- Sandman: first scripted appearance (Kyle, 2026-12-15) ----------
+// Sandman is an agent and equalizer, never an enemy. He appears once per
+// courtyard run, at the first FULL ALARM (global detection 100 with at
+// least one live guard in ALERT — the page's existing alarm state), in a
+// locked cinematic drop-in, then fights alongside Kyle against ALERT
+// guards only. When the alerted threat is even again he withdraws over
+// the wall and is gone for the run. He says nothing. Mission only:
+// nothing here loads or triggers in any deathmatch flavour.
+const SANDMAN_ENTRANCE_T = 3.0;       // s locked cinematic, start to control return
+const SANDMAN_FALL_T = 1.55;          // s of the entrance spent dropping in
+const SANDMAN_CAM_RETURN_T = 0.55;    // s blending camera back to gameplay
+const SANDMAN_MIN_ACTIVE_T = 4.0;     // s he stays even if odds even out instantly
+const SANDMAN_FAIR_ALERTED = 2;       // alerted guards left = even, he withdraws
+const SANDMAN_HP = 240;               // driven off (withdraws) at 0, never dies here
+const SANDMAN_SHOT_DMG = 20;          // per rifle hit (guard hp 100)
+const SANDMAN_SHOT_INTERVAL = 1.15;   // s between rifle shots
+const SANDMAN_SHOT_RANGE = 26;        // m
+const SANDMAN_SHOT_ACCURACY = 0.82;   // fraction of shots that connect
+const SANDMAN_MELEE_DMG = 30;
+const SANDMAN_MELEE_RANGE = 2.2;      // m
+const SANDMAN_MELEE_INTERVAL = 0.9;   // s between hooks
+const SANDMAN_RUN_SPEED = 4.6;        // m/s closing / regrouping
+const SANDMAN_WITHDRAW_T = 1.5;       // s leap back over the wall
+let sandmanCine = null;               // entrance cinematic state while it runs
+const sandman = {
+  group: new THREE.Group(), model: null, mixer: null, actions: {},
+  current: null, oneShot: null, oneShotT: 0,
+  gun: null, gunAttached: false, modelReady: false, clipsReady: false, ready: false,
+  yaw: 0, hp: SANDMAN_HP, state: 'waiting', // waiting|entering|active|withdrawing|gone
+  pending: false, triggered: false, t: 0, activeT: 0, shotT: 0, meleeT: 0,
+  withdrawFrom: new THREE.Vector3(), withdrawTo: new THREE.Vector3(),
+};
+sandman.group.visible = false;
+scene.add(sandman.group);
+window.__doubleAgentSandman = sandman; // inspection hook, like __doubleAgentFBX
+const SANDMAN_LOOPS = new Set(['idle', 'walk', 'run', 'rifleIdle', 'rifleWalk', 'aimIdle', 'fall']);
+function sandmanRefreshReady(){
+  sandman.ready = sandman.modelReady && sandman.clipsReady && sandman.gunAttached;
+}
+function applySandmanTexture(obj){
+  // His FBX carries no materials; the basecolor applies separately,
+  // exactly as in sandman-lab.html / viewer.html.
+  const base = texLoader.load('assets/characters/textures/sandman_tactical_basecolor.png');
+  base.colorSpace = THREE.SRGBColorSpace;
+  obj.traverse((o)=>{ if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m)=>{
+    if (m) { m.map = base; m.needsUpdate = true; }
+  }); });
+}
+function sandmanPlay(name, rate, force){
+  const a = sandman.actions[name];
+  if (!a) return false;
+  const isLoop = SANDMAN_LOOPS.has(name);
+  if (isLoop && sandman.oneShotT > 0 && !force) return false; // one-shot owns him
+  if (sandman.current === name && a.isRunning() && !force) return true;
+  const prev = sandman.current ? sandman.actions[sandman.current] : null;
+  if (prev && prev !== a) prev.fadeOut(isLoop ? 0.16 : 0.06);
+  a.reset().setEffectiveTimeScale(rate || 1).setEffectiveWeight(1).fadeIn(isLoop ? 0.16 : 0.06).play();
+  sandman.current = name;
+  if (!isLoop){ sandman.oneShot = name; sandman.oneShotT = a.getClip().duration / (rate || 1); }
+  else { sandman.oneShot = null; sandman.oneShotT = 0; }
+  return true;
+}
+function updateSandmanMixer(dt){
+  if (sandman.mixer) { try { sandman.mixer.update(dt); } catch (e) {} }
+  if (sandman.oneShotT > 0){
+    sandman.oneShotT -= dt;
+    if (sandman.oneShotT <= 0){
+      if (sandman.current === sandman.oneShot) sandman.current = null;
+      sandman.oneShot = null;
+    }
+  }
+}
+function sandmanFaceToward(x, z, dt, rate){
+  const want = Math.atan2(x - sandman.group.position.x, z - sandman.group.position.z);
+  let d = want - sandman.yaw;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  sandman.yaw += d * Math.min(1, dt * (rate || 10));
+  sandman.group.rotation.y = sandman.yaw;
+}
+function sandmanMoveToward(tx, tz, speed, dt){
+  const pos = sandman.group.position;
+  const dx = tx - pos.x, dz = tz - pos.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.05) return d;
+  const step = Math.min(d, speed * dt);
+  const nx = pos.x + dx / d * step, nz = pos.z + dz / d * step;
+  if (!collides(nx, pos.z, false, pos.x, pos.z)) pos.x = nx;
+  if (!collides(pos.x, nz, false, pos.x, pos.z)) pos.z = nz;
+  sandmanFaceToward(tx, tz, dt, 10);
+  sandmanPlay(speed > 3 ? 'run' : 'rifleWalk');
+  return Math.hypot(tx - pos.x, tz - pos.z);
+}
+function tryAttachSandmanGun(){
+  if (!sandman.gun || !sandman.model || sandman.gunAttached) return;
+  const hand = findHandBone(sandman.model);
+  if (!hand) return;
+  // No PI offset (lab facing fix): his forward world yaw is his group yaw,
+  // guard convention atan2(dx, dz). attachPivotToHand is the house pattern.
+  sandman.group.updateMatrixWorld(true);
+  if (attachPivotToHand(sandman.gun, hand, sandman.yaw)){
+    sandman.gunAttached = true;
+    sandman.gun.visible = sandman.state === 'entering' || sandman.state === 'active' || sandman.state === 'withdrawing';
+    sandmanRefreshReady();
+    console.info('[double-agent] Sandman gun attached to hand bone:', hand.name);
+  }
+}
+function loadSandman(){
+  if (dmAnyMode) return; // mission only — never loads for deathmatch/solo/co-op
+  fbxLoader.load('assets/characters/Sandman.fbx', (obj)=>{
+    if (!normalizeCharacter(obj, 2.2, 0)) return; // courtyard scale, no PI flip
+    applySandmanTexture(obj);
+    sandman.model = obj;
+    sandman.group.add(obj);
+    sandman.mixer = new THREE.AnimationMixer(obj);
+    const clipNames = ['idle', 'walk', 'run', 'rifleIdle', 'rifleWalk', 'aimIdle', 'fireRifle', 'meleeHook', 'fall', 'land', 'hitReaction'];
+    Promise.all(clipNames.map((name)=>new Promise((resolve)=>{
+      fbxLoader.load('assets/animations/' + ANIM_MAP[name], (clipObj)=>{
+        const raw = (clipObj.animations && clipObj.animations[0]) ? clipObj.animations[0] : null;
+        const clip = raw ? processClip(raw, obj) : null;
+        if (clip){
+          const a = sandman.mixer.clipAction(clip);
+          if (SANDMAN_LOOPS.has(name)) a.setLoop(THREE.LoopRepeat, Infinity);
+          else { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+          sandman.actions[name] = a;
+        } else console.warn('[double-agent] Sandman clip unavailable:', name);
+        resolve();
+      }, undefined, ()=>resolve());
+    }))).then(()=>{
+      sandman.clipsReady = true;
+      sandman.modelReady = true;
+      sandmanPlay('idle');
+      tryAttachSandmanGun();
+      sandmanRefreshReady();
+      console.info('[double-agent] Sandman ready:', sandman.ready);
+    });
+    tryAttachSandmanGun();
+  }, undefined, (err)=>console.warn('[double-agent] Sandman model failed to load:', err));
+  gltfLoader.load('assets/weapons/black_aks74u.glb', (gltf)=>{
+    const pivot = new THREE.Group(); pivot.add(gltf.scene);
+    if (!fitWeapon(gltf.scene)) return;
+    pivot.userData.muzzleZ = gltf.scene.userData.muzzleZ;
+    pivot.visible = false;
+    scene.add(pivot);
+    sandman.gun = pivot;
+    tryAttachSandmanGun();
+  }, undefined, (err)=>console.warn('[double-agent] Sandman gun failed to load:', err));
+}
+loadSandman();
+function sandmanAlertedGuards(){
+  return guards.filter((g)=>!g.dead && g.state === 'ALERT' && !g.execHeld && !g.inChokehold);
+}
+function sandmanFullAlarm(){
+  return detection >= 100 && guards.some((g)=>!g.dead && g.state === 'ALERT');
+}
+function assignSandmanAggro(){
+  if (sandman.state !== 'active') return;
+  const alerted = sandmanAlertedGuards().slice().sort((a, b)=>
+    a.group.position.distanceTo(player.position) - b.group.position.distanceTo(player.position));
+  const desired = Math.ceil(alerted.length / 2);
+  let assigned = 0;
+  for (const g of guards){
+    if (g.dead || g.state !== 'ALERT') g.sandmanAggro = false;
+    else if (g.sandmanAggro) assigned++;
+  }
+  for (const g of alerted){
+    if (assigned >= desired) break;
+    if (!g.sandmanAggro){ g.sandmanAggro = true; assigned++; }
+  }
+}
+function clearSandmanAggro(){ guards.forEach((g)=>{ g.sandmanAggro = false; }); }
+function chooseSandmanLanding(){
+  const p = player.position;
+  const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
+  const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
+  // [right, back] offsets: beside/behind Kyle first, in front only as a
+  // last resort so the drop never blocks his line of fire for long.
+  const offsets = [[2.4, 0.6], [-2.4, 0.6], [0, 2.8], [3.4, -0.4], [-3.4, -0.4], [2.6, 2.2], [-2.6, 2.2], [0, -3.0]];
+  const clear = (x, z, needLos)=>{
+    if (Math.abs(x) > 40.5 || Math.abs(z) > 40.5 || inDuctZone(x, z)) return false;
+    if (collides(x, z, false, x, z)) return false;
+    for (const g of guards) if (!g.dead && Math.hypot(g.group.position.x - x, g.group.position.z - z) < 1.2) return false;
+    if (needLos && !hasLOS(new THREE.Vector3(p.x, p.y + 1.5, p.z), new THREE.Vector3(x, 1.5, z))) return false;
+    return true;
+  };
+  for (const [r, b] of offsets){
+    const x = p.x + rightX * r - fwdX * b, z = p.z + rightZ * r - fwdZ * b;
+    if (clear(x, z, true)) return new THREE.Vector3(x, CHAR_LIFT, z);
+  }
+  for (let radius = 2; radius <= 5; radius += 0.75){
+    for (let i = 0; i < 16; i++){
+      const a = i / 16 * Math.PI * 2;
+      const x = p.x + Math.sin(a) * radius, z = p.z + Math.cos(a) * radius;
+      if (clear(x, z, false)) return new THREE.Vector3(x, CHAR_LIFT, z);
+    }
+  }
+  return null;
+}
+function startSandmanEntrance(){
+  if (dmAnyMode || sandman.triggered || sandman.state !== 'waiting' || !sandman.ready) return false;
+  const land = chooseSandmanLanding();
+  if (!land) return false; // no clear spot — stay pending, try again as Kyle moves
+  // Drop line: from beyond the nearest perimeter wall when Kyle is near
+  // one (over the wall, as scripted); from high above the yard when he is
+  // deep inside, capped so the fall stays a drop, not a flight.
+  const walls = [
+    { d: land.x + 42, x: -1, z: 0 }, { d: 42 - land.x, x: 1, z: 0 },
+    { d: land.z + 42, x: 0, z: -1 }, { d: 42 - land.z, x: 0, z: 1 },
+  ].sort((a, b)=>a.d - b.d);
+  const wall = walls[0];
+  const back = Math.min(13, wall.d + 3);
+  const start = new THREE.Vector3(land.x + wall.x * back, 8.5, land.z + wall.z * back);
+  sandman.triggered = true;
+  sandman.pending = false;
+  sandman.state = 'entering';
+  sandman.hp = SANDMAN_HP;
+  sandman.t = 0; sandman.activeT = 0; sandman.shotT = 0.35; sandman.meleeT = 0;
+  sandman.group.position.copy(start);
+  sandman.yaw = Math.atan2(land.x - start.x, land.z - start.z);
+  sandman.group.rotation.y = sandman.yaw;
+  sandman.group.visible = true;
+  if (sandman.gun) sandman.gun.visible = true;
+  sandmanCine = { t: 0, dur: SANDMAN_ENTRANCE_T, start, land, landed: false };
+  aiming = false;
+  rolling = false;
+  clearActionBuffer();
+  guards.forEach((g)=>{ g.lastSpeed = 0; }); // guards hold during the beat
+  sandmanPlay('fall', 1, true);
+  console.info('[double-agent] Sandman entrance: first full alarm');
+  return true;
+}
+function updateSandmanEntrance(rawDt){
+  if (!sandmanCine) return;
+  const cine = sandmanCine;
+  cine.t += rawDt; // real time, unskippable, plays to completion
+  updateSandmanMixer(rawDt);
+  const pos = sandman.group.position;
+  if (cine.t < SANDMAN_FALL_T){
+    const k = cine.t / SANDMAN_FALL_T;
+    const horiz = k * k * (3 - 2 * k); // smoothstep across, accelerating down
+    pos.x = cine.start.x + (cine.land.x - cine.start.x) * horiz;
+    pos.z = cine.start.z + (cine.land.z - cine.start.z) * horiz;
+    pos.y = cine.start.y + (CHAR_LIFT - cine.start.y) * k * k;
+    sandmanFaceToward(cine.land.x, cine.land.z, rawDt, 12);
+  } else {
+    if (!cine.landed){
+      cine.landed = true;
+      pos.copy(cine.land);
+      sandmanPlay('land', 1, true);
+      spawnParticles(new THREE.Vector3(pos.x, 0.15, pos.z), 0x9a8a70, 18, 2.2, 0.05, 0.7, 5);
+      playSfx(SFX_FILES.bodyDrop);
+    }
+    const alerted = sandmanAlertedGuards();
+    if (alerted.length){
+      const nearest = alerted.slice().sort((a, b)=>
+        a.group.position.distanceTo(pos) - b.group.position.distanceTo(pos))[0];
+      sandmanFaceToward(nearest.group.position.x, nearest.group.position.z, rawDt, 10);
+    } else {
+      sandmanFaceToward(player.position.x - Math.sin(yaw) * 5, player.position.z - Math.cos(yaw) * 5, rawDt, 10);
+    }
+    if (cine.t > SANDMAN_FALL_T + 0.55) sandmanPlay('aimIdle', 1, true);
+  }
+  if (cine.t >= cine.dur){
+    sandmanCine = null;
+    sandman.state = 'active';
+    sandman.activeT = 0;
+    assignSandmanAggro();
+    clearActionBuffer();
+  }
+}
+function damageSandman(dmg, point){
+  if (sandman.state !== 'active') return;
+  sandman.hp -= dmg;
+  if (point){ spawnBloodMist(point.clone()); spawnBloodSpatter(point.clone()); }
+  if (sandman.hp <= 0) startSandmanWithdraw();
+}
+function damageGuardBySandman(g, dmg, point){
+  if (!g || g.dead || g.execHeld || g.inChokehold) return;
+  g.hp -= dmg;
+  g.meter = 100; g.state = 'ALERT'; g.alertT = 0;
+  g.lastKnown = sandman.group.position.clone();
+  if (point){ spawnBloodMist(point.clone()); spawnBloodSpatter(point.clone()); }
+  playSfx(pickSfx(SFX_FILES.hit));
+  playSfx(pickSfx(SFX_FILES.enemyHitVocal));
+  if (g.hp <= 0){
+    g.dead = true; g.sandmanAggro = false;
+    if (g.cone) g.cone.visible = false;
+    if (playGuardDeath(g, pickRandomDeath()) === false) tipGuardOver(g);
+  }
+}
+function sandmanMuzzle(){
+  if (sandman.gun && sandman.gunAttached){
+    const mz = sandman.gun.userData.muzzleZ ?? 0.3;
+    return sandman.gun.localToWorld(new THREE.Vector3(0, 0, mz));
+  }
+  const pos = sandman.group.position;
+  return new THREE.Vector3(pos.x + Math.sin(sandman.yaw) * 0.5, pos.y + 1.45, pos.z + Math.cos(sandman.yaw) * 0.5);
+}
+function sandmanShoot(g){
+  sandman.shotT = SANDMAN_SHOT_INTERVAL;
+  sandmanPlay('fireRifle', 1.35, true);
+  const muzzle = sandmanMuzzle();
+  const chest = g.group.position.clone(); chest.y += 1.35;
+  const hit = Math.random() < SANDMAN_SHOT_ACCURACY;
+  let end = chest.clone();
+  if (!hit){
+    end.x += (Math.random() - 0.5) * 1.6;
+    end.y += (Math.random() - 0.3) * 0.8;
+    end.z += (Math.random() - 0.5) * 1.6;
+    const dir = end.clone().sub(muzzle).normalize();
+    ray.set(muzzle, dir); ray.far = muzzle.distanceTo(end) + 8;
+    const surf = ray.intersectObjects(losMeshes.concat([ground]), false);
+    if (surf.length){
+      end = surf[0].point.clone();
+      const n = surf[0].object === ground ? new THREE.Vector3(0, 1, 0)
+        : (surf[0].face ? surf[0].face.normal.clone().transformDirection(surf[0].object.matrixWorld) : new THREE.Vector3(0, 1, 0));
+      spawnBulletHole(end, n);
+      spawnSparks(end);
+    }
+  }
+  const dir = end.clone().sub(muzzle).normalize();
+  showMuzzleFlash(muzzle, dir);
+  spawnMuzzleSmoke(muzzle, dir);
+  spawnTracer(muzzle, end);
+  ejectCasingAt(sandman.group.position, new THREE.Vector3(Math.sin(sandman.yaw), 0, Math.cos(sandman.yaw)), sandman.group.position.y + 1.35);
+  playSfx(SFX_FILES.aks74u);
+  lastGunfireT = performance.now();
+  if (hit) damageGuardBySandman(g, SANDMAN_SHOT_DMG, chest);
+  // His gunfire is heard: nearby guards who can see the shooter join the
+  // alarm on him; the rest search toward the shots.
+  const pos = sandman.group.position;
+  for (const other of guards){
+    if (other.dead || other === g || other.state === 'ALERT') continue;
+    const d = other.group.position.distanceTo(pos);
+    if (d > 20) continue;
+    const eye = new THREE.Vector3(other.group.position.x, 1.6, other.group.position.z);
+    if (d < 19 && hasLOS(eye, new THREE.Vector3(pos.x, pos.y + 1.4, pos.z))){
+      other.state = 'ALERT'; other.meter = 100; other.alertT = 0;
+    } else {
+      other.state = 'SEARCH'; other.meter = Math.max(other.meter, 70); other.searchT = 0;
+    }
+    other.lastKnown = pos.clone();
+  }
+}
+function sandmanMelee(g){
+  sandman.meleeT = SANDMAN_MELEE_INTERVAL;
+  sandmanPlay('meleeHook', 1, true);
+  const chest = g.group.position.clone(); chest.y += 1.3;
+  damageGuardBySandman(g, SANDMAN_MELEE_DMG, chest);
+  if (!g.dead){
+    const away = g.group.position.clone().sub(sandman.group.position).setY(0).normalize();
+    g.kbX = away.x * 3; g.kbZ = away.z * 3;
+    g.staggerT = Math.max(g.staggerT || 0, 0.35);
+  }
+}
+function startSandmanWithdraw(){
+  if (sandman.state !== 'active') return;
+  sandman.state = 'withdrawing';
+  sandman.t = 0;
+  clearSandmanAggro();
+  const pos = sandman.group.position;
+  sandman.withdrawFrom.copy(pos);
+  const walls = [
+    { d: pos.x + 42, x: -1, z: 0 }, { d: 42 - pos.x, x: 1, z: 0 },
+    { d: pos.z + 42, x: 0, z: -1 }, { d: 42 - pos.z, x: 0, z: 1 },
+  ].sort((a, b)=>a.d - b.d);
+  const wall = walls[0];
+  sandman.withdrawTo.set(pos.x + wall.x * (wall.d + 4), CHAR_LIFT, pos.z + wall.z * (wall.d + 4));
+  sandman.yaw = Math.atan2(wall.x, wall.z);
+  sandman.group.rotation.y = sandman.yaw;
+  sandmanPlay('fall', 1, true);
+}
+function updateSandmanWithdraw(rawDt){
+  if (sandman.state !== 'withdrawing') return;
+  sandman.t += rawDt;
+  updateSandmanMixer(rawDt);
+  const k = Math.min(1, sandman.t / SANDMAN_WITHDRAW_T);
+  const pos = sandman.group.position;
+  pos.x = sandman.withdrawFrom.x + (sandman.withdrawTo.x - sandman.withdrawFrom.x) * k * k;
+  pos.z = sandman.withdrawFrom.z + (sandman.withdrawTo.z - sandman.withdrawFrom.z) * k * k;
+  pos.y = CHAR_LIFT + Math.sin(k * Math.PI) * 6.5 + k * 2;
+  if (k >= 1){
+    sandman.state = 'gone';
+    sandman.group.visible = false;
+    if (sandman.gun) sandman.gun.visible = false;
+  }
+}
+function updateSandmanActive(dt){
+  if (sandman.state !== 'active' || dmAnyMode || gameOver || won) return;
+  sandman.activeT += dt;
+  sandman.shotT -= dt;
+  sandman.meleeT -= dt;
+  updateSandmanMixer(dt);
+  assignSandmanAggro();
+  const alerted = sandmanAlertedGuards();
+  // Equalizer rule: he leaves when nobody is alerted, or once the
+  // alerted threat is down to a fair fight (after a minimum stay so the
+  // entrance is never pointless). He never hunts unaware guards.
+  if (alerted.length === 0 ||
+      (sandman.activeT >= SANDMAN_MIN_ACTIVE_T && alerted.length <= SANDMAN_FAIR_ALERTED)){
+    startSandmanWithdraw();
+    return;
+  }
+  const pos = sandman.group.position;
+  const chest = new THREE.Vector3(pos.x, pos.y + 1.45, pos.z);
+  let target = null, bestScore = Infinity, targetLos = false;
+  for (const g of alerted){
+    const d = g.group.position.distanceTo(pos);
+    if (d > 34) continue;
+    const gChest = g.group.position.clone(); gChest.y += 1.35;
+    const los = hasLOS(chest, gChest);
+    const score = d + (los ? 0 : 18);
+    if (score < bestScore){ bestScore = score; target = g; targetLos = los; }
+  }
+  const flank = new THREE.Vector3(
+    player.position.x + Math.cos(yaw) * 2.3 + Math.sin(yaw) * 1.2,
+    CHAR_LIFT,
+    player.position.z - Math.sin(yaw) * 2.3 + Math.cos(yaw) * 1.2);
+  if (!target){
+    if (pos.distanceTo(flank) > 1.0) sandmanMoveToward(flank.x, flank.z, SANDMAN_RUN_SPEED, dt);
+    else { sandmanFaceToward(player.position.x - Math.sin(yaw) * 5, player.position.z - Math.cos(yaw) * 5, dt, 8); sandmanPlay('rifleIdle'); }
+    return;
+  }
+  const tp = target.group.position;
+  const dist = Math.hypot(tp.x - pos.x, tp.z - pos.z);
+  sandmanFaceToward(tp.x, tp.z, dt, 12);
+  if (dist <= SANDMAN_MELEE_RANGE){
+    if (sandman.meleeT <= 0) sandmanMelee(target);
+    else sandmanPlay('aimIdle');
+  } else if (targetLos && dist <= SANDMAN_SHOT_RANGE && pos.distanceTo(player.position) <= 18){
+    sandmanPlay('aimIdle');
+    if (sandman.shotT <= 0) sandmanShoot(target);
+  } else if (!targetLos && pos.distanceTo(flank) > 1.2 && pos.distanceTo(player.position) > 6){
+    sandmanMoveToward(flank.x, flank.z, SANDMAN_RUN_SPEED, dt); // regroup to Kyle's flank first
+  } else {
+    sandmanMoveToward(tp.x, tp.z, SANDMAN_RUN_SPEED, dt);
+  }
+}
+function maybeTriggerSandman(){
+  if (dmAnyMode || gameOver || won || sandman.triggered || sandman.state !== 'waiting') return;
+  if (!sandman.pending && sandmanFullAlarm()) sandman.pending = true;
+  if (!sandman.pending) return;
+  if (!guards.some((g)=>!g.dead && g.state === 'ALERT')){
+    sandman.pending = false; // alarm ended before he could arrive — next full alarm
+    return;
+  }
+  const overlayHidden = document.getElementById('overlay').style.display === 'none';
+  const running = (locked || touchMode || gp.seen) && overlayHidden;
+  // Defer, never overlap: another cinematic, a roll/jump, the crawl duct
+  // (inside it or still in the outside lot), or assets still loading.
+  if (!running || execution || takedownCine || chokeholdTakedown || rolling || !grounded ||
+      inDuct || Math.abs(player.position.x) > 41 || Math.abs(player.position.z) > 41 ||
+      !sandman.ready) return;
+  startSandmanEntrance();
+}
+function updateSandmanCinematic(rawDt){
+  if (dmAnyMode) return;
+  if ((gameOver || won) && sandman.state !== 'entering'){
+    if (sandman.state === 'active' || sandman.state === 'withdrawing'){
+      sandman.state = 'gone';
+      sandman.group.visible = false;
+      clearSandmanAggro();
+    }
+    return;
+  }
+  if (sandman.state === 'entering') updateSandmanEntrance(rawDt);
+  else if (sandman.state === 'withdrawing') updateSandmanWithdraw(rawDt);
+}
+
 // ---------- Player update, minimap, main loop ----------
 const clock = new THREE.Clock();
 const mini = document.getElementById('minimap').getContext('2d');
@@ -5283,6 +5775,7 @@ function drawMinimap(){
   mini.fillStyle='#22cc66'; mini.beginPath(); mini.arc(s(38),s(-38),6,0,7); mini.fill();
   cameras.forEach(c=>{ mini.fillStyle='#ff8800'; mini.fillRect(s(c.x)-3,s(c.z)-3,6,6); });
   guards.forEach(g=>{ if(!g.dead){ mini.fillStyle = g.state==='ALERT'?'#ff2222':'#ffcc00'; mini.beginPath(); mini.arc(s(g.group.position.x),s(g.group.position.z),4,0,7); mini.fill(); } });
+  if (sandman.group.visible){ mini.fillStyle='#ffd27a'; mini.beginPath(); mini.arc(s(sandman.group.position.x),s(sandman.group.position.z),4,0,7); mini.fill(); }
   mini.fillStyle='#57d977'; mini.save(); mini.translate(s(player.position.x),s(player.position.z)); mini.rotate(-yaw+Math.PI); mini.beginPath(); mini.moveTo(0,-7); mini.lineTo(5,5); mini.lineTo(-5,5); mini.closePath(); mini.fill(); mini.restore();
 }
 function animStateName(moving, sprinting, fx, fz, turnDir){
@@ -5375,6 +5868,7 @@ function animate(){
   // 1.0x. Only the gameplay dt is scaled — weather/sky and the idle
   // orbit keep real-time timing.
   updateExecution(rawDt);
+  updateSandmanCinematic(rawDt); // entrance / withdraw run on real time
   if (headshotSlowT > 0) headshotSlowT -= rawDt;
   if (takedownSlowT > 0) takedownSlowT -= rawDt;
   if (hitStopT > 0) hitStopT -= rawDt;
@@ -5438,7 +5932,7 @@ function animate(){
     if (gp.connected) { fx += gp.lx; fz += -gp.ly; }
     // Chokehold takedown: Kyle is planted for the 10.9 s choke — no walking
     // away mid-choke (the clip is positional; moving would break the hold).
-    if (chokeholdTakedown || execution){ fx = 0; fz = 0; } // planted during cinematics
+    if (chokeholdTakedown || execution || sandmanCine){ fx = 0; fz = 0; } // planted during cinematics
     const moving = fx!==0 || fz!==0;
     if (rolling){
       // Dodge roll: fixed-direction burst, steering locked, collision kept.
@@ -5569,7 +6063,7 @@ function animate(){
     let leanTarget = 0;
     // Lean works while aiming, and from cover to peek out (in cover the
     // player is not necessarily aiming, so cover counts as a lean stance).
-    if ((aiming || inCover) && !crawling && !rolling && !execution){
+    if ((aiming || inCover) && !crawling && !rolling && !execution && !sandmanCine){
       if (touchLean !== 0) leanTarget = touchLean;
       else if (gpLean !== 0) leanTarget = gpLean;
       else if (keys['KeyQ'] && !keys['KeyE']) leanTarget = -1;
@@ -5584,17 +6078,19 @@ function animate(){
     if (currentAnim !== 'jump') updatePlayerAnimation(currentAnim, weapon, aiming, crouching);
     if(!dmAnyMode){
       inDuct = inDuctZone(player.position.x, player.position.z);
-      guards.forEach(g=>updateGuard(g,dt,now));
+      if (!sandmanCine) guards.forEach(g=>updateGuard(g,dt,now)); // guards hold fire in the beat
       guards.forEach(g=>updateGuardAnimation(g,dt));
     }
     updateCarriedBody();
     updateStealthButtons();
-    if(!dmAnyMode)updateCameras(dt);
+    if(!dmAnyMode && !sandmanCine)updateCameras(dt);
     if(deathmatchMode&&dmClient&&dmStarted&&!dmPaused&&health>0&&now-dmLastSent>=50){dmLastSent=now;dmLastSentX=player.position.x;dmLastSentZ=player.position.z;dmLastSentYaw=yaw;dmClient.send('move',{x:player.position.x,z:player.position.z,yaw});}
     // Global detection is the worst guard meter (cameras add on top).
     let worst = detection; guards.forEach(g=>{ worst=Math.max(worst,g.meter); });
     detection = worst;
     if (detection<100 && !guards.some(g=>g.state==='ALERT')) detection = Math.max(0, detection - 8*dt);
+    maybeTriggerSandman(); // first full alarm: scripted entrance, once per run
+    updateSandmanActive(dt);
   }
   // Advance real FBX playback (player + experimental guards are updated
   // in their own mixers; player mixer runs even on the menu so idle plays).
@@ -5616,13 +6112,36 @@ function animate(){
   skybox.position.copy(camera.position);
   const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const overlayHidden = document.getElementById('overlay').style.display === 'none';
-  const orbiting = idleOrbitActive(rawDt, !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden && !execution);
+  const orbiting = idleOrbitActive(rawDt, !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden && !execution && !sandmanCine);
   // Crosshair fades out while the idle cinematic orbits (the CSS
   // transition makes it a slow ~0.5 s fade), and back in for normal play.
-  document.getElementById('cross').style.opacity = orbiting ? '0' : '.85';
+  document.getElementById('cross').style.opacity = (orbiting || sandmanCine) ? '0' : '.85';
   let camPos;
   let camLerp = 0.35, camLook = null;
-  if (execution){
+  if (sandmanCine){
+    // Entrance camera: side profile of Kyle and the landing spot, look
+    // tracking the drop, blending back to gameplay over the last beat.
+    const land = sandmanCine.land;
+    const mid = player.position.clone().add(land).multiplyScalar(0.5);
+    mid.y = player.position.y + 1.5;
+    let fwd = land.clone().sub(player.position).setY(0);
+    if (fwd.lengthSq() < 0.01) fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    fwd.normalize();
+    const side = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    camPos = mid.clone().addScaledVector(side, 5.2); camPos.y += 1.0;
+    camLerp = 0.10;
+    const sandChest = sandman.group.position.clone(); sandChest.y += 1.4;
+    camLook = new THREE.Vector3(player.position.x, player.position.y + 1.5, player.position.z).lerp(sandChest, 0.65);
+    if (sandmanCine.t > sandmanCine.dur - SANDMAN_CAM_RETURN_T){
+      const normPos = player.position.clone().addScaledVector(back, aiming?CAM_AIM_BACK:CAM_HIP_BACK).addScaledVector(right, aiming?CAM_AIM_RIGHT:CAM_HIP_RIGHT);
+      normPos.y = player.position.y + (crawling?0.9:(crouching?1.6:2.1)) + Math.sin(pitch)*1.2;
+      const normLook = new THREE.Vector3(player.position.x - Math.sin(yaw)*8, player.position.y+1.5+Math.sin(pitch)*8, player.position.z - Math.cos(yaw)*8);
+      let k = (sandmanCine.t - (sandmanCine.dur - SANDMAN_CAM_RETURN_T)) / SANDMAN_CAM_RETURN_T;
+      k = Math.max(0, Math.min(1, k)); k = k * k * (3 - 2 * k); // smoothstep
+      camPos.lerp(normPos, k); camLook = camLook.clone().lerp(normLook, k);
+      camLerp = 0.35;
+    }
+  } else if (execution){
     // Execution camera: same side-profile shot as the takedown killshot,
     // blending back to normal framing over the last EXEC_CAM_RETURN_T.
     const g = execution.guard;
