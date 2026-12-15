@@ -745,14 +745,26 @@ function applyPBR(obj, set) {
     m.metalness = 1; m.roughness = 1; m.needsUpdate = true;
   }); } });
 }
-// Apply the matching PBR set for a combat character file, if it has one.
-// Only Kyle_combat / Rochelle_combat need it (their FBX files reference
-// no texture); other FBX characters resolve through the URL modifier,
-// and GLB characters carry their own materials.
+// Basecolor-only texture for characters whose FBX carries no materials
+// and who have no full PBR set (Sandman, Kai) — same pattern as
+// theater.html / viewer.html applyBasecolor.
+function applyBasecolor(obj, texPath) {
+  if (!texPath) return;
+  const tex = texLoader.load(texPath); tex.colorSpace = THREE.SRGBColorSpace;
+  obj.traverse((o) => { if (o.isMesh) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach((m) => { m.map = tex; m.color.set(0xffffff); m.needsUpdate = true; }); } });
+}
+// Apply the matching texture set for a character file, if it has one.
+// Kyle_combat / Rochelle_combat get full PBR; Sandman / Kai get their
+// basecolor (all four FBX files reference no texture, so without this
+// they render gray — as the player AND as an opponent). Other FBX
+// characters resolve through the URL modifier, and GLB characters
+// carry their own materials.
 function applyCombatPBR(file, obj) {
   const f = (file || '').toLowerCase();
   if (f === 'kyle_combat.fbx') applyPBR(obj, KYLE_COMBAT_PBR);
   else if (f === 'rochelle_combat.fbx') applyPBR(obj, ROCHELLE_COMBAT_PBR);
+  else if (f === 'sandman.fbx') applyBasecolor(obj, 'assets/characters/textures/sandman_tactical_basecolor.png');
+  else if (f === 'kai.fbx') applyBasecolor(obj, 'assets/characters/textures/kai_military_officer_basecolor.png');
 }
 function applyTexture(material, path, rx, ry){
   texLoader.load(path, function(tex){
@@ -1910,6 +1922,7 @@ function loadDmRemoteCharacter(file){
   const isGlb = f.toLowerCase().endsWith('.glb');
   const onLoad = (obj)=>{
     if (!normalizeCharacter(obj, 2.2, Math.PI)) return;
+    applyCombatPBR(f, obj); // opponent Sandman/Kai/combat picks render gray without this
     dmRemoteModel = obj; dmRemote.add(obj);
     dmRemoteBody.visible = false; dmRemoteHead.visible = false;
     dmRemoteMixer = new THREE.AnimationMixer(obj);
@@ -1967,6 +1980,7 @@ function loadDmBotCharacter(ent, file){
   const isGlb = f.toLowerCase().endsWith('.glb');
   const onLoad = (obj)=>{
     if (!normalizeCharacter(obj, 2.2, Math.PI)) return;
+    applyCombatPBR(f, obj); // opponent Sandman/Kai/combat picks render gray without this
     ent.model = obj; ent.group.add(obj);
     ent.body.visible = false; ent.head.visible = false;
     ent.mixer = new THREE.AnimationMixer(obj);

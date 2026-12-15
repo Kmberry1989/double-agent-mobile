@@ -88,7 +88,7 @@ const soloDuelMode = duelParams.get('mode') === 'solo-duel';
 const duelAnyMode = duelMode || soloDuelMode;
 const DUEL_HITS = 3, DUEL_LOCK_RANGE = 15; // 3 hits wins (theater's ENEMY_HITS_TO_KILL); duel lock-on reaches across the stage (spawns are ~12.6 m apart)
 const DUEL_SPAWNS = [{ x: -6, z: 2, yaw: -1.25 }, { x: 6, z: -2, yaw: 1.89 }]; // stage, facing each other (mirrors the worker's MAPS.theater.spawns)
-const DUEL_CHARACTER_ROSTER = new Set(['Kyle_tux.glb','Kyle_combat.fbx','Rochelle_undercover.fbx','Rochelle_combat.fbx','Donald.fbx','Eric.fbx','Kristen.fbx','Vickie.fbx','trickortreat-frankenstein.fbx','trickortreater-ghost.fbx','trickortreater-hero.fbx','trickortreater-mummy.fbx','trickortreater-pirate.fbx','trickortreater-pumpkin.fbx','trickortreater-vampire.fbx','trickortreater-werewolf.fbx','trickortreater-witch.fbx','trickortreater_princess.fbx','trickortreaterskeleton.fbx','enemy-terror1.fbx','enemy-terror2.fbx','enemy-terror3.fbx','enemy-terror4.fbx','enemy-terror5.fbx','shopper1.fbx','shopper2.fbx','shopper3.fbx','shopper4.fbx','shopper5.fbx','shopper6.fbx','shopper7.fbx','masquerade_man_black.glb','masquerade_woman_blue.glb','masquerade_red_black.glb','masquerade_man_navy.glb','enemy-frankenstein.fbx','enemy-ghost.fbx','enemy-pumpkin.fbx','enemy-skeleton.fbx','enemy-witch.fbx','enemy-santa.fbx','enemy-elf.fbx','enemy-reindeer.fbx','enemy-xmassweater.fbx','enemy-lights.fbx','Kai.fbx']);
+const DUEL_CHARACTER_ROSTER = new Set(['Kyle_tux.glb','Kyle_combat.fbx','Rochelle_undercover.fbx','Rochelle_combat.fbx','Donald.fbx','Eric.fbx','Kristen.fbx','Vickie.fbx','trickortreat-frankenstein.fbx','trickortreater-ghost.fbx','trickortreater-hero.fbx','trickortreater-mummy.fbx','trickortreater-pirate.fbx','trickortreater-pumpkin.fbx','trickortreater-vampire.fbx','trickortreater-werewolf.fbx','trickortreater-witch.fbx','trickortreater_princess.fbx','trickortreaterskeleton.fbx','enemy-terror1.fbx','enemy-terror2.fbx','enemy-terror3.fbx','enemy-terror4.fbx','enemy-terror5.fbx','shopper1.fbx','shopper2.fbx','shopper3.fbx','shopper4.fbx','shopper5.fbx','shopper6.fbx','shopper7.fbx','masquerade_man_black.glb','masquerade_woman_blue.glb','masquerade_red_black.glb','masquerade_man_navy.glb','enemy-frankenstein.fbx','enemy-ghost.fbx','enemy-pumpkin.fbx','enemy-skeleton.fbx','enemy-witch.fbx','enemy-santa.fbx','enemy-elf.fbx','enemy-reindeer.fbx','enemy-xmassweater.fbx','enemy-lights.fbx','Kai.fbx','Sandman.fbx']);
 // The masquerade enemies live in assets/theater/enemies/, not
 // assets/characters/ — resolve the path by filename prefix. Tripo
 // (shopper / masquerade) skeletons are Z-up (see convertClipForTripo).
@@ -700,6 +700,22 @@ const ROCHELLE_COMBAT_PBR = {
   rough: 'assets/characters/textures/cyberpunk_warrior_3d_model_roughness.JPEG',
   normal: 'assets/characters/textures/cyberpunk_warrior_3d_model_normal.PNG',
 };
+const KYLE_COMBAT_PBR = {
+  base: 'assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',
+  metal: 'assets/characters/textures/tactical_combat_suit_3d_model_metallic.JPEG',
+  rough: 'assets/characters/textures/tactical_combat_suit_3d_model_roughness.JPEG',
+  normal: 'assets/characters/textures/tactical_combat_suit_3d_model_normal.PNG',
+};
+// Texture for a duel character file whose FBX references none (combat
+// pair full PBR; Sandman / Kai basecolor-only) — without this they
+// render gray as player, opponent, and bot alike.
+function applyDuelTexture(file, obj) {
+  const f = (file || '').toLowerCase();
+  if (f === 'rochelle_combat.fbx') applyPBR(obj, ROCHELLE_COMBAT_PBR);
+  else if (f === 'kyle_combat.fbx') applyPBR(obj, KYLE_COMBAT_PBR);
+  else if (f === 'sandman.fbx') applyBasecolor(obj, 'assets/characters/textures/sandman_tactical_basecolor.png');
+  else if (f === 'kai.fbx') applyBasecolor(obj, 'assets/characters/textures/kai_military_officer_basecolor.png');
+}
 function applyPBR(obj, set) {
   const base = texLoader.load(set.base); base.colorSpace = THREE.SRGBColorSpace;
   const normal = texLoader.load(set.normal);
@@ -1106,7 +1122,7 @@ function loadPlayerCharacter(file, isFallback) {
     // direction, dorsal = cross(finger, thumb)), same as the viewer.
     fitCharacter(obj, 1.8);
     obj.rotation.y = Math.PI;
-    if (f === 'Rochelle_combat.fbx') applyPBR(obj, ROCHELLE_COMBAT_PBR);
+    applyDuelTexture(f, obj);
     player.add(obj); playerModel = obj;
     mixer = new THREE.AnimationMixer(obj); player.mixer = mixer; player._cur = null;
     playerIsTripo = isTripoFile(f);
@@ -1182,6 +1198,7 @@ function loadDuelRemoteCharacter(file, isFallback) {
     }
     fitCharacter(obj, 1.8);
     obj.rotation.y = Math.PI;
+    applyDuelTexture(f, obj);
     duelRemoteModel = obj; duelRemote.add(obj);
     duelRemoteBody.visible = false; duelRemoteHead.visible = false;
     duelRemoteChar.model = obj; duelRemoteChar.isTripo = isTripoFile(f);
@@ -1218,6 +1235,7 @@ function loadDuelBotCharacter(ent, file) {
   const onLoad = (obj) => {
     fitCharacter(obj, 1.8);
     obj.rotation.y = Math.PI;
+    applyDuelTexture(f, obj);
     ent.model = obj; ent.group.add(obj);
     ent.body.visible = false; ent.head.visible = false;
     ent.char.model = obj; ent.char.isTripo = isTripoFile(f);
