@@ -704,6 +704,44 @@ function mat(c){ return new THREE.MeshStandardMaterial({ color:c, roughness:0.9 
 // the texture shows true colours; any damage darkening already applied is
 // re-applied via material.userData.darkFrac.
 const texLoader = new THREE.TextureLoader();
+// Full PBR sets for the two combat characters (same mapping as
+// viewer.html / mall.html — the FBX files carry no texture references,
+// so the maps are applied by hand after load). Kyle_combat.fbx and
+// Rochelle_combat.fbx reference NO texture at all (verified by binary
+// inspection — zero 'Texture'/'Material' strings), which is why Kyle
+// rendered as a plain gray mannequin here: the LoadingManager URL
+// modifier above can only rewrite a texture the FBX actually references.
+const KYLE_COMBAT_PBR = {
+  base: 'assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',
+  metal: 'assets/characters/textures/tactical_combat_suit_3d_model_metallic.JPEG',
+  rough: 'assets/characters/textures/tactical_combat_suit_3d_model_roughness.JPEG',
+  normal: 'assets/characters/textures/tactical_combat_suit_3d_model_normal.PNG',
+};
+const ROCHELLE_COMBAT_PBR = {
+  base: 'assets/characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG',
+  metal: 'assets/characters/textures/cyberpunk_warrior_3d_model_metallic.JPEG',
+  rough: 'assets/characters/textures/cyberpunk_warrior_3d_model_roughness.JPEG',
+  normal: 'assets/characters/textures/cyberpunk_warrior_3d_model_normal.PNG',
+};
+function applyPBR(obj, set) {
+  const base = texLoader.load(set.base); base.colorSpace = THREE.SRGBColorSpace;
+  const normal = texLoader.load(set.normal);
+  const rough = texLoader.load(set.rough);
+  const metal = texLoader.load(set.metal);
+  obj.traverse((o) => { if (o.isMesh) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach((m) => {
+    m.map = base; m.normalMap = normal; m.roughnessMap = rough; m.metalnessMap = metal;
+    m.metalness = 1; m.roughness = 1; m.needsUpdate = true;
+  }); } });
+}
+// Apply the matching PBR set for a combat character file, if it has one.
+// Only Kyle_combat / Rochelle_combat need it (their FBX files reference
+// no texture); other FBX characters resolve through the URL modifier,
+// and GLB characters carry their own materials.
+function applyCombatPBR(file, obj) {
+  const f = (file || '').toLowerCase();
+  if (f === 'kyle_combat.fbx') applyPBR(obj, KYLE_COMBAT_PBR);
+  else if (f === 'rochelle_combat.fbx') applyPBR(obj, ROCHELLE_COMBAT_PBR);
+}
 function applyTexture(material, path, rx, ry){
   texLoader.load(path, function(tex){
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry);
@@ -2319,11 +2357,13 @@ function attachGuardWeapon(g){
 }
 function loadPlayerModel(file){
   // Deathmatch: the character is the lobby's pick (dmCharacter), .fbx or
-  // .glb. Single-player always loads Agent_Kyle.fbx. A failed pick falls
-  // back to Agent_Kyle.fbx, then Agent.fbx, then the procedural capsule.
+  // .glb. Single-player always loads Kyle_combat.fbx (the dmCharacter
+  // default). A failed pick falls back to Agent_Kyle.fbx, then Agent.fbx,
+  // then the procedural capsule.
   const isGlb = file.toLowerCase().endsWith('.glb');
   const onLoad = (obj)=>{
     if (!normalizeCharacter(obj, 2.2, Math.PI)) return;
+    applyCombatPBR(file, obj); // Kyle_combat.fbx carries no texture refs — without this he renders gray
     // A Tripo pick (shopper / masquerade) plays its clips converted
     // (playerClip); the converted cache is per-model, so it resets here.
     playerIsTripo = dmIsTripoFile(file);
