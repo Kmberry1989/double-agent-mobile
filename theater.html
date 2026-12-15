@@ -844,14 +844,15 @@ function playMxCharClip(char, key) {
   if (char._cur && char._cur !== act) char._cur.fadeOut(0.15);
   act.reset().fadeIn(0.15).play(); char._cur = act;
 }
-function playMxCharClipOnce(char, key) {
+function playMxCharClipOnce(char, key, timeScale = 1) {
   if (!char.mixer) return;
   const clip = char === player ? playerClip(key) : mxClips[key];
   if (!clip) return;
   const act = char.mixer.clipAction(clip);
-  if (char._cur === act) return;
+  // No same-action early return: a whiff can reset the combo to the clip
+  // that just played, and that next swing still has to visibly restart.
   if (char._cur && char._cur !== act) char._cur.fadeOut(0.15);
-  act.reset(); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.fadeIn(0.15).play(); char._cur = act;
+  act.reset(); act.timeScale = timeScale; act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.fadeIn(0.15).play(); char._cur = act;
 }
 [['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'], ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'], ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
@@ -891,7 +892,7 @@ function playMxCharClipOnce(char, key) {
     // atkSlashR, not atkSlashLL).
     if (key === 'atkSlashL') { mxClips['atkSlashR'] = mirrorClip(base); return; }
     if (key !== 'atkQuick' && key !== 'atkQuickL') mxClips[key + 'L'] = mirrorClip(base);
-  }, undefined, () => {});
+  }, undefined, () => console.warn('[double-agent] sword clip failed to load:', file));
 });
 // Acrobatic finishers (Kyle's 2026-11-11 uploads) — the meter special
 // cycles through these. All full 65-bone Mixamo, metre-scale, so they
@@ -1147,9 +1148,9 @@ function playDuelCharClipOnce(char, key) {
     ? (char._tripoClips[key] || (char._tripoClips[key] = convertClipForTripo(mxClips[key], char.model)))
     : mxClips[key];
   const act = char.mixer.clipAction(clip);
-  if (char._cur === act) return;
   if (char._cur && char._cur !== act) char._cur.fadeOut(0.15);
-  act.reset(); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.fadeIn(0.15).play(); char._cur = act;
+  act.reset(); act.timeScale = key.startsWith('atk') ? clip.duration / Math.min(clip.duration, 1.25) : 1;
+  act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.fadeIn(0.15).play(); char._cur = act;
 }
 // The 1v1 opponent: their picked character, rendered on the stage,
 // katanas attached. A capsule + head stand in until the model loads
@@ -1343,7 +1344,7 @@ function renderDuelShotEvent(ev) {
   if (!isMine) {
     const key = CLOSE_CYCLE[Math.floor(Math.random() * CLOSE_CYCLE.length)];
     playDuelCharClipOnce(duelRemoteChar, key);
-    duelRemoteSlashUntil = performance.now() + (mxClips[key] ? mxClips[key].duration * 1000 : 600);
+    duelRemoteSlashUntil = performance.now() + (mxClips[key] ? Math.min(mxClips[key].duration, 1.25) * 1000 : 600);
   }
   if (ev.hit && ev.point) {
     spawnBlood(ev.point.x, ev.point.y, ev.point.z);
@@ -1458,7 +1459,7 @@ function updateDuelBot(dt) {
     if (ev.type !== 'shoot') continue;
     const key = CLOSE_CYCLE[Math.floor(Math.random() * CLOSE_CYCLE.length)];
     playDuelCharClipOnce(ent.char, key);
-    ent.slashUntil = performance.now() + (mxClips[key] ? mxClips[key].duration * 1000 : 600);
+    ent.slashUntil = performance.now() + (mxClips[key] ? Math.min(mxClips[key].duration, 1.25) * 1000 : 600);
     if (!ev.hit) continue;
     duelPlayerHitsTaken++;
     spawnBlood(player.position.x, player.position.y + 1.4, player.position.z);
@@ -2211,14 +2212,144 @@ let combo = 0, meter = 0, specialQueued = false;
 let katanaDrawn = false; // the unsheath plays once, before the first slash
 let dash = null;
 // Close chain, cycled by combo count: quick slashes, then the rising
-// slash, the new left/right shield slashes, the advancing chop, the
-// thrust, and the advancing combo as the chain finisher. A slash that
-// hits nothing breaks the combo back to atkQuick.
-const CLOSE_CYCLE = ['atkQuick', 'atkQuickL', 'atkRise', 'atkRiseL', 'atkSlashL', 'atkSlashR', 'atkChop', 'atkChopL', 'atkThrust', 'atkThrustL', 'atkComboL'];
+// slash, the left/right shield slashes, the advancing chop, the thrust,
+// the dual-wield Sword_And_Sword_Attack lunge pair (also the dash
+// finisher), and the advancing combo as the chain finisher. A slash
+// that hits nothing breaks the combo back to atkQuick.
+const CLOSE_CYCLE = ['atkQuick', 'atkQuickL', 'atkRise', 'atkRiseL', 'atkSlashL', 'atkSlashR', 'atkChop', 'atkChopL', 'atkThrust', 'atkThrustL', 'atkLunge', 'atkLungeL', 'atkComboL'];
 // Dash finishers: after dashing in, the lunge or the thrust lands —
 // both are forward-driving attacks, so either reads as the dash's end.
 const DASH_CYCLE = ['atkLunge', 'atkLungeL', 'atkThrust', 'atkThrustL'];
 let slashCooldown = 0, slashTimer = 0;
+// ---- Sword-flow tuning (2026-12-15) ----
+// The chain used to eat every press made during a swing and lock the
+// next attack to the full Mixamo clip, recoveries included. These are
+// the one-place knobs for the tighter flow: a press slightly early is
+// buffered, a connect opens the next swing much earlier than a whiff,
+// damage waits for the blade, and the longest clips are played a touch
+// faster so no single chain beat drags.
+const INPUT_BUFFER_T = 0.4;      // s a queued press stays valid
+const CANCEL_CONNECT = 0.55;     // fraction of clip before chaining after a hit
+const CANCEL_WHIFF = 0.80;       // fraction of clip before chaining after a miss
+const HIT_T_FRAC = 0.35;         // fraction of clip when the blade connects
+const HIT_STOP_T = 0.060;        // s of impact freeze on a connect
+const HIT_STOP_SCALE = 0.05;     // world time scale during hit-stop
+const ATTACK_MAX_T = 1.25;       // s cap on a chain clip's effective length
+const STEP_IN_TRIGGER = 1.2;     // m: step in only beyond this distance
+const STEP_IN_DIST = 1.1;        // m: distance the step-in closes to
+const STEP_IN_MAX = 0.8;         // m: most ground one swing can cover
+const DUEL_MIN_SWING_T = 0.50;   // s: relay katana gate is 490 ms; never chain inside it
+let swing = null;                // active swing state (see beginSwing)
+let bufferedAttack = false, bufferedAttackAge = 0;
+let hitStopT = 0;
+function clearAttackBuffer() { bufferedAttack = false; bufferedAttackAge = 0; }
+function attackClipDuration(key) {
+  const raw = mxClips[key] ? mxClips[key].duration : 0.4;
+  return Math.min(raw, ATTACK_MAX_T);
+}
+function swingCancelAt(sw = swing) {
+  if (!sw) return 0;
+  // The special is a finisher: it plays out in full. A regular swing
+  // cancels at CANCEL_CONNECT once it has connected, CANCEL_WHIFF if it
+  // missed (or has not reached the blade yet — the hit lands first).
+  let at = sw.kind === 'special' ? sw.dur : sw.dur * (sw.connected ? CANCEL_CONNECT : CANCEL_WHIFF);
+  if (duelAnyMode) at = Math.max(at, DUEL_MIN_SWING_T);
+  return at;
+}
+function beginSwing(key, kind, range, dot, target = null) {
+  const raw = mxClips[key] ? mxClips[key].duration : null;
+  const dur = kind === 'special' ? (raw || 1.2) : attackClipDuration(key);
+  if (raw) playMxCharClipOnce(player, key, raw / dur);
+  slashTimer = dur;
+  swing = {
+    key, kind, range, dot, target,
+    t: 0, dur, hitAt: dur * HIT_T_FRAC,
+    hitDone: kind === 'whiff' || kind === 'special',
+    connected: kind === 'whiff' ? false : null,
+    stepTravel: 0, stepSpeed: 0,
+  };
+  slashCooldown = swingCancelAt(swing);
+  // The whoosh starts with the swing; the hit sound waits for contact.
+  // Duel resolves instantly (see resolveSwingHit), so it keeps the old
+  // single hit/miss sound instead of stacking whoosh + hit.
+  if ((kind === 'close' || kind === 'dash') && !duelAnyMode) playSlashMiss();
+  if ((kind === 'close' || kind === 'dash') && duelAnyMode) resolveSwingHit(swing);
+  return swing;
+}
+function resolveSwingHit(sw) {
+  if (!sw || sw.hitDone) return;
+  sw.hitDone = true;
+  const hits = hitCheck(sw.range, sw.dot);
+  sw.connected = hits > 0;
+  onConnect(hits, { whooshPlayed: !duelAnyMode });
+  // Impact freeze, single-player only: a local freeze in a duel would
+  // desync the feel between duelists, and a kill's slow-mo (already
+  // started inside hitCheck) wins over hit-stop — never stack both.
+  if (hits > 0 && !duelAnyMode && !slowMo) hitStopT = HIT_STOP_T;
+  slashCooldown = Math.max(0, swingCancelAt(sw) - sw.t);
+}
+// Attack magnetism: during the swing startup (press to blade contact),
+// slide toward the locked target so stagger pushback cannot drift the
+// enemy out of the chain. Bounded travel, stops at STEP_IN_DIST, and
+// never slides through another enemy, a collider, or the stage bounds.
+function updateStepIn(sw, dt) {
+  if (!sw || sw.kind !== 'close' || sw.stepTravel <= 0 || sw.t > sw.hitAt) return;
+  let target = sw.target;
+  if (duelAnyMode) target = duelTargetPos() || target;
+  if (!target) return;
+  const dx = target.x - player.position.x, dz = target.z - player.position.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist <= STEP_IN_DIST || dist < 0.01) return;
+  const move = Math.min(sw.stepTravel, dist - STEP_IN_DIST, sw.stepSpeed * dt);
+  if (move <= 0) return;
+  const nx = player.position.x + dx / dist * move;
+  const nz = player.position.z + dz / dist * move;
+  for (const e of enemies) {
+    if (e === sw.target) continue;
+    if (!(e.state === 'walking' || e.state === 'chasing' || e.state === 'menacing' || e.state === 'attacking' || e.state === 'taunting')) continue;
+    if (Math.hypot(e.x - nx, e.z - nz) < 0.6) return; // would slide through them
+  }
+  player.position.x = Math.max(-13.5, Math.min(13.5, nx));
+  player.position.z = Math.max(-9.5, Math.min(29.5, nz));
+  for (const c of colliders) {
+    const ddx = player.position.x - c.x, ddz = player.position.z - c.z, d = Math.hypot(ddx, ddz);
+    if (d < c.r && d > 0.01) { player.position.x = c.x + ddx / d * c.r; player.position.z = c.z + ddz / d * c.r; }
+  }
+  player.position.y = groundHeight(player.position.x, player.position.z) + CHAR_LIFT;
+  sw.stepTravel -= move;
+}
+// Per-frame chain state. chainDt drives the swing clock (slow-mo
+// scaled, but exempt from hit-stop so a buffered press is never delayed
+// by the impact freeze); bufferDt ages the queued press (hit-stop
+// scaled, so the freeze cannot make a good press go stale either).
+function updateChainCombat(chainDt, bufferDt) {
+  if (!started || won || duelFinished || knockedDown || cine || bowPhase) {
+    clearAttackBuffer();
+    if (swing && !swing.hitDone) swing = null; // no late hit out of a knockdown/cine
+    slashCooldown = 0;
+    return;
+  }
+  if (bufferedAttack) {
+    bufferedAttackAge += bufferDt;
+    if (bufferedAttackAge > INPUT_BUFFER_T) clearAttackBuffer();
+  }
+  if (swing) {
+    swing.t += chainDt;
+    updateStepIn(swing, chainDt);
+    if (!swing.hitDone && swing.t >= swing.hitAt) resolveSwingHit(swing);
+    slashCooldown = Math.max(0, swingCancelAt() - swing.t);
+    if (!dash && swing.t >= swingCancelAt()) {
+      // The meter special keeps its priority at the cancel point.
+      if (specialQueued) { clearAttackBuffer(); fireSpecial(); return; }
+      if (bufferedAttack) { clearAttackBuffer(); doChainAttack(true); return; }
+    }
+    if (swing.t >= swing.dur && swing.hitDone) { swing = null; slashCooldown = 0; }
+  } else {
+    slashCooldown = dash ? slashCooldown : 0;
+    if (!dash && specialQueued) { clearAttackBuffer(); fireSpecial(); return; }
+    if (!dash && bufferedAttack) { clearAttackBuffer(); doChainAttack(true); }
+  }
+}
 function nearestLockTarget() {
   // Duel: the other duelist is the only lock-on. The duel lock range
   // (15 m) reaches across the stage, so the players can lunge from
@@ -2229,11 +2360,22 @@ function nearestLockTarget() {
     const d = Math.hypot(t.x - player.position.x, t.z - player.position.z);
     return d < DUEL_LOCK_RANGE ? { x: t.x, z: t.z } : null;
   }
-  let best = null, bestD = LOCK_RANGE;
+  // Preference, in order: in front of her over behind her (an enemy
+  // behind is chosen only when nothing is in front), an enemy actively
+  // attacking over one that is not, then nearest. Pure-nearest used to
+  // snap her around to whoever was closest, even directly behind her.
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  let best = null, bestFront = false, bestAttacking = false, bestD = LOCK_RANGE;
   for (const e of enemies) {
     if (!(e.state === 'walking' || e.state === 'chasing' || e.state === 'menacing' || e.state === 'attacking' || e.state === 'taunting')) continue;
-    const d = Math.hypot(e.x - player.position.x, e.z - player.position.z);
-    if (d < bestD) { bestD = d; best = e; }
+    const dx = e.x - player.position.x, dz = e.z - player.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= LOCK_RANGE) continue;
+    const front = (dx * fx + dz * fz) / (d || 1) > 0;
+    const attacking = e.state === 'attacking';
+    if (!best || (front !== bestFront ? front : attacking !== bestAttacking ? attacking : d < bestD)) {
+      best = e; bestFront = front; bestAttacking = attacking; bestD = d;
+    }
   }
   return best;
 }
@@ -2331,8 +2473,8 @@ function hitCheck(range, dot) {
 }
 // A connecting hit advances the combo (which picks the next slash) and
 // fills the meter. A full meter queues the special, which auto-fires
-// when the current slash ends. A slash that hits nothing breaks the combo.
-function onConnect(hits) {
+// at the current slash's cancel point. A slash that hits nothing breaks the combo.
+function onConnect(hits, opts = {}) {
   if (hits > 0) {
     combo += hits; meter += hits;
     hitsTaken = 0; // she is fighting back — the knockdown count resets
@@ -2342,31 +2484,46 @@ function onConnect(hits) {
     if (meter >= METER_HITS) { meter = 0; if (!duelAnyMode) specialQueued = true; }
     updateMeter();
   } else {
-    combo = 0; playSlashMiss(); updateMeter();
+    combo = 0;
+    // Single-player swings already whooshed at press time; only a duel
+    // swing (resolved instantly) still needs its miss sound here.
+    if (!opts.whooshPlayed) playSlashMiss();
+    updateMeter();
   }
 }
-function doChainAttack() {
+function doChainAttack(fromBuffer = false) {
   noteActivity(); // an attack ends any idle orbit
-  if (!started || won || duelFinished || knockedDown || cine || bowPhase) return;
-  if (slashCooldown > 0 || dash) return;
+  if (!started || won || duelFinished || knockedDown || cine || bowPhase) { clearAttackBuffer(); return; }
+  // Mid-swing (or mid-dash) presses are buffered, not dropped: exactly
+  // one queued attack, fired by updateChainCombat at the cancel point.
+  if (dash || (swing && swing.t < swingCancelAt())) {
+    if (!fromBuffer) { bufferedAttack = true; bufferedAttackAge = 0; }
+    return;
+  }
+  // A queued meter special keeps priority over a manual chain press.
+  if (specialQueued) { clearAttackBuffer(); fireSpecial(); return; }
   // Katana draw: the unsheath plays once, before the first slash.
   if (!katanaDrawn) { katanaDrawn = true; playSfx(SFX_FILES.katanaUnsheath); }
   const target = nearestLockTarget();
   if (!target) {
-    // Whiff: a slash at nothing. Combo breaks, miss sound.
+    // Whiff: a slash at nothing. Combo breaks, whoosh at press time.
     const key = CLOSE_CYCLE[combo % CLOSE_CYCLE.length];
-    if (mxClips[key]) { playMxCharClipOnce(player, key); slashTimer = mxClips[key].duration; slashCooldown = mxClips[key].duration; }
-    else slashCooldown = 0.4;
-    combo = 0; playSlashMiss(); updateMeter();
+    beginSwing(key, 'whiff', STRIKE_RANGE, 0.6);
+    playSlashMiss();
+    combo = 0; updateMeter();
     return;
   }
   const dist = Math.hypot(target.x - player.position.x, target.z - player.position.z);
   if (dist <= STRIKE_RANGE) {
-    // Close: cycle the close slashes by combo count.
+    // Close: cycle the close slashes by combo count. The hit resolves
+    // at blade contact (updateChainCombat), not on the press; the
+    // step-in slide is armed here and driven during the startup.
     const key = CLOSE_CYCLE[combo % CLOSE_CYCLE.length];
-    if (mxClips[key]) { playMxCharClipOnce(player, key); slashTimer = mxClips[key].duration; slashCooldown = mxClips[key].duration; }
-    else slashCooldown = 0.4;
-    onConnect(hitCheck(STRIKE_RANGE, 0.6));
+    const sw = beginSwing(key, 'close', STRIKE_RANGE, 0.6, target);
+    if (dist > STEP_IN_TRIGGER) {
+      sw.stepTravel = Math.min(dist - STEP_IN_DIST, STEP_IN_MAX);
+      sw.stepSpeed = sw.stepTravel / Math.max(sw.hitAt, 0.01);
+    }
   } else {
     // Far: dash in (spin + hop), then the lunging slash lands.
     const dx = target.x - player.position.x, dz = target.z - player.position.z;
@@ -2378,9 +2535,10 @@ function doChainAttack() {
     const dashDist = Math.hypot(ex - player.position.x, ez - player.position.z);
     const dur = Math.max(0.25, Math.min(0.5, dashDist / DASH_SPEED));
     const key = DASH_CYCLE[combo % DASH_CYCLE.length];
-    dash = { sx: player.position.x, sz: player.position.z, ex, ez, t: 0, dur, startYaw: yaw, key };
+    swing = null; slashTimer = 0;
+    dash = { sx: player.position.x, sz: player.position.z, ex, ez, t: 0, dur, startYaw: yaw, key, target };
     playClip('walk'); // a moving pose under the spin + hop
-    slashCooldown = dur + (mxClips[key] ? mxClips[key].duration : 0.9);
+    slashCooldown = dur + attackClipDuration(key) * CANCEL_WHIFF;
   }
 }
 function updateDash(dt) {
@@ -2404,10 +2562,12 @@ function updateDash(dt) {
     if (d < c.r && d > 0.01) { player.position.x = c.x + ddx / d * c.r; player.position.z = c.z + ddz / d * c.r; }
   }
   if (p >= 1) {
-    const key = dash.key; dash = null;
+    const key = dash.key, target = dash.target; dash = null;
     player.position.y = groundHeight(player.position.x, player.position.z) + CHAR_LIFT;
-    if (mxClips[key]) { playMxCharClipOnce(player, key); slashTimer = mxClips[key].duration; }
-    onConnect(hitCheck(3.2, 0.6));
+    // The dash slash is a normal swing from here: whoosh now, hit at
+    // blade contact, cancel window after — a press buffered during the
+    // dash chains at this slash's cancel point.
+    beginSwing(key, 'dash', 3.2, 0.6, target);
   }
 }
 // The special: a big finisher, cycling through the three-slash
@@ -2423,12 +2583,13 @@ const SPECIAL_CYCLE = ['butterflyTwirl', 'flipKickFront', 'flyingThrow', 'flipKi
 let specialCount = 0;
 function fireSpecial() {
   specialQueued = false;
+  clearAttackBuffer();
   startSlowMo(1.2, SLOWMO_SCALE); // the big combo opens in slow motion
   const key = SPECIAL_CYCLE[specialCount % SPECIAL_CYCLE.length];
   specialCount++;
-  if (mxClips[key]) { playMxCharClipOnce(player, key); slashTimer = mxClips[key].duration; slashCooldown = mxClips[key].duration; }
-  else slashCooldown = 1.2;
+  beginSwing(key, 'special', SPECIAL_RANGE, 0.3);
   const hits = hitCheck(SPECIAL_RANGE, 0.3);
+  if (swing) swing.connected = hits > 0;
   if (hits > 0) { combo += hits; playSlashHit(); setTimeout(playSlashHit, 120); }
   else playSlashMiss();
   updateMeter();
@@ -2578,6 +2739,7 @@ function onEnemyHit() {
 // back up after RECOVER_TIME seconds.
 function startKnockdown() {
   knockedDown = true; downT = 0; hitsTaken = 0;
+  clearAttackBuffer(); swing = null; slashCooldown = 0; slashTimer = 0;
   if (mxClips.knockedOut) playMxCharClipOnce(player, 'knockedOut');
 }
 // She gets back up and the fight resumes.
@@ -2588,6 +2750,7 @@ function endKnockdown() {
 function showWin() {
   if (winShown) return;
   winShown = true; won = true;
+  clearAttackBuffer();
   document.getElementById('barTop').style.height = '0';
   document.getElementById('barBottom').style.height = '0';
   document.getElementById('winText').textContent = 'All eight masked enemies are down. Rochelle takes her bow and slips out through the curtains.';
@@ -2769,6 +2932,7 @@ function orbitCamPos(out) {
 function animate() {
   requestAnimationFrame(animate);
   let dt = Math.min(clock.getDelta(), 0.05); const t = clock.elapsedTime;
+  const frameDt = dt;
   pollGamepad(dt); // PS4 controller: sticks, look, attack (no-op with no gamepad)
   gameT += dt; // game time — drives the knockdown hit window (see gameT)
   if (slowMo) {
@@ -2776,10 +2940,17 @@ function animate() {
     dt *= slowMo.scale; // everything (mixer, enemies, dash) runs slow
     if (slowMo.t >= slowMo.dur) slowMo = null;
   }
-  if (slashCooldown > 0) slashCooldown -= dt;
+  // Hit-stop freezes the world (mixer, enemies, movement) for a beat on
+  // impact, but the chain clock is exempt: a buffered press still fires
+  // at its cancel point on schedule, and its staleness clock is the
+  // frozen dt, so the freeze can neither delay nor eat the input.
+  const chainDt = dt;
+  if (hitStopT > 0) {
+    hitStopT = Math.max(0, hitStopT - frameDt);
+    if (!slowMo) dt *= HIT_STOP_SCALE;
+  }
   if (slashTimer > 0) slashTimer -= dt;
-  // The meter special auto-fires the moment the current slash ends.
-  if (specialQueued && slashTimer <= 0 && !dash && started && !won && !knockedDown && !cine && !bowPhase) fireSpecial();
+  updateChainCombat(chainDt, dt);
   updateCinematic(dt);
   if (bowPhase) updateBow(dt);
   // Duel: the mission enemies and props are hidden — they do not update
@@ -2906,7 +3077,9 @@ if (new URLSearchParams(location.search).has('test')) {
     footlightsState, spotL, spotR, bloodFx,
     get defeated() { return defeated; }, get won() { return won; },
     get cine() { return cine; }, get bowPhase() { return bowPhase; },
-    startCinematic, doChainAttack, defeatEnemy, spawnNextEnemy, startBow, groundHeight,
+    get swing() { return swing; }, get bufferedAttack() { return bufferedAttack; },
+    get combo() { return combo; }, get meter() { return meter; },
+    startCinematic, doChainAttack, defeatEnemy, spawnNextEnemy, startBow, groundHeight, nearestLockTarget,
     spawnBlood, hitCheck, staggerEnemy,
   };
 }
