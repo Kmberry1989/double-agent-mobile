@@ -2252,6 +2252,7 @@ let ammoInMag = 12, lastShot = 0, reloadUntil = 0, currentAnim = 'idle', pumpUnt
 const REV_BULLETS = 6, REV_CLICK_MS = 450, REV_RELOAD_MS = 2700, PUMP_T = 600;
 let reloadToken = 0;
 function startReload() {
+  if (execution) return;
   if (performance.now() > reloadUntil) {
     if (weaponVariant === 'Revolver'){
       const tok = ++reloadToken;
@@ -2313,6 +2314,19 @@ let chokeholdTakedown = null;
 // The strangle pair is 10.9 s (Kyle's pick 2026-11-26) — the timer matches
 // the clip length, so the guard dies as the choke ends.
 const CHOKEHOLD_T = 10.9;
+// ---- Cinematic executions (Kyle, 2026-12-15: automatic on the killing blow) ----
+// A melee/kick blow that would kill an AWARE guard becomes a fatality:
+// side-profile camera (the takedownCine framing), bullet-time slow-mo,
+// finisher motion matching the killing weapon, guard dies at the
+// finisher's contact moment. No prompt; input locked throughout; any
+// buffered press is cleared. Deathmatch excluded entirely, unaware
+// guards still get stealth takedowns, and Kai himself NEVER triggers
+// one (boss phases / mission win flow stay untouched).
+const EXEC_T = 1.4;              // s real time: execution cinematic window
+const EXEC_CONTACT_FRAC = 0.35;  // fraction of the window when the finisher lands
+const EXEC_SLOWMO_SCALE = 0.25;  // bullet-time scale, like the takedown killshot
+const EXEC_CAM_RETURN_T = 0.35;  // s at the end blending camera back to gameplay
+let execution = null;            // { guard, kind, dmg, t, dur, contactAt, contactDone }
 
 // ---------- Real player models (with capsule / box-gun fallbacks) ----------
 // WEAPON SPLIT (user-corrected, standing): unprefixed GLBs are ENEMY
@@ -2462,6 +2476,7 @@ function setWeaponVariant(name){
   if (deathmatchMode) dmClient?.send('weapon',{weapon:weaponVariant});
 }
 function cycleWeapon(){
+  if (execution) return;
   const choices = dmAnyMode ? WEAPON_CYCLE : WEAPON_CYCLE.filter(v=>CAMPAIGN_WEAPONS.has(v.name));
   const i = choices.findIndex(v=>v.name===weaponVariant);
   setWeaponVariant(choices[(i + 1) % choices.length].name);
@@ -3429,6 +3444,7 @@ let touchFx = 0, touchFz = 0, touchSprint = false, touchSprintToggle = false; //
 const isTouchDevice = (typeof window !== 'undefined') && (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0);
 addEventListener('keydown', e=>{
   keys[e.code]=true;
+  if (execution) return; // cinematic: no player input (held keys still tracked)
   if (e.code==='KeyC') cycleStance();
   if (e.code==='KeyY') cycleWeather();
   if (e.code==='Digit1'){ setWeaponVariant('Glock'); }
@@ -3471,9 +3487,9 @@ addEventListener('keydown', e=>{
   if (e.code==='Space'){ e.preventDefault(); if (grounded && !crawling && !rolling){ vy=7.5; grounded=false; playPlayerOneShot('jump'); } }
 });
 addEventListener('keyup', e=>{ keys[e.code]=false; });
-addEventListener('mousemove', e=>{ if (!locked) return; yaw -= e.movementX*0.0022; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*0.0022)); });
+addEventListener('mousemove', e=>{ if (!locked || execution) return; yaw -= e.movementX*0.0022; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*0.0022)); });
 addEventListener('mousedown', e=>{
-  if (!locked) return;
+  if (!locked || execution) return;
   if (e.button===2) aiming = true;
   if (e.button===0) tryShoot();
 });
@@ -3481,7 +3497,7 @@ addEventListener('mouseup', e=>{ if (e.button===2) aiming=false; });
 addEventListener('contextmenu', e=>e.preventDefault());
 // Sniper zoom (deathmatch, 2026-11-27): the mouse wheel cycles 2x/4x
 // while the sniper rifle is equipped. No wheel binding existed here.
-addEventListener('wheel', e=>{ if (dmAnyMode && weaponVariant==='SniperRifle'){ e.preventDefault(); cycleDmZoom(); } }, { passive: false });
+addEventListener('wheel', e=>{ if (!execution && dmAnyMode && weaponVariant==='SniperRifle'){ e.preventDefault(); cycleDmZoom(); } }, { passive: false });
 document.getElementById('startBtn').addEventListener('click', ()=>{
   ensureAudio(); // unlock audio on the same gesture that starts the game
   document.getElementById('overlay').style.display='none';
@@ -3513,6 +3529,7 @@ function pollGamepad(dt) {
   }
   if (gameOver || won) return;
   if (document.getElementById('overlay').style.display !== 'none') return;
+  if (execution) { aiming = false; return; } // cinematic: controller input locked
   // Right stick: camera look (same as pointer-lock mouse look).
   if (gp.rx || gp.ry) {
     yaw -= gp.rx * GP.LOOK_SPEED * dt;
@@ -3633,9 +3650,9 @@ function beginMeleeSwing(step){
 }
 function resolveMeleeHit(sw){
   sw.hitDone = true;
-  const g = meleeHit(MELEE_COMBO_DMG[sw.step]); // null in deathmatch (gated there)
+  const g = meleeHit(MELEE_COMBO_DMG[sw.step], undefined, 'fist'); // null in deathmatch (gated there)
   sw.connected = !!g;
-  if (g){
+  if (g && !execution){
     // Impact freeze through the kick's hit-stop mechanism, lighter
     // tier. The swing clock is exempt (chainTimeScale), so a buffered
     // press still fires at its cancel point on schedule.
@@ -3672,7 +3689,7 @@ function updateMeleeStepIn(sw, dt){
 // by the impact freeze); dt ages the queued press (hit-stop scaled,
 // so the freeze cannot make a good press go stale either).
 function updateMeleeCombat(chainDt, dt, now){
-  if (gameOver || won || chokeholdTakedown || takedownCine){
+  if (gameOver || won || chokeholdTakedown || takedownCine || execution){
     clearActionBuffer();
     if (meleeSwing && !meleeSwing.hitDone) meleeSwing.hitDone = true; // no late hit out of a takedown
     if (gameOver || won) meleeSwing = null;
@@ -3702,11 +3719,11 @@ function updateMeleeCombat(chainDt, dt, now){
     if (act === 'melee') doMelee(true); else doKick(true);
   }
 }
-function meleeHit(dmg, range){
+function meleeHit(dmg, range, kind = 'fist'){
   // Guards are hidden and frozen in deathmatch; the knife is its melee.
   // Without this gate a punch or kick could damage a hidden guard and
   // hit-stop a relay match.
-  if (dmAnyMode) return null;
+  if (dmAnyMode || execution) return null; // deathmatch excluded; no new hits mid-cinematic
   range = range || 2.0;
   const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   let best = null, bestD = range;
@@ -3719,12 +3736,17 @@ function meleeHit(dmg, range){
     if (d < bestD){ best = g; bestD = d; }
   }
   if (!best) return null;
-  best.hp -= dmg; best.meter = 100; best.state = 'ALERT'; best.lastKnown = player.position.clone();
+  // Automatic execution: a killing close-combat blow on an aware guard.
+  // Kai (isKai) is explicitly excluded — boss death stays the win flow.
+  const executing = best.hp - dmg <= 0 && best.state === 'ALERT' && !best.isKai &&
+    startExecution(best, kind, dmg);
+  if (!executing) best.hp -= dmg;
+  best.meter = 100; best.state = 'ALERT'; best.lastKnown = player.position.clone();
   const chest = best.group.position.clone(); chest.y += 1.3;
   spawnBloodMist(chest); spawnBloodSpatter(chest);
   playSfx(pickSfx(SFX_FILES.hit));
   playSfx(pickSfx(SFX_FILES.enemyHitVocal)); // the guard grunts when hit
-  if (best.hp <= 0){
+  if (!executing && best.hp <= 0){
     best.dead = true; if (best.cone) best.cone.visible = false;
     if (playGuardDeath(best, pickRandomDeath()) === false) tipGuardOver(best);
     showMsg('Guard down', 1400);
@@ -3732,6 +3754,7 @@ function meleeHit(dmg, range){
   return best;
 }
 function doMelee(fromBuffer){
+  if (execution){ clearActionBuffer(); return; }
   if (!fromBuffer && takedownAvailable()){ clearActionBuffer(); tryTakedown(); return; }
   if (gameOver || won){ clearActionBuffer(); return; }
   noteActivity();
@@ -3771,6 +3794,7 @@ const KICK_DMG = 60, KICK_RANGE = 2.5, KICK_RATE = 0.6, KICK_HIT_T = 0.65;
 const KICK_RECOVER = 2.0 / KICK_RATE + 0.2; // clip length at 0.6x + recovery
 let kickUntil = 0, kickHitDone = true;
 function doKick(fromBuffer){
+  if (execution){ clearActionBuffer(); return; }
   if (gameOver || won){ clearActionBuffer(); return; }
   const now = performance.now();
   if (now < reloadUntil) return; // cannot kick while reloading
@@ -3796,8 +3820,9 @@ function kickHit(){
   // Impact moment: the leg is at full extension. Same guard damage path
   // as the melee combo (meleeHit), at kick range. A whiff (no guard in
   // range) is just a whiff — no damage, no hit-stop.
-  const g = meleeHit(KICK_DMG, KICK_RANGE);
+  const g = meleeHit(KICK_DMG, KICK_RANGE, 'kick');
   if (!g) return;
+  if (execution) return; // fatality holds him; no hit-stop/knockback out of the cinematic
   hitStopT = HITSTOP_T; timeScale = HITSTOP_SCALE; // impact beat, even on a kill
   if (g.dead) return; // the death animation handles a killed guard
   // Knockback: ~1.6 m away from the player (8 m/s decaying at 5/s),
@@ -3805,6 +3830,65 @@ function kickHit(){
   const away = g.group.position.clone().sub(player.position).setY(0).normalize();
   g.kbX = away.x * 8; g.kbZ = away.z * 8;
   g.staggerT = 0.8;
+}
+// ---- Execution state machine ----
+// startExecution is called from meleeHit at the killing blow's contact
+// moment. Fists/knife flow into the Melee_Hook finisher (time-scaled to
+// fit the slow-mo window); the kick's own impact extension carries
+// through the cinematic. The guard is held staggered in place and dies
+// at the finisher's contact moment via the normal death path.
+function startExecution(guard, kind, dmg){
+  if (dmAnyMode || execution || !guard || guard.dead || guard.isKai) return false;
+  clearActionBuffer();
+  hitStopT = 0; // slow-mo wins, never stack the freeze
+  rolling = false;
+  const dx = guard.group.position.x - player.position.x, dz = guard.group.position.z - player.position.z;
+  yaw = Math.atan2(-dx, -dz); modelYaw = yaw; player.rotation.y = yaw;
+  guard.execHeld = true;
+  guard.staggerT = Math.max(guard.staggerT || 0, 1.0);
+  guard.kbX = 0; guard.kbZ = 0;
+  if (kind === 'fist' || kind === 'knife'){
+    const raw = fbxClips.meleeHook ? fbxClips.meleeHook.duration : MELEE_CLIP_T.meleeHook;
+    const eff = EXEC_T * EXEC_SLOWMO_SCALE; // mixer runs on scaled dt
+    playPlayerOneShot('meleeHook', { rate: raw / eff });
+  }
+  // The cinematic replaces kick recovery: he is actionable shortly
+  // after it ends instead of waiting out the full kick cooldown.
+  if (kind === 'kick') kickUntil = Math.min(kickUntil, performance.now() + EXEC_T * 1000 + 200);
+  execution = { guard, kind, dmg, t: 0, dur: EXEC_T,
+    contactAt: EXEC_T * EXEC_CONTACT_FRAC, contactDone: false };
+  return true;
+}
+function updateExecution(rawDt){
+  if (!execution) return;
+  const ex = execution;
+  ex.t += rawDt; // real time, like the takedown cinematic timers
+  clearActionBuffer(); // nothing leaks out of the cinematic
+  if (!ex.contactDone && ex.t >= ex.contactAt){
+    ex.contactDone = true;
+    const g = ex.guard;
+    g.execHeld = false;
+    if (!g.dead){
+      g.hp -= ex.dmg;
+      const chest = g.group.position.clone(); chest.y += 1.3;
+      spawnBloodMist(chest); spawnBloodSpatter(chest);
+      if (ex.kind === 'knife') playSfx(pickSfx(SFX_FILES.stab));
+      else { playSfx(pickSfx(SFX_FILES.hit)); playSfx(pickSfx(SFX_FILES.enemyHitVocal)); }
+      if (g.hp <= 0){
+        g.dead = true; if (g.cone) g.cone.visible = false;
+        if (playGuardDeath(g, pickRandomDeath()) === false) tipGuardOver(g);
+        showMsg('Guard down', 1400);
+      } else {
+        g.staggerT = Math.max(g.staggerT || 0, 0.8); // safety net, never leave him held
+      }
+    }
+  }
+  if (ex.t >= ex.dur){
+    execution = null;
+    meleeSwing = null;
+    clearActionBuffer();
+    meleeComboUntil = performance.now() + MELEE_CHAIN_WINDOW; // chain can continue
+  }
 }
 (function setupTouch(){
   const joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
@@ -3832,7 +3916,7 @@ function kickHit(){
     }
   }, { passive: true });
   canvas.addEventListener('touchmove', (e)=>{
-    if (!touchMode) return;
+    if (!touchMode || execution) return;
     for (const t of e.changedTouches){
       if (t.identifier === lookId){
         yaw -= (t.clientX - lookLastX) * 0.0042;
@@ -3846,13 +3930,13 @@ function kickHit(){
   let lastTouchBtn = 0;
   function bindBtn(id, onDown, onUp){
     const el = document.getElementById(id); if (!el) return;
-    el.addEventListener('touchstart', (e)=>{ e.preventDefault(); lastTouchBtn = Date.now(); onDown && onDown(); }, { passive: false });
+    el.addEventListener('touchstart', (e)=>{ e.preventDefault(); if (execution) return; lastTouchBtn = Date.now(); onDown && onDown(); }, { passive: false });
     el.addEventListener('touchend', (e)=>{ e.preventDefault(); onUp && onUp(); }, { passive: false });
     el.addEventListener('touchcancel', ()=>{ onUp && onUp(); });
     // Desktop click fallback for the touch buttons (e.g. testing on desktop).
     // Ignored shortly after a real touch, so a synthetic click after a tap
     // cannot double-toggle Aim/Crouch or double-fire.
-    el.addEventListener('click', (e)=>{ e.preventDefault(); if (Date.now() - lastTouchBtn < 600) return; onDown && onDown(); onUp && onUp(); });
+    el.addEventListener('click', (e)=>{ e.preventDefault(); if (execution || Date.now() - lastTouchBtn < 600) return; onDown && onDown(); onUp && onUp(); });
   }
   // FIRE (2026-11-14): aim is a precursor to shooting, so there is no
   // separate AIM button — holding FIRE aims (camera + spread tighten)
@@ -4595,11 +4679,12 @@ function deathmatchShoot(){
   if(ammoInMag<=0&&!DM_CONSUMABLES.has(weaponVariant))startReload();
 }
 function tryShoot(){
+  if (execution) return;
   if(dmAnyMode){deathmatchShoot();return;}
   noteActivity(); // shooting ends any idle orbit
   const now = performance.now();
   if (gameOver || won) return;
-  if (takedownCine || chokeholdTakedown) return; // no shooting mid-takedown
+  if (takedownCine || chokeholdTakedown || execution) return; // no shooting mid-cinematic
   if (now<reloadUntil) return;
   if (weaponVariant === 'Shotgun' && now < pumpUntil) return; // the pump must finish before the next shot
   const w = weaponStats();
@@ -4696,10 +4781,11 @@ function tryShoot(){
   noiseAlert(26, true);
 }
 function tryTakedown(){
+  if (execution) return;
   noteActivity(); // a takedown ends any idle orbit
   if (gameOver || won) return;
   if (carriedBody) return; // carrying a body: drop it first (KeyG / CARRY)
-  if (takedownCine || chokeholdTakedown) return; // a takedown is already running
+  if (takedownCine || chokeholdTakedown || execution) return; // a cinematic is already running
   for (const g of guards){
     if (g.dead) continue;
     const d = g.group.position.distanceTo(player.position);
@@ -4802,6 +4888,7 @@ function startChokeholdTakedown(g){
 }
 let rollCooldownUntil = 0;
 function tryRoll(){
+  if (execution) return;
   // Dodge roll (movement stream 2026-11-14): X on keyboard, ROLL on touch.
   // Rolls in the current move direction, else straight ahead (camera
   // forward). One-shot clip is Run To Rolling (1.9 s); the movement burst
@@ -4858,6 +4945,7 @@ function nearestDeadGuard(maxD){
   return best;
 }
 function toggleCarryDrop(){
+  if (execution) return;
   noteActivity(); // picking up / dropping a body ends any idle orbit
   if (gameOver || won) return;
   if (carriedBody){ dropCarriedBody(); return; }
@@ -5020,7 +5108,7 @@ function exitCover(){
   inCover = false; coverNx = 0; coverNz = 0;
 }
 function tryInteract(){
-  if (gameOver || won || dmAnyMode) return;
+  if (gameOver || won || dmAnyMode || execution) return;
   // In cover, USE exits cover first (a second press then collects intel
   // or exfils) — predictable, and the pickingUp animation never has to
   // fight the cover pose.
@@ -5119,7 +5207,7 @@ function updateGuard(g, dt, now){
     // (no shots) and then resumes with a full mag.
     if (g.reloadUntil && now >= g.reloadUntil) { g.ammo = 30; g.reloadUntil = 0; }
     if (g.lastKnown){ const dx=g.lastKnown.x-gp.x, dz=g.lastKnown.z-gp.z; const d=Math.hypot(dx,dz); desiredYaw=Math.atan2(dx,dz); speed = d>2?4.5:0;
-      if (seen && dist<22 && !g.reloadUntil && now-g.shotT>900){ g.shotT=now; lastGunfireT = now; g.ammo--;
+      if (!execution && seen && dist<22 && !g.reloadUntil && now-g.shotT>900){ g.shotT=now; lastGunfireT = now; g.ammo--; // !execution above: no interrupting an execution
         if (g.ammo <= 0) g.reloadUntil = now + 2000;
         // Guard shot: tracer + flash + casing from the guard's muzzle,
         // blood mist + spatter on Kyle at the hit point (his chest).
@@ -5272,6 +5360,7 @@ function animate(){
   // a shot fired in the last 3 s) holds 0.4x; anything else returns to
   // 1.0x. Only the gameplay dt is scaled — weather/sky and the idle
   // orbit keep real-time timing.
+  updateExecution(rawDt);
   if (headshotSlowT > 0) headshotSlowT -= rawDt;
   if (takedownSlowT > 0) takedownSlowT -= rawDt;
   if (hitStopT > 0) hitStopT -= rawDt;
@@ -5311,7 +5400,7 @@ function animate(){
   }
   // The takedown cinematic uses the deeper bullet-time scale (0.25x);
   // it wins over the headshot/battle slow-mo while it runs.
-  timeScaleTarget = takedownSlowT > 0 ? TAKEDOWN_SLOWMO : (hitStopT > 0 ? HITSTOP_SCALE : ((headshotSlowT > 0 || nearBattle) ? SLOWMO_SCALE : 1));
+  timeScaleTarget = execution ? EXEC_SLOWMO_SCALE : (takedownSlowT > 0 ? TAKEDOWN_SLOWMO : (hitStopT > 0 ? HITSTOP_SCALE : ((headshotSlowT > 0 || nearBattle) ? SLOWMO_SCALE : 1)));
   timeScale += (timeScaleTarget - timeScale) * Math.min(1, rawDt * SLOWMO_RAMP);
   if (Math.abs(timeScaleTarget - timeScale) < 0.002) timeScale = timeScaleTarget;
   const dt = rawDt * timeScale;
@@ -5319,7 +5408,7 @@ function animate(){
   // from hit-stop, so a buffered punch fires at its cancel point on
   // schedule (theater sword-flow treatment). Buffer staleness ages on
   // dt instead, so the freeze cannot eat a press either.
-  const chainTarget = takedownSlowT > 0 ? TAKEDOWN_SLOWMO : ((headshotSlowT > 0 || nearBattle) ? SLOWMO_SCALE : 1);
+  const chainTarget = execution ? EXEC_SLOWMO_SCALE : (takedownSlowT > 0 ? TAKEDOWN_SLOWMO : ((headshotSlowT > 0 || nearBattle) ? SLOWMO_SCALE : 1));
   chainTimeScale += (chainTarget - chainTimeScale) * Math.min(1, rawDt * SLOWMO_RAMP);
   if (Math.abs(chainTarget - chainTimeScale) < 0.002) chainTimeScale = chainTarget;
   const chainDt = rawDt * chainTimeScale;
@@ -5335,7 +5424,7 @@ function animate(){
     if (gp.connected) { fx += gp.lx; fz += -gp.ly; }
     // Chokehold takedown: Kyle is planted for the 10.9 s choke — no walking
     // away mid-choke (the clip is positional; moving would break the hold).
-    if (chokeholdTakedown){ fx = 0; fz = 0; }
+    if (chokeholdTakedown || execution){ fx = 0; fz = 0; } // planted during cinematics
     const moving = fx!==0 || fz!==0;
     if (rolling){
       // Dodge roll: fixed-direction burst, steering locked, collision kept.
@@ -5466,7 +5555,7 @@ function animate(){
     let leanTarget = 0;
     // Lean works while aiming, and from cover to peek out (in cover the
     // player is not necessarily aiming, so cover counts as a lean stance).
-    if ((aiming || inCover) && !crawling && !rolling){
+    if ((aiming || inCover) && !crawling && !rolling && !execution){
       if (touchLean !== 0) leanTarget = touchLean;
       else if (gpLean !== 0) leanTarget = gpLean;
       else if (keys['KeyQ'] && !keys['KeyE']) leanTarget = -1;
@@ -5513,13 +5602,32 @@ function animate(){
   skybox.position.copy(camera.position);
   const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const overlayHidden = document.getElementById('overlay').style.display === 'none';
-  const orbiting = idleOrbitActive(rawDt, !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden);
+  const orbiting = idleOrbitActive(rawDt, !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden && !execution);
   // Crosshair fades out while the idle cinematic orbits (the CSS
   // transition makes it a slow ~0.5 s fade), and back in for normal play.
   document.getElementById('cross').style.opacity = orbiting ? '0' : '.85';
   let camPos;
   let camLerp = 0.35, camLook = null;
-  if (takedownCine){
+  if (execution){
+    // Execution camera: same side-profile shot as the takedown killshot,
+    // blending back to normal framing over the last EXEC_CAM_RETURN_T.
+    const g = execution.guard;
+    const mid = player.position.clone().add(g.group.position).multiplyScalar(0.5);
+    mid.y = player.position.y + 1.5;
+    const fwd = g.group.position.clone().sub(player.position).setY(0).normalize();
+    const side = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    camPos = mid.clone().addScaledVector(side, 3.5); camPos.y += 0.6;
+    camLerp = 0.12; camLook = mid;
+    if (execution.t > execution.dur - EXEC_CAM_RETURN_T){
+      const normPos = player.position.clone().addScaledVector(back, aiming?CAM_AIM_BACK:CAM_HIP_BACK).addScaledVector(right, aiming?CAM_AIM_RIGHT:CAM_HIP_RIGHT);
+      normPos.y = player.position.y + (crawling?0.9:(crouching?1.6:2.1)) + Math.sin(pitch)*1.2;
+      const normLook = new THREE.Vector3(player.position.x - Math.sin(yaw)*8, player.position.y+1.5+Math.sin(pitch)*8, player.position.z - Math.cos(yaw)*8);
+      let k = (execution.t - (execution.dur - EXEC_CAM_RETURN_T)) / EXEC_CAM_RETURN_T;
+      k = Math.max(0, Math.min(1, k)); k = k * k * (3 - 2 * k); // smoothstep
+      camPos.lerp(normPos, k); camLook = mid.clone().lerp(normLook, k);
+      camLerp = 0.35;
+    }
+  } else if (takedownCine){
     // Bullet-time killshot camera: a side profile shot of Kyle and the
     // guard, 3.5 m out from their midpoint, looking at the midpoint at
     // chest height. Slow lerp so the camera glides into the shot.

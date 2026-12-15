@@ -1738,7 +1738,7 @@ function defeatEnemy(enemy, silent) {
   // single kill, which read as changing way too often. Regular kills
   // now just fall with no camera move; the special keeps its 1.2 s
   // moment (fireSpecial) and the final blow keeps the long 2.0 s one.
-  if (defeated >= 8) startSlowMo(2.0, SLOWMO_SCALE); // the final blow, in slow motion
+  if (defeated >= 8 && !execution) startSlowMo(2.0, SLOWMO_SCALE); // the final blow, in slow motion (an execution already owns the camera/slow-mo)
   if (!silent) spawnNextEnemy();
 }
 function spawnNextEnemy() {
@@ -1887,7 +1887,9 @@ function updateOneEnemy(e, dt, t) {
         restoreEnemyFlash(e);
       }
     }
-    if (e.staggerT > 0) {
+    if (e.execHeld) {
+      // Held for the execution finisher: frozen, no state advance.
+    } else if (e.staggerT > 0) {
       // Staggered: frozen in place, no state advance, no attack.
     } else if (knockedDown && (e.state === 'menacing' || e.state === 'attacking' || e.state === 'taunting')) {
       // She is down: stop fighting and taunt her (the cocky lean-back
@@ -1940,11 +1942,12 @@ function updateOneEnemy(e, dt, t) {
       // before it lands, or dash away; if she is still in range when
       // the chop comes down, it hurts her.
       if (e.atkCd > 0) e.atkCd -= dt;
-      if (e.atkCd <= 0 && !knockedDown) {
+      if (e.atkCd <= 0 && !knockedDown && !execution) {
         e.state = 'attacking'; e.atkT = 0; e.hitDone = false;
         if (e.is3D) playEnemyAnim(e, ENEMY_ATK_CLIP);
         return;
       }
+      if (execution) e.atkCd = Math.max(e.atkCd, 0.35); // no instant hit as the cinematic ends
       if (e.is3D) { faceEnemy3D(e, dx, dz); playEnemyAnim(e, 'idle'); }
       e.mesh.position.x = e.x + Math.sin(t * 2 + e.sway) * 0.05;
       if (d > 1.6) e.state = 'chasing';
@@ -2239,7 +2242,20 @@ const STEP_IN_TRIGGER = 1.2;     // m: step in only beyond this distance
 const STEP_IN_DIST = 1.1;        // m: distance the step-in closes to
 const STEP_IN_MAX = 0.8;         // m: most ground one swing can cover
 const DUEL_MIN_SWING_T = 0.50;   // s: relay katana gate is 490 ms; never chain inside it
+// ---- Cinematic executions (Kyle, 2026-12-15: automatic on the killing blow) ----
+// A close/dash/special slash that would kill becomes a fatality instead:
+// the slash connects and staggers the doomed enemy, Rochelle flows into
+// an acrobatic finisher from the special cycle under the slow-mo close
+// camera, and the enemy dies at the finisher's contact moment. No prompt,
+// no extra button; input is locked for the whole cinematic and any
+// buffered press / queued meter special is consumed by it (the execution
+// IS the finisher — no second cinematic stacked on top).
+const EXEC_SLOWMO_T = 1.6;       // s real time: execution slow-mo window
+const EXEC_FINAL_SLOWMO_T = 2.0; // s: final (8th) kill keeps its longer moment
+const EXEC_CONTACT_FRAC = 0.35;  // fraction of the window when the finisher lands
+const EXEC_CAM_RETURN_T = 0.35;  // s at the end blending camera back to gameplay
 let swing = null;                // active swing state (see beginSwing)
+let execution = null;            // active fatality state (see startExecution)
 let bufferedAttack = false, bufferedAttackAge = 0;
 let hitStopT = 0;
 function clearAttackBuffer() { bufferedAttack = false; bufferedAttackAge = 0; }
@@ -2279,7 +2295,7 @@ function beginSwing(key, kind, range, dot, target = null) {
 function resolveSwingHit(sw) {
   if (!sw || sw.hitDone) return;
   sw.hitDone = true;
-  const hits = hitCheck(sw.range, sw.dot);
+  const hits = hitCheck(sw.range, sw.dot, sw.kind);
   sw.connected = hits > 0;
   onConnect(hits, { whooshPlayed: !duelAnyMode });
   // Impact freeze, single-player only: a local freeze in a duel would
@@ -2323,6 +2339,10 @@ function updateStepIn(sw, dt) {
 // by the impact freeze); bufferDt ages the queued press (hit-stop
 // scaled, so the freeze cannot make a good press go stale either).
 function updateChainCombat(chainDt, bufferDt) {
+  if (execution) { // cinematic: no chaining, no buffered leak, special consumed
+    clearAttackBuffer(); specialQueued = false;
+    return;
+  }
   if (!started || won || duelFinished || knockedDown || cine || bowPhase) {
     clearAttackBuffer();
     if (swing && !swing.hitDone) swing = null; // no late hit out of a knockdown/cine
@@ -2431,7 +2451,7 @@ function staggerEnemy(e) {
   flashEnemy(e);
   if (e.is3D) playEnemyAnim(e, 'hitReact');
 }
-function hitCheck(range, dot) {
+function hitCheck(range, dot, kind = 'close') {
   // Duel: the only target is the other duelist, and the props/enemies
   // are hidden — the single-player hit logic must not run. The relay
   // swing goes out with the slash in a 1v1; solo runs locally.
@@ -2439,6 +2459,7 @@ function hitCheck(range, dot) {
     duelSendSwing();
     return duelHitCheck(range, dot);
   }
+  if (execution) return 0; // no new hits mid-cinematic
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   const inFront = (x, z) => {
     const dx = x - player.position.x, dz = z - player.position.z;
@@ -2450,10 +2471,19 @@ function hitCheck(range, dot) {
   // advances the combo/meter, whether or not it drops the enemy. An
   // enemy only falls once its hp (3 hits) is gone; a non-lethal hit
   // draws blood and staggers its attack so the slash reads as a connect.
-  let hits = 0;
-  for (const e of enemies) {
-    if ((e.state === 'walking' || e.state === 'chasing' || e.state === 'menacing' || e.state === 'attacking' || e.state === 'taunting') && inFront(e.x, e.z)) {
-      hits++;
+  const hitEnemies = enemies.filter((e) =>
+    (e.state === 'walking' || e.state === 'chasing' || e.state === 'menacing' || e.state === 'attacking' || e.state === 'taunting') && inFront(e.x, e.z));
+  const hits = hitEnemies.length;
+  // Automatic execution: a direct slash (close, dash or special) that
+  // would kill converts to the fatality. Duel excluded entirely.
+  const lethal = hitEnemies.filter((e) => (e.hp === undefined ? ENEMY_HITS_TO_KILL : e.hp) <= 1);
+  const executing = lethal.length > 0 && !duelAnyMode && !execution && startExecution(lethal, kind);
+  for (const e of hitEnemies) {
+    if (executing && lethal.includes(e)) {
+      // Doomed, not dead yet: the slash staggers and holds them for the
+      // finisher; hp and death land at the finisher's contact moment.
+      spawnBlood(e.x, (e.y || 0) + 1.3, e.z); staggerEnemy(e); e.execHeld = true;
+    } else {
       e.hp = (e.hp === undefined ? ENEMY_HITS_TO_KILL : e.hp) - 1;
       if (e.hp <= 0) defeatEnemy(e);
       else { spawnBlood(e.x, (e.y || 0) + 1.3, e.z); staggerEnemy(e); }
@@ -2481,7 +2511,7 @@ function onConnect(hits, opts = {}) {
     playSlashHit();
     // No special in a duel: the meter is a single-player finisher, and
     // a duel is decided by 3 katana hits alone.
-    if (meter >= METER_HITS) { meter = 0; if (!duelAnyMode) specialQueued = true; }
+    if (meter >= METER_HITS) { meter = 0; if (!duelAnyMode && !execution) specialQueued = true; } // an execution consumes the special it just charged
     updateMeter();
   } else {
     combo = 0;
@@ -2493,7 +2523,7 @@ function onConnect(hits, opts = {}) {
 }
 function doChainAttack(fromBuffer = false) {
   noteActivity(); // an attack ends any idle orbit
-  if (!started || won || duelFinished || knockedDown || cine || bowPhase) { clearAttackBuffer(); return; }
+  if (!started || won || duelFinished || knockedDown || cine || bowPhase || execution) { clearAttackBuffer(); return; }
   // Mid-swing (or mid-dash) presses are buffered, not dropped: exactly
   // one queued attack, fired by updateChainCombat at the cancel point.
   if (dash || (swing && swing.t < swingCancelAt())) {
@@ -2582,18 +2612,83 @@ function updateDash(dt) {
 const SPECIAL_CYCLE = ['butterflyTwirl', 'flipKickFront', 'flyingThrow', 'flipKick', 'invertedDoubleKick', 'jumpingSpin', 'atkCombo', 'butterflyTwirlL', 'flipKickFrontL', 'flyingThrowL', 'flipKickL', 'invertedDoubleKickL', 'jumpingSpinL', 'atkComboL'];
 let specialCount = 0;
 function fireSpecial() {
+  if (execution) { specialQueued = false; clearAttackBuffer(); return; }
   specialQueued = false;
   clearAttackBuffer();
   startSlowMo(1.2, SLOWMO_SCALE); // the big combo opens in slow motion
   const key = SPECIAL_CYCLE[specialCount % SPECIAL_CYCLE.length];
   specialCount++;
   beginSwing(key, 'special', SPECIAL_RANGE, 0.3);
-  const hits = hitCheck(SPECIAL_RANGE, 0.3);
+  const hits = hitCheck(SPECIAL_RANGE, 0.3, 'special');
   if (swing) swing.connected = hits > 0;
-  if (hits > 0) { combo += hits; playSlashHit(); setTimeout(playSlashHit, 120); }
+  if (hits > 0) { combo += hits; if (!execution) { playSlashHit(); setTimeout(playSlashHit, 120); } } // execution hit sound lands at finisher contact
   else playSlashMiss();
   updateMeter();
 }
+// ---- Execution state machine ----
+// startExecution is called from hitCheck at the lethal slash's contact
+// moment. For close/dash slashes Rochelle flows straight into the next
+// acrobatic finisher (shared rotation with the meter special, so the
+// same move never plays twice in a row across either system), time-
+// scaled to fit the slow-mo window; for the special, the special clip
+// already IS the finisher, so only the window extends and the death
+// defers to its contact moment.
+function startExecution(targets, kind) {
+  if (duelAnyMode || execution || !targets.length) return false;
+  clearAttackBuffer();
+  specialQueued = false; // consumed: the execution is the finisher
+  hitStopT = 0;          // slow-mo wins, never stack the freeze
+  dash = null;           // a dash-kill must not resume dashing after the cinematic
+  const primary = targets[0];
+  const ty = Math.atan2(-(primary.x - player.position.x), -(primary.z - player.position.z));
+  yaw = ty; modelYaw = ty; player.rotation.y = ty;
+  const dur = (defeated + targets.length >= 8) ? EXEC_FINAL_SLOWMO_T : EXEC_SLOWMO_T;
+  let key = swing ? swing.key : null;
+  if (kind !== 'special') {
+    key = SPECIAL_CYCLE[specialCount % SPECIAL_CYCLE.length];
+    specialCount++;
+    const raw = mxClips[key] ? mxClips[key].duration : 1.2;
+    // Fit the whole finisher inside the slow-mo window: the mixer runs
+    // on scaled dt, so the clip must cover raw seconds in dur*scale.
+    const eff = dur * SLOWMO_SCALE;
+    playMxCharClipOnce(player, key, raw / eff);
+    slashTimer = eff;
+  }
+  execution = {
+    t: 0, dur, kind, key, targets,
+    contactAt: dur * EXEC_CONTACT_FRAC, contactDone: false,
+  };
+  // Slow-mo close camera via the existing system. If a slow-mo is
+  // already running (the special's), extend it in place — restarting
+  // would jump the camera to a new offset mid-cinematic.
+  if (slowMo) slowMo.dur = Math.max(slowMo.dur, slowMo.t + dur);
+  else startSlowMo(dur, SLOWMO_SCALE);
+  return true;
+}
+function updateExecution(frameDt) {
+  if (!execution) return;
+  const ex = execution;
+  ex.t += frameDt; // real time, like the slow-mo window it rides
+  clearAttackBuffer(); specialQueued = false; // nothing leaks out of the cinematic
+  if (!ex.contactDone && ex.t >= ex.contactAt) {
+    ex.contactDone = true;
+    playSlashHit();
+    for (const e of ex.targets) {
+      e.execHeld = false;
+      if (e.state === 'falling' || e.state === 'gone') continue;
+      e.hp = (e.hp === undefined ? ENEMY_HITS_TO_KILL : e.hp) - 1;
+      spawnBlood(e.x, (e.y || 0) + 1.3, e.z);
+      if (e.hp <= 0) defeatEnemy(e);
+      else staggerEnemy(e); // safety net: never leave a held enemy alive
+    }
+  }
+  if (ex.t >= ex.dur) {
+    execution = null;
+    swing = null; slashCooldown = 0;
+    clearAttackBuffer(); specialQueued = false;
+  }
+}
+
 // ---- Game state / cinematic ----
 let won = false, started = false, cine = null, bowPhase = null, winShown = false;
 let yaw = Math.PI, pitch = 0.15;
@@ -2714,7 +2809,7 @@ function updateBow(dt) {
 // enemy resets the count. At KNOCKDOWN_HITS she goes down — and she
 // always gets back up.
 function onEnemyHit() {
-  if (knockedDown || won || !started) return;
+  if (knockedDown || won || !started || execution) return; // untouchable mid-execution
   // The window is in GAME time (gameT), not real time — see the gameT
   // comment above. Consecutive hits ~3.4 game-seconds apart stay inside
   // the 5 s window; a real-time clock would reset the count between
@@ -2790,7 +2885,7 @@ addEventListener('keyup', (e) => {
   keys[e.key.toLowerCase()] = false;
 });
 addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement && started && !cine) {
+  if (document.pointerLockElement && started && !cine && !execution) {
     yaw -= e.movementX * 0.003; pitch = Math.max(-0.4, Math.min(0.5, pitch - e.movementY * 0.003));
   }
 });
@@ -2821,7 +2916,7 @@ function pollGamepad(dt) {
     const ov = document.getElementById('overlay');
     if (ov && getComputedStyle(ov).display !== 'none') { document.getElementById('startBtn').click(); return; }
   }
-  if (!started || won || duelFinished || cine || bowPhase) return;
+  if (!started || won || duelFinished || cine || bowPhase || execution) return;
   // Right stick: camera look (same as pointer-lock mouse look).
   if (gp.rx || gp.ry) {
     yaw -= gp.rx * GP.LOOK_SPEED * dt;
@@ -2862,6 +2957,7 @@ renderer.domElement.addEventListener('touchstart', (e) => {
   for (const t of e.changedTouches) { lookId = t.identifier; lastLX = t.clientX; lastLY = t.clientY; lookStartX = t.clientX; lookStartY = t.clientY; lookStartT = performance.now(); }
 }, { passive: true });
 renderer.domElement.addEventListener('touchmove', (e) => {
+  if (execution) return;
   for (const t of e.changedTouches) if (t.identifier === lookId) {
     yaw -= (t.clientX - lastLX) * 0.005; pitch = Math.max(-0.4, Math.min(0.5, pitch - (t.clientY - lastLY) * 0.005));
     lastLX = t.clientX; lastLY = t.clientY;
@@ -2950,6 +3046,7 @@ function animate() {
     if (!slowMo) dt *= HIT_STOP_SCALE;
   }
   if (slashTimer > 0) slashTimer -= dt;
+  updateExecution(frameDt);
   updateChainCombat(chainDt, dt);
   updateCinematic(dt);
   if (bowPhase) updateBow(dt);
@@ -2966,6 +3063,10 @@ function animate() {
       downT += dt;
       if (mixer) mixer.update(dt);
       if (downT >= RECOVER_TIME) endKnockdown();
+    } else if (execution) {
+      // Cinematic: planted, finisher clip plays, no movement or lock-on.
+      if (mixer) mixer.update(dt);
+      player.rotation.y = modelYaw;
     } else {
     updateLockOn(dt);
     updateDash(dt);
@@ -3023,13 +3124,25 @@ function animate() {
     mixer.update(dt);
   }
   if (!cine && slowMo && slowMo.cam) {
-    // Cinematic moment: fixed camera spot, framing Rochelle.
-    camera.position.set(slowMo.cam.x, slowMo.cam.y, slowMo.cam.z);
-    camera.lookAt(player.position.x, player.position.y + 1.6, player.position.z);
+    // Cinematic moment: fixed camera spot, framing Rochelle. During an
+    // execution's last EXEC_CAM_RETURN_T the camera blends back to the
+    // normal gameplay framing instead of hard-cutting when slow-mo ends.
+    const cinePos = new THREE.Vector3(slowMo.cam.x, slowMo.cam.y, slowMo.cam.z);
+    const cineLook = new THREE.Vector3(player.position.x, player.position.y + 1.6, player.position.z);
+    if (execution && execution.t > execution.dur - EXEC_CAM_RETURN_T) {
+      const back = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const normPos = new THREE.Vector3(player.position.x + back.x * 5, player.position.y + 2.6, player.position.z + back.z * 5);
+      const normLook = new THREE.Vector3(player.position.x - back.x * 3, player.position.y + 1.6, player.position.z - back.z * 3);
+      let k = (execution.t - (execution.dur - EXEC_CAM_RETURN_T)) / EXEC_CAM_RETURN_T;
+      k = Math.max(0, Math.min(1, k)); k = k * k * (3 - 2 * k); // smoothstep
+      cinePos.lerp(normPos, k); cineLook.lerp(normLook, k);
+    }
+    camera.position.copy(cinePos);
+    camera.lookAt(cineLook);
     updateWallOcclusion();
   } else if (!cine) {
     const back = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    if (idleOrbitActive(dt, started && !won && !knockedDown && !bowPhase)) {
+    if (idleOrbitActive(dt, started && !won && !knockedDown && !bowPhase && !execution)) {
       const op = orbitCamPos(new THREE.Vector3());
       camera.position.lerp(op, Math.min(1, dt * 3));
       camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
@@ -3079,6 +3192,7 @@ if (new URLSearchParams(location.search).has('test')) {
     get cine() { return cine; }, get bowPhase() { return bowPhase; },
     get swing() { return swing; }, get bufferedAttack() { return bufferedAttack; },
     get combo() { return combo; }, get meter() { return meter; },
+    get execution() { return execution; }, get specialQueued() { return specialQueued; },
     startCinematic, doChainAttack, defeatEnemy, spawnNextEnemy, startBow, groundHeight, nearestLockTarget,
     spawnBlood, hitCheck, staggerEnemy,
   };
