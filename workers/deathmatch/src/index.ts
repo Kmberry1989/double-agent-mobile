@@ -549,8 +549,44 @@ export function nextAlarmAt(state: RoomState, now: number): number {
   return future.length ? Math.min(...future) : now + 1000;
 }
 
+// Incoming rate cap (quota guard, Kyle Dec 15, 2026). Legitimate rates:
+// move packets 20 Hz (client sends every 50 ms), shots at most ~9.5 Hz
+// (fastest weapon rate 105 ms), weapon/reload/place human-paced. Caps:
+// moves processed at most 25 Hz per player with latest-state-wins
+// coalescing (excess held, flushed when the gap expires — never queued
+// stale, never dropped newest), actions at most 20 Hz. Incoming
+// WebSocket messages bill 20:1 whether processed or not, so dropping
+// alone cannot stop a runaway tab burning the shared daily quota —
+// sustained flooding past the cap (300 excess packets inside 5 s,
+// ~60/s over the cap; no legitimate client comes close) closes the
+// socket, which is what actually stops the billing. The client
+// reconnects automatically, so a closed flooder can rejoin sanely.
+export const MOVE_GAP_MS = 40;
+export const ACTION_GAP_MS = 50;
+export const EXCESS_LIMIT = 300;
+export const EXCESS_WINDOW_MS = 5000;
+export type RateVerdict = 'pass' | 'coalesce' | 'close';
+export class IncomingRateCap {
+  private lastPassAt = -Infinity;
+  private excess = 0;
+  private windowStart = 0;
+  constructor(private gapMs: number) {}
+  flushInMs(now: number): number { return Math.max(0, this.lastPassAt + this.gapMs - now); }
+  check(now: number): RateVerdict {
+    if (now - this.lastPassAt >= this.gapMs) { this.lastPassAt = now; return 'pass'; }
+    if (now - this.windowStart >= EXCESS_WINDOW_MS) { this.windowStart = now; this.excess = 0; }
+    this.excess++;
+    return this.excess > EXCESS_LIMIT ? 'close' : 'coalesce';
+  }
+  force(now: number): void { this.lastPassAt = now; }
+}
+
 export class DeathmatchRoom extends DurableObject<Env> {
   private statePromise:Promise<RoomState>;
+  private moveCaps = new Map<string, IncomingRateCap>();
+  private actionCaps = new Map<string, IncomingRateCap>();
+  private pendingMoves = new Map<string, any>();
+  private moveFlushTimers = new Map<string, ReturnType<typeof setTimeout>>();
   constructor(ctx:DurableObjectState,env:Env){super(ctx,env);this.statePromise=ctx.blockConcurrencyWhile(async()=>{let state=await ctx.storage.get<RoomState>('room');if(!state){state=blankState();await ctx.storage.put('room',state);}return state;});}
   private async load(){await this.statePromise;return (await this.ctx.storage.get<RoomState>('room'))!;}
   private async save(state:RoomState){await this.ctx.storage.put('room',state);}
@@ -582,31 +618,83 @@ export class DeathmatchRoom extends DurableObject<Env> {
     }
     return json({error:'Not found'},404);
   }
+  private capFor(map: Map<string, IncomingRateCap>, token: string, gapMs: number): IncomingRateCap {
+    let cap = map.get(token);
+    if (!cap) { cap = new IncomingRateCap(gapMs); map.set(token, cap); }
+    return cap;
+  }
+  // Non-position packets (shoot/place/weapon/reload) are never
+  // coalesced or dropped at legitimate rates — the action cap is
+  // 20 Hz, over 2x the fastest weapon's 9.5 Hz. Excess is dropped
+  // (the weapon rate gate would reject it anyway); sustained flooding
+  // closes the socket.
+  private actionAllowed(ws: WebSocket, token: string, now: number, kind = ''): boolean {
+    const verdict = this.capFor(this.actionCaps, token + ':' + kind, ACTION_GAP_MS).check(now);
+    if (verdict === 'close') { try { ws.close(1008, 'Sending too fast'); } catch {} return false; }
+    return verdict === 'pass';
+  }
+  // One validated move packet: anti-teleport clamp, mine trip, save,
+  // broadcast. Called immediately for in-cap moves and on flush for a
+  // coalesced latest move, so storage writes and broadcasts are capped
+  // at MOVE_GAP_MS per player instead of running per incoming packet.
+  private async processMove(state: RoomState, p: Player, packet: any, now: number) {
+    const blocked=state.mode==='coop'?!state.players.some(pl=>pl&&!pl.disconnectedAt):state.players.some(pl=>pl?.disconnectedAt);
+    if(blocked)return;
+    const x=Number(packet.x),z=Number(packet.z),yaw=Number(packet.yaw);if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(yaw))return;
+    const bounds=MAPS[state.map].bounds;
+    const nextX=Math.max(-bounds.x,Math.min(bounds.x,x)),nextZ=Math.max(-bounds.z,Math.min(bounds.z,z)),elapsed=Math.max(0.05,(now-(p.lastMove||now))/1000),distance=Math.hypot(nextX-p.x,nextZ-p.z);
+    if(distance>Math.min(8*elapsed+1.5,5))return;
+    p.x=nextX;p.z=nextZ;p.yaw=((yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;p.lastMove=now;
+    if(!state.startedAt&&shouldStartMatch(state.mode,state.players,this.onlineTokens())){state.startedAt=now;state.lastBotTick=now;}
+    checkMines(state,now); // walking into an enemy mine's arc detonates it
+    await this.save(state);await this.broadcast(state);
+  }
   async webSocketMessage(ws:WebSocket,message:string|ArrayBuffer){
     const attachment:any=ws.deserializeAttachment(),state=await this.load(),p=state.players[attachment?.slot];if(!p||p.token!==attachment.token)return;
+    // Match over: close the socket so a forgotten tab streaming moves
+    // at 20 Hz can't burn the daily quota until the room TTL (the FWF
+    // relay already does this). The client only reconnects into a
+    // live match; a finished room rejects new reserves anyway.
+    if(state.finished){try{ws.close(1000,'Match ended');}catch{}return;}
     let packet:any;try{packet=JSON.parse(typeof message==='string'?message:new TextDecoder().decode(message));}catch{return;}
     const now=Date.now(), other=state.players[1-p.slot];
     if(packet.type==='move'&&!state.finished){
-      // PvP blocks on ANY disconnected player; co-op blocks only when NO
-      // human is connected, so a lone human keeps playing with a partner down.
-      const blocked=state.mode==='coop'?!state.players.some(pl=>pl&&!pl.disconnectedAt):state.players.some(pl=>pl?.disconnectedAt);
-      if(blocked)return;
-      const x=Number(packet.x),z=Number(packet.z),yaw=Number(packet.yaw);if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(yaw))return;
-      const bounds=MAPS[state.map].bounds;
-      const nextX=Math.max(-bounds.x,Math.min(bounds.x,x)),nextZ=Math.max(-bounds.z,Math.min(bounds.z,z)),elapsed=Math.max(0.05,(now-(p.lastMove||now))/1000),distance=Math.hypot(nextX-p.x,nextZ-p.z);
-      if(distance>Math.min(8*elapsed+1.5,5))return;
-      p.x=nextX;p.z=nextZ;p.yaw=((yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;p.lastMove=now;
-      if(!state.startedAt&&shouldStartMatch(state.mode,state.players,this.onlineTokens())){state.startedAt=now;state.lastBotTick=now;}
-      checkMines(state,now); // walking into an enemy mine's arc detonates it
-      await this.save(state);await this.broadcast(state);return;
+      // Incoming rate cap: legitimate moves are 20 Hz; processing is
+      // capped at 25 Hz with latest-state-wins coalescing. Sustained
+      // flooding closes the socket (see IncomingRateCap).
+      const cap=this.capFor(this.moveCaps,p.token,MOVE_GAP_MS);
+      const verdict=cap.check(now);
+      if(verdict==='close'){this.pendingMoves.delete(p.token);try{ws.close(1008,'Sending too fast');}catch{}return;}
+      if(verdict==='coalesce'){
+        this.pendingMoves.set(p.token,packet);
+        if(!this.moveFlushTimers.has(p.token)){
+          const token=p.token, slot=p.slot;
+          const timer=setTimeout(async()=>{
+            this.moveFlushTimers.delete(token);
+            const pending=this.pendingMoves.get(token);
+            if(!pending)return;
+            this.pendingMoves.delete(token);
+            cap.force(Date.now());
+            const fresh=await this.load(), fp=fresh.players[slot];
+            if(!fp||fp.token!==token||fresh.finished)return;
+            await this.processMove(fresh,fp,pending,Date.now());
+          },cap.flushInMs(now));
+          this.moveFlushTimers.set(p.token,timer);
+        }
+        return;
+      }
+      this.pendingMoves.delete(p.token);
+      await this.processMove(state,p,packet,now);return;
     }
     if(packet.type==='place'&&!state.finished&&state.startedAt){
+      if(!this.actionAllowed(ws,p.token,now,'place'))return;
       // Claymore placement: the client sends the point + facing; the
       // relay validates it (see placeMine) and stores the mine.
       if(placeMine(state,p.slot,packet,now)){await this.save(state);await this.scheduleAlarm(state);await this.broadcast(state);}
       return;
     }
     if(packet.type==='shoot'&&!state.finished&&state.startedAt){
+      if(!this.actionAllowed(ws,p.token,now,'shoot'))return;
       // PvP needs a living opponent and no disconnected player, as before.
       // Co-op needs a living target (opponent or bot) and at least one
       // connected human; a lone human + bots is a valid match.
@@ -619,11 +707,12 @@ export class DeathmatchRoom extends DurableObject<Env> {
       await this.save(state);await this.scheduleAlarm(state);await this.broadcast(state);return;
     }
     if(packet.type==='weapon'&&!state.finished){
+      if(!this.actionAllowed(ws,p.token,now,'weapon'))return;
       if(typeof packet.weapon!=='string'||!(packet.weapon in WEAPONS))return;
       if(p.weapon!==packet.weapon){p.weapon=packet.weapon;const w=WEAPONS[packet.weapon as WeaponId];p.ammo=isReloadable(w)?w.cap:(p.counts[packet.weapon]??w.cap);p.reloadAt=0;await this.save(state);await this.broadcast(state);}
       return;
     }
-    if(packet.type==='reload'&&!state.finished){p.reloadAt=now+1400;await this.save(state);await this.scheduleAlarm(state);}
+    if(packet.type==='reload'&&!state.finished){if(!this.actionAllowed(ws,p.token,now,'reload'))return;p.reloadAt=now+1400;await this.save(state);await this.scheduleAlarm(state);}
   }
   async webSocketClose(ws:WebSocket){const a:any=ws.deserializeAttachment();if(!a||this.onlineTokens(ws).has(a.token))return;const state=await this.load(),p=state.players[a.slot];if(!p||p.token!==a.token)return;p.disconnectedAt=Date.now();await this.save(state);await this.scheduleAlarm(state);await this.broadcast(state);}
   async webSocketError(ws:WebSocket){await this.webSocketClose(ws);}

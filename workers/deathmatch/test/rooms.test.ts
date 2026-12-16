@@ -1,6 +1,6 @@
 import { env, exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { createBotsForRoom, tickBots, resolveHumanShot, applyGrenadeBlasts, checkMines, placeMine, grenadeDamageAt, GRENADE_FUSE_MS, shouldStartMatch, nextAlarmAt } from '../src/index.ts';
+import { createBotsForRoom, tickBots, resolveHumanShot, applyGrenadeBlasts, checkMines, placeMine, grenadeDamageAt, GRENADE_FUSE_MS, shouldStartMatch, nextAlarmAt, IncomingRateCap, MOVE_GAP_MS, ACTION_GAP_MS, EXCESS_LIMIT } from '../src/index.ts';
 import type { RoomState } from '../src/index.ts';
 
 // A fabricated co-op room for the pure-helper tests (no DO websockets:
@@ -521,5 +521,40 @@ describe('nextAlarmAt', () => {
   it('floors a late bot tick 100 ms out instead of refiring immediately', () => {
     const s = coopState({ lastBotTick: 1000 });
     expect(nextAlarmAt(s, 100_000)).toBe(100_100);
+  });
+});
+
+
+describe('IncomingRateCap (quota guard)', () => {
+  it('passes legitimate 20 Hz moves untouched', () => {
+    const cap = new IncomingRateCap(MOVE_GAP_MS);
+    for (let t = 0; t < 10000; t += 50) expect(cap.check(t)).toBe('pass');
+  });
+  it('passes legitimate fastest-weapon shots (105 ms) untouched', () => {
+    const cap = new IncomingRateCap(ACTION_GAP_MS);
+    for (let t = 0; t < 10000; t += 105) expect(cap.check(t)).toBe('pass');
+  });
+  it('caps move processing at 25 Hz and coalesces excess latest-wins', () => {
+    const cap = new IncomingRateCap(MOVE_GAP_MS);
+    expect(cap.check(0)).toBe('pass');
+    expect(cap.check(10)).toBe('coalesce');
+    expect(cap.check(39)).toBe('coalesce');
+    expect(cap.flushInMs(10)).toBe(MOVE_GAP_MS - 10);
+    expect(cap.check(MOVE_GAP_MS)).toBe('pass');
+  });
+  it('closes only on sustained flooding, not a brief burst', () => {
+    const cap = new IncomingRateCap(MOVE_GAP_MS);
+    expect(cap.check(0)).toBe('pass');
+    for (let i = 0; i < EXCESS_LIMIT; i++) expect(cap.check(1)).toBe('coalesce');
+    expect(cap.check(1)).toBe('close');
+    const cap2 = new IncomingRateCap(MOVE_GAP_MS);
+    cap2.check(0);
+    for (let i = 0; i < EXCESS_LIMIT; i++) cap2.check(1);
+    expect(cap2.check(6000)).toBe('pass');
+    expect(cap2.check(6001)).toBe('coalesce');
+  });
+  it('alarm guard intact: nextAlarmAt never returns a past time', () => {
+    const state = coopState({ mines: [{ owner: 0, x: 0, z: 0, yaw: 0, armedAt: 500 }] });
+    expect(nextAlarmAt(state, 100000)).toBeGreaterThan(100000);
   });
 });
