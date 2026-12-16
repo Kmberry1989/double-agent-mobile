@@ -765,6 +765,10 @@ function applyCombatPBR(file, obj) {
   else if (f === 'rochelle_combat.fbx') applyPBR(obj, ROCHELLE_COMBAT_PBR);
   else if (f === 'sandman.fbx') applyBasecolor(obj, 'assets/characters/textures/sandman_tactical_basecolor.png');
   else if (f === 'kai.fbx') applyBasecolor(obj, 'assets/characters/textures/kai_military_officer_basecolor.png');
+  else if (f === 'elitesquad1.fbx') applyBasecolor(obj, 'assets/characters/textures/elitesquad1_basecolor.jpg');
+  else if (f === 'elitesquad2.fbx') applyBasecolor(obj, 'assets/characters/textures/elitesquad2_basecolor.jpg');
+  else if (f === 'elitesquad3.fbx') applyBasecolor(obj, 'assets/characters/textures/elitesquad3_basecolor.jpg');
+  else if (f === 'elitesquad4.fbx') applyBasecolor(obj, 'assets/characters/textures/elitesquad4_basecolor.jpg');
 }
 function applyTexture(material, path, rx, ry){
   texLoader.load(path, function(tex){

@@ -81,6 +81,10 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 | `characters/textures/Rochelle_basecolor.jpg` | 581.1 KB |  |
 | `characters/textures/Vickie_basecolor.png` | 2.5 MB |  |
 | `characters/textures/kai_military_officer_basecolor.png` | 3.7 MB | Kai's military officer uniform (dark navy/black, gold trim, red accents). Applied as the base color map in the viewer (applyBasecolor) and in the Kai mission (applyKaiTexture); the FBX ships with no materials. |
+| `characters/textures/elitesquad1_basecolor.jpg` | 756.1 KB | Elite Squad 1 basecolor (2048x2048 JPEG), recovered 2026-12-16 from the packed images in Kyle's elitesquad.blend — the FBX only referenced the original JPG, which was never committed, so they rendered gray. Applied via basecolor override in viewer, lobby preview, DM maps and theater duels. |
+| `characters/textures/elitesquad2_basecolor.jpg` | 712.5 KB | Elite Squad 2 basecolor (2048x2048 JPEG), recovered 2026-12-16 from the packed images in Kyle's elitesquad.blend — the FBX only referenced the original JPG, which was never committed, so they rendered gray. Applied via basecolor override in viewer, lobby preview, DM maps and theater duels. |
+| `characters/textures/elitesquad3_basecolor.jpg` | 659.6 KB | Elite Squad 3 basecolor (2048x2048 JPEG), recovered 2026-12-16 from the packed images in Kyle's elitesquad.blend — the FBX only referenced the original JPG, which was never committed, so they rendered gray. Applied via basecolor override in viewer, lobby preview, DM maps and theater duels. |
+| `characters/textures/elitesquad4_basecolor.jpg` | 742.2 KB | Elite Squad 4 basecolor (2048x2048 JPEG), recovered 2026-12-16 from the packed images in Kyle's elitesquad.blend — the FBX only referenced the original JPG, which was never committed, so they rendered gray. Applied via basecolor override in viewer, lobby preview, DM maps and theater duels. |
 | `characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG` | 1.5 MB |  |
 | `characters/textures/cyberpunk_warrior_3d_model_metallic.JPEG` | 971.2 KB |  |
 | `characters/textures/cyberpunk_warrior_3d_model_normal.PNG` | 1.8 MB |  |

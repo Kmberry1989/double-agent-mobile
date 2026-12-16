@@ -229,10 +229,10 @@ const MODELS = [
     ['Rochelle', 'assets/characters/Rochelle_undercover.fbx', 'fbx', 'assets/characters/textures/Rochelle_basecolor.jpg'],
     ['Vickie', 'assets/characters/Vickie.fbx', 'fbx', 'assets/characters/textures/Vickie_basecolor.png'],
     ['Kai', 'assets/characters/Kai.fbx', 'fbx', 'assets/characters/textures/kai_military_officer_basecolor.png'],
-    ['Elite Squad 1', 'assets/characters/elitesquad1.fbx', 'fbx', ''],
-    ['Elite Squad 2', 'assets/characters/elitesquad2.fbx', 'fbx', ''],
-    ['Elite Squad 3', 'assets/characters/elitesquad3.fbx', 'fbx', ''],
-    ['Elite Squad 4', 'assets/characters/elitesquad4.fbx', 'fbx', ''],
+    ['Elite Squad 1', 'assets/characters/elitesquad1.fbx', 'fbx', 'assets/characters/textures/elitesquad1_basecolor.jpg'],
+    ['Elite Squad 2', 'assets/characters/elitesquad2.fbx', 'fbx', 'assets/characters/textures/elitesquad2_basecolor.jpg'],
+    ['Elite Squad 3', 'assets/characters/elitesquad3.fbx', 'fbx', 'assets/characters/textures/elitesquad3_basecolor.jpg'],
+    ['Elite Squad 4', 'assets/characters/elitesquad4.fbx', 'fbx', 'assets/characters/textures/elitesquad4_basecolor.jpg'],
     ['Sandman', 'assets/characters/Sandman.fbx', 'fbx', 'assets/characters/textures/sandman_tactical_basecolor.png']
   ]},
   { group: 'Cats (GLB, animations inside)', items: [
@@ -2377,8 +2377,11 @@ danceSyncButtons();
 //    deathmatch picker (Kyle, 2026-12-07: everyone goes in deathmatch).
 //    Kai's Elite Squad (4 models, exported from elitesquad.blend
 //    2026-12-08) join Terrorists too (24 models total) — they are his
-//    squad, Mixamo-rigged like the other terrorists, and they carry
-//    embedded materials so they need no texture override. Sandman is NOT
+//    squad, Mixamo-rigged like the other terrorists. Their FBXs only
+//    reference basecolor JPGs that were never committed, so they
+//    rendered gray until 2026-12-16, when the real textures were
+//    recovered from the packed images in elitesquad.blend and wired
+//    via basecolor override (elitesquad1-4_basecolor.jpg). Sandman is NOT
 //    a terrorist — he is a mysterious figure who ends up an agent like
 //    Kyle and Rochelle (Kyle, 2026-12-10), so he has his own agent library
 //    ('sandman') and is not in Terrorists. Mixamo-rigged (41 bones),
