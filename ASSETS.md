@@ -75,11 +75,11 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 
 | File | Size | Note |
 | --- | --- | --- |
-| `characters/textures/Donald_basecolor.png` | 1.4 MB |  |
-| `characters/textures/Eric_basecolor.png` | 1.7 MB |  |
-| `characters/textures/Kristen_basecolor.png` | 2.5 MB |  |
-| `characters/textures/Rochelle_basecolor.jpg` | 581.1 KB |  |
-| `characters/textures/Vickie_basecolor.png` | 2.5 MB |  |
+| `characters/textures/Donald_basecolor.png` | 1.4 MB | Basecolor override (FBX carries no usable texture reference) — applied in viewer, ballroom, lobby preview, DM maps and theater duels. |
+| `characters/textures/Eric_basecolor.png` | 1.7 MB | Basecolor override (FBX carries no usable texture reference) — applied in viewer, ballroom, lobby preview, DM maps and theater duels. |
+| `characters/textures/Kristen_basecolor.png` | 2.5 MB | Basecolor override (FBX carries no usable texture reference) — applied in viewer, ballroom, lobby preview, DM maps and theater duels. |
+| `characters/textures/Rochelle_basecolor.jpg` | 581.1 KB | Rochelle undercover basecolor override (FBX carries no usable texture reference) — applied in viewer, ballroom, lobby preview, DM maps and theater duels. |
+| `characters/textures/Vickie_basecolor.png` | 2.5 MB | Basecolor override (FBX carries no usable texture reference) — applied in viewer, ballroom, lobby preview, DM maps and theater duels. |
 | `characters/textures/kai_military_officer_basecolor.png` | 3.7 MB | Kai's military officer uniform (dark navy/black, gold trim, red accents). Applied as the base color map in the viewer (applyBasecolor) and in the Kai mission (applyKaiTexture); the FBX ships with no materials. |
 | `characters/textures/elitesquad1_basecolor.jpg` | 756.1 KB | Elite Squad 1 basecolor (2048x2048 JPEG), recovered 2026-12-16 from the packed images in Kyle's elitesquad.blend — the FBX only referenced the original JPG, which was never committed, so they rendered gray. Applied via basecolor override in viewer, lobby preview, DM maps and theater duels. |
 | `characters/textures/elitesquad2_basecolor.jpg` | 712.5 KB | Elite Squad 2 basecolor (2048x2048 JPEG), recovered 2026-12-16 from the packed images in Kyle's elitesquad.blend — the FBX only referenced the original JPG, which was never committed, so they rendered gray. Applied via basecolor override in viewer, lobby preview, DM maps and theater duels. |
