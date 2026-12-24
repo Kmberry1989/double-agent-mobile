@@ -26,7 +26,9 @@
   #bombStatus{color:#ffd27a;min-height:1.2em}
   #fireBtn{position:fixed;right:18px;bottom:24px;width:92px;height:92px;border-radius:50%;background:rgba(176,58,46,.9);border:2px solid rgba(255,255,255,.4);color:#fff;font-size:17px;font-weight:800;display:none;z-index:5;touch-action:none;margin:0;padding:0}
   #defuseBtn{position:fixed;right:26px;bottom:132px;width:76px;height:76px;border-radius:50%;background:rgba(46,125,50,.9);border:2px solid rgba(255,255,255,.4);color:#fff;font-size:14px;font-weight:800;display:none;z-index:5;touch-action:none;margin:0;padding:0}
-  body.touch #fireBtn,body.touch #defuseBtn{display:block}
+  #aimBtn{position:fixed;right:122px;bottom:32px;width:76px;height:76px;border-radius:50%;background:rgba(38,70,110,.9);border:2px solid rgba(255,255,255,.4);color:#fff;font-size:14px;font-weight:800;display:none;z-index:5;touch-action:none;margin:0;padding:0}
+  #aimBtn.on{background:rgba(176,58,46,.95)}
+  body.touch #fireBtn,body.touch #defuseBtn,body.touch #aimBtn{display:block}
   #joy{position:fixed;left:18px;bottom:24px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.3);display:none;z-index:5;touch-action:none}
   #joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.35)}
   body.touch #joy{display:block}
@@ -48,10 +50,11 @@
 <div id="mission"><b>Bombs defused:</b> <span id="bombCount">0 / 4</span><div id="bombStatus"></div></div>
 <div id="dmHud"><strong id="dmScore">Deathmatch · connecting</strong><div id="dmStatus">Waiting for relay</div><div id="dmAmmo">Pistol · 12 / 12</div></div>
 <button id="fireBtn">FIRE</button>
+<button id="aimBtn">AIM</button>
 <button id="defuseBtn">DEFUSE</button>
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="defuseUI">Hold to defuse<div id="defuseBar"><div id="defuseFill"></div></div></div>
-<div id="overlay"><h1>The Mall</h1><p>On the roof at sunset. Climb down the south wall and slip in.<br>Four bombs. Rochelle is on the radio.</p><button id="startBtn">Enter the mall</button><p class="padControls">PS4 controller — Left stick move · Right stick look · X / R2 Shoot · Square hold Defuse</p><p class="padControls">Mouse — look · Click Shoot · E hold Defuse · F Shoot · Touch — joystick · FIRE / DEFUSE</p></div>
+<div id="overlay"><h1>The Mall</h1><p>On the roof at sunset. Climb down the south wall and slip in.<br>Four bombs. Rochelle is on the radio.</p><button id="startBtn">Enter the mall</button><p class="padControls">PS4 controller — Left stick move · Right stick look · L2 hold Aim · X / R2 Shoot · Square hold Defuse</p><p class="padControls">Mouse — look · Right-click hold Aim · Click Shoot · E hold Defuse · F Shoot · Touch — joystick · hold AIM · FIRE / DEFUSE</p></div>
 <div id="win"><h1>Mission complete</h1><p id="winText"></p><button onclick="location.reload()">Play again</button></div>
 <div id="fail"><h1>Mission failed</h1><p id="failText"></p><button onclick="location.reload()">Try again</button></div>
 <script>
@@ -95,17 +98,18 @@ function dmCharacter(){ return dmAnyMode && DM_CHARACTER_ROSTER.has(dmParams.get
 const DM_MAP_SPAWNS = { courtyard: [{x:-14,z:20,yaw:-0.61},{x:14,z:-20,yaw:2.53}], ballroom: [{x:-14,z:9,yaw:-0.61},{x:14,z:-9,yaw:2.53}], theater: [{x:-10,z:16,yaw:-0.61},{x:10,z:-16,yaw:2.53}], mall: [{x:-42,z:72,yaw:-0.61},{x:42,z:-72,yaw:2.53}] };
 function dmSpawn(){ const m = DM_MAP_SPAWNS[dmParams.get('map')] || DM_MAP_SPAWNS.mall; return m[dmSlot] || m[0]; }
 // Deathmatch loadout — the lobby's starting weapon, mirrored from the
-// game's WEAPON_CYCLE stats (index.html). The mall has no weapon models
-// and no in-match weapon switch, so the pick sets the relay's damage /
-// rate / magazine and the local fire cadence, while the shot itself
-// stays the simple pistol tracer. The Shotgun's rate is its pump gate
+// game's WEAPON_CYCLE stats (index.html). There is no in-match weapon
+// switch, so the pick sets the relay's damage / rate / magazine, the
+// local fire cadence, and the real weapon model in the player's hand
+// (PLAYER_WEAPON_FILES below). The Shotgun's rate is its pump gate
 // (600 ms) — the mall has no pump sound, so the gate is the cadence.
 // The five new weapons (2026-11-27) are stats here too: the knife is
 // a melee swing (no magazine), the throwing knife / grenade / claymore
 // are consumables (spent for the life, never reloaded), the sniper
-// reaches 80 m. The mall renders no weapon model, no scope and no
-// placed-mine mesh for them — the relay / local resolution carries the
-// hit, the tracer (or the explosion sound) carries the feedback.
+// reaches 80 m. The mall renders the equipped model in hand but no
+// scope; placed mines render through the thrown/placed model system.
+// The relay / local resolution carries the hit, the tracer (or the
+// explosion sound) carries the feedback.
 const DM_WEAPON_STATS = { Glock:{rate:280,cap:12,range:60}, Walther:{rate:280,cap:12,range:60}, Makarov:{rate:280,cap:12,range:60}, Revolver:{rate:350,cap:6,range:60}, MP5K:{rate:110,cap:30,range:60}, AKS74U:{rate:110,cap:30,range:60}, Shotgun:{rate:600,cap:5,range:60}, RPG7:{rate:110,cap:30,range:60}, Knife:{rate:500,cap:0,range:2.2}, ThrowingKnife:{rate:700,cap:2,range:30}, Grenade:{rate:1000,cap:1,range:25}, Claymore:{rate:1000,cap:1,range:6}, SniperRifle:{rate:1200,cap:5,range:80} };
 const DM_CONSUMABLES = new Set(['ThrowingKnife', 'Grenade', 'Claymore']);
 function dmAmmoText(){
@@ -120,7 +124,42 @@ function updateDmAmmoHud(){ const ammoEl = document.getElementById('dmAmmo'); if
 // projectile system's fuse — see updateDmProjectiles.)
 let dmSoloMines = [];
 function dmWeapon(){ const w = dmParams.get('weapon'); return (dmAnyMode && w && DM_WEAPON_STATS[w]) ? w : 'Glock'; }
-if(dmAnyMode){document.body.classList.add('deathmatch');document.title=(soloAiMode?'Mall Solo vs AI — ':(coopMode?'Mall Co-op vs Bots — ':'Mall Deathmatch — '))+'Undercover: Double Agent';document.querySelector('#overlay h1').textContent=soloAiMode?'MALL SOLO VS AI':(coopMode?'MALL CO-OP VS BOTS':'MALL DEATHMATCH');document.getElementById('startBtn').textContent=soloAiMode?'Start match':'Join match';document.querySelectorAll('.padControls')[0].textContent='WASD / left stick move · Mouse / right stick look · Fire to shoot · '+dmWeapon()+' · First to 10 takedowns';document.querySelectorAll('.padControls')[1].textContent=soloAiMode?('You vs '+dmBotCount+' BOT'+(dmBotCount>1?'s':'')+' ('+dmBotDifficulty+') · no bombs, terrorists or shoppers'):(coopMode?('Humans vs '+dmBotCount+' BOT'+(dmBotCount>1?'s':'')+' ('+dmBotDifficulty+') · first team to 10 · 30 second reconnect window'):'Two agents · private room · no bombs, terrorists or shoppers · 30 second reconnect window');}
+// Hold-to-aim (Kyle, Dec 24, 2026): the courtyard treatment in the mall.
+// Campaign has no weapon switch/loadout, so its equipped gun is the
+// courtyard default black Glock; deathmatch uses the lobby weapon and
+// black/white finish. Every file below is a real repo weapon GLB (the
+// sniper rifle has one shared file, as in the courtyard).
+const PLAYER_WEAPON_FILES = {
+  white: { Glock:'white_glock.glb', Walther:'white_walther.glb', Makarov:'white_makarov.glb', Revolver:'white_revolver.glb', MP5K:'white_mp5k.glb', AKS74U:'white_aks74u.glb', Shotgun:'white_shotgun.glb', RPG7:'white_RPG7.glb', Knife:'white_knife.glb', ThrowingKnife:'white_pen.glb', Grenade:'white_grenade.glb', Claymore:'white_claymore.glb', SniperRifle:'sniper_rifle.glb' },
+  black: { Glock:'black_glock_threaded.glb', Walther:'black_walther.glb', Makarov:'black_makarov.glb', Revolver:'black_revolver.glb', MP5K:'black_mp5k.glb', AKS74U:'black_aks74u.glb', Shotgun:'black_shotgun.glb', RPG7:'black_rpg.glb', Knife:'black_knife.glb', ThrowingKnife:'black_pen.glb', Grenade:'black_grenade.glb', Claymore:'black_claymore.glb', SniperRifle:'sniper_rifle.glb' },
+};
+const PLAYER_WEAPON_CLASS = { Glock:'pistol', Walther:'pistol', Makarov:'pistol', Revolver:'pistol', MP5K:'rifle', AKS74U:'rifle', Shotgun:'rifle', RPG7:'rifle', SniperRifle:'rifle', Knife:'melee', ThrowingKnife:'thrown', Grenade:'thrown', Claymore:'mine' };
+function equippedWeaponName(){ return dmAnyMode ? dmWeapon() : 'Glock'; }
+function equippedWeaponClass(){ return PLAYER_WEAPON_CLASS[equippedWeaponName()] || 'pistol'; }
+function equippedWeaponIsGun(){ const c = equippedWeaponClass(); return c === 'pistol' || c === 'rifle'; }
+function equippedWeaponFile(){
+  const loadout = dmAnyMode && dmParams.get('loadout') === 'white' ? 'white' : 'black';
+  return PLAYER_WEAPON_FILES[loadout][equippedWeaponName()] || null;
+}
+// Aim sources are tracked separately so releasing one device never
+// cancels another still holding aim. refreshAim() is the single gate:
+// no aim during the intro, a defuse hold, win/fail, or a paused /
+// finished / dead deathmatch state.
+let aiming = false, mouseAim = false, padAim = false, touchAim = false;
+let defusingActive = false;
+function refreshAim(){
+  aiming = !!(started && !won && !failed && !introActive && !defusingActive &&
+    (mouseAim || padAim || touchAim) &&
+    (!dmAnyMode || (dmStarted && !dmPaused && !dmFinished && dmHealth > 0)));
+  if (!aiming) autolockTarget = null;
+  return aiming;
+}
+const AIM_SENS_SCALE = 0.45;
+const MOUSE_LOOK_SENS = 0.003;
+const TOUCH_LOOK_SENS = 0.005;
+const CAM_HIP_BACK = 3.4, CAM_HIP_RIGHT = 1.1;
+const CAM_AIM_BACK = 1.3, CAM_AIM_RIGHT = 0.65;
+if(dmAnyMode){document.body.classList.add('deathmatch');document.title=(soloAiMode?'Mall Solo vs AI — ':(coopMode?'Mall Co-op vs Bots — ':'Mall Deathmatch — '))+'Undercover: Double Agent';document.querySelector('#overlay h1').textContent=soloAiMode?'MALL SOLO VS AI':(coopMode?'MALL CO-OP VS BOTS':'MALL DEATHMATCH');document.getElementById('startBtn').textContent=soloAiMode?'Start match':'Join match';document.querySelectorAll('.padControls')[0].textContent='WASD / left stick move · Mouse / right stick look · Right-click / L2 aim · Fire to shoot · '+dmWeapon()+' · First to 10 takedowns';document.querySelectorAll('.padControls')[1].textContent=soloAiMode?('You vs '+dmBotCount+' BOT'+(dmBotCount>1?'s':'')+' ('+dmBotDifficulty+') · no bombs, terrorists or shoppers'):(coopMode?('Humans vs '+dmBotCount+' BOT'+(dmBotCount>1?'s':'')+' ('+dmBotDifficulty+') · first team to 10 · 30 second reconnect window'):'Two agents · private room · no bombs, terrorists or shoppers · 30 second reconnect window');}
 if(dmAnyMode){const desc=document.querySelector('#overlay > p:not(.padControls)');if(desc)desc.textContent=soloAiMode?'Fight bots in the mall arena. No bombs, civilians, or mission objectives.':'Private arena match in the mall. No bombs, civilians, or mission objectives.';}
 const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
@@ -200,6 +239,34 @@ function applyCombatPBR(file, obj) {
   else if (f === 'kristen.fbx') applyBasecolor(obj, 'assets/characters/textures/Kristen_basecolor.png');
   else if (f === 'vickie.fbx') applyBasecolor(obj, 'assets/characters/textures/Vickie_basecolor.png');
   else if (f === 'rochelle_undercover.fbx') applyBasecolor(obj, 'assets/characters/textures/Rochelle_basecolor.jpg');
+}
+
+// Courtyard weapon fitting (Dec 24, 2026): authored gun GLBs extend
+// from the grip toward local -Z (barrel at min Z), while hand
+// attachment points local +Z forward, so Z-long weapons rotate 180
+// degrees about the grip. Knife-like Y-long files pitch blade-forward;
+// revolver exports sit ~14 m from their pivot and are recentered.
+// Kyle's authored sizes are used as-is.
+function fitWeapon(obj){
+  obj.traverse((o)=>{ if (o.isMesh) o.castShadow = true; });
+  obj.updateMatrixWorld(true);
+  let box = new THREE.Box3().setFromObject(obj); const size = new THREE.Vector3(); box.getSize(size);
+  const longest = Math.max(size.x, size.y, size.z);
+  if (!longest || longest <= 0) return false;
+  if (size.z >= size.x && size.z >= size.y && Math.abs(box.min.z) > Math.abs(box.max.z)) obj.rotation.y = Math.PI;
+  else if (size.x > size.z && size.x >= size.y) obj.rotation.y = -Math.PI / 2;
+  else if (size.y > size.z && size.y > size.x && Math.abs(box.max.y) >= Math.abs(box.min.y)) obj.rotation.x = Math.PI / 2;
+  obj.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(obj); box.getSize(size);
+  const center = new THREE.Vector3(); box.getCenter(center);
+  if (center.length() > longest * 1.5) {
+    obj.position.sub(center);
+    obj.position.z += size.z * 0.35; // grip toward the rear third
+    obj.updateMatrixWorld(true);
+    box = new THREE.Box3().setFromObject(obj);
+  }
+  obj.userData.muzzleZ = box.max.z;
+  return true;
 }
 
 // ---- Layout ----
@@ -1147,6 +1214,8 @@ const mxClips = {};
  ['kneel', 'Pistol_Kneeling_Idle.fbx'], ['crouchF', 'Female_Crouch_Pose.fbx'],
  ['crouchM', 'Male_Crouch_Pose.fbx'],
  ['aimPistol', 'Aim_Pistol.fbx'], ['aimGun', 'Aiming_Gun.fbx'],
+ ['playerAimPistol', 'Pistol_Aim.fbx'], ['playerAimRifle', 'Rifle_Aiming_Idle.fbx'],
+ ['playerAimWalkPistol', 'Pistol_Walk_Arc.fbx'], ['playerAimWalkRifle', 'Walking_While_Aiming_Rifle.fbx'],
  ['fireRifle', 'Firing_Rifle.fbx'], ['gunHold', 'Gunplay_Stand_Hold.fbx'],
  ['pistolWalk', 'Pistol_Walk.fbx'],
  // Roof-climb intro (Tomb Raider-style descent down the south exterior wall).
@@ -1187,6 +1256,7 @@ function clipsFitModel(model) {
 const player = new THREE.Group(); player.position.set(SPAWN.x, CHAR_LIFT, SPAWN.z); scene.add(player);
 let playerModel = null, mixer = null;
 const playerChar = { mixer: null, model: null, isTripo: false, _cur: null, _tripoClips: {} };
+let playerWeaponPivot = null, playerWeaponHand = null, playerWeaponFile = null;
 function loadPlayerModel(file, onFail) {
   // Deathmatch: the character is the lobby's pick (dmCharacter), .fbx or
   // .glb. Single-player always loads Kyle_combat.fbx. `file` is a plain
@@ -1201,6 +1271,7 @@ function loadPlayerModel(file, onFail) {
     playerChar.isTripo = dmIsTripoFile(file);
     playerChar._tripoClips = {};
     playerChar.mixer = new THREE.AnimationMixer(obj); mixer = playerChar.mixer;
+    attachPlayerWeaponToCurrentModel();
   };
   if (isGlb) gltfLoader.load(dmCharPath(file), (gltf)=>onLoad(gltf.scene), undefined, onFail);
   else fbxLoader.load(dmCharPath(file), onLoad, undefined, onFail);
@@ -1210,6 +1281,7 @@ function loadPlayerCapsule() {
   body.position.y = 1.0; player.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshStandardMaterial({ color: 0xd9a06b }));
   head.position.y = 1.95; player.add(head); playerModel = body;
+  attachPlayerWeaponToCurrentModel();
 }
 // Fallback chain: the lobby pick, then the mall default, then undercover,
 // then the procedural capsule. A pick equal to an earlier link is skipped
@@ -1220,6 +1292,77 @@ function loadPlayerCapsule() {
   const next = () => { if (i < chain.length) loadPlayerModel(chain[i++], next); else loadPlayerCapsule(); };
   next();
 })();
+// ---- Player weapon in hand ----
+// One equipped model (campaign black Glock / DM lobby pick), fitted
+// with the courtyard fitWeapon orientation and attached to the current
+// player model's right-hand bone. The bookstore swap reattaches the
+// same pivot to Rochelle's hand and back to Kyle's. If a character has
+// no usable hand bone (capsule fallback), the pivot rides the player
+// group at hip height instead of disappearing.
+function findHandBone(model){
+  if (!model) return null;
+  let found = null;
+  model.traverse((o)=>{ if (!o.isBone || found) return; const k = boneKey(o.name); if (k === 'righthand' || k === 'hand_r') found = o; });
+  if (!found) model.traverse((o)=>{ if (!o.isBone || found) return; if (boneKey(o.name).indexOf('righthand') >= 0) found = o; });
+  if (!found) model.traverse((o)=>{ if (!o.isBone || found) return; const k = boneKey(o.name); if (k.indexOf('hand') >= 0 && k.indexOf('right') >= 0) found = o; });
+  return found;
+}
+function attachPlayerWeaponToCurrentModel(){
+  if (!playerWeaponPivot || !playerModel) return false;
+  const hand = findHandBone(playerModel);
+  if (!hand){
+    if (playerWeaponPivot.parent !== player) player.add(playerWeaponPivot);
+    playerWeaponPivot.position.set(0.35, 1.35, -0.5);
+    playerWeaponPivot.quaternion.setFromEuler(new THREE.Euler(0, Math.PI, 0));
+    playerWeaponPivot.scale.setScalar(1);
+    playerWeaponHand = null;
+    playerWeaponPivot.userData.handAttached = false;
+    return false;
+  }
+  if (playerWeaponHand === hand && playerWeaponPivot.parent === hand) return true;
+  try {
+    player.updateMatrixWorld(true);
+    const hp = new THREE.Vector3(); hand.getWorldPosition(hp);
+    // Player model carries a PI yaw offset inside the player group, so
+    // weapon +Z points along camera forward at world yaw + PI.
+    const worldYaw = yaw + Math.PI;
+    const fwd = new THREE.Vector3(Math.sin(worldYaw), 0, Math.cos(worldYaw));
+    scene.attach(playerWeaponPivot);
+    playerWeaponPivot.position.copy(hp).addScaledVector(fwd, 0.08);
+    playerWeaponPivot.quaternion.setFromEuler(new THREE.Euler(0, worldYaw, 0));
+    playerWeaponPivot.scale.setScalar(1);
+    hand.attach(playerWeaponPivot);
+    playerWeaponHand = hand;
+    playerWeaponPivot.userData.handAttached = true;
+    return true;
+  } catch (e) {
+    console.warn('[double-agent] mall weapon hand attach failed:', e);
+    return false;
+  }
+}
+function loadPlayerWeapon(){
+  const file = equippedWeaponFile();
+  playerWeaponFile = file;
+  if (!file) return; // no model file for this slot: leave it model-less
+  gltfLoader.load('assets/weapons/' + file, (gltf)=>{
+    const pivot = new THREE.Group();
+    pivot.add(gltf.scene);
+    if (!fitWeapon(gltf.scene)) return;
+    pivot.userData.muzzleZ = gltf.scene.userData.muzzleZ;
+    pivot.position.set(0.35, 1.35, -0.5);
+    pivot.quaternion.setFromEuler(new THREE.Euler(0, Math.PI, 0));
+    player.add(pivot);
+    playerWeaponPivot = pivot;
+    attachPlayerWeaponToCurrentModel();
+  }, undefined, ()=>{});
+}
+loadPlayerWeapon();
+function updatePlayerWeaponVisibility(){
+  if (!playerWeaponPivot) return;
+  // The roof-climb intro keeps its hands free; the equipped weapon
+  // appears once Kyle is on the ground. Deathmatch has no intro.
+  playerWeaponPivot.visible = !introActive;
+}
 
 // ---- WorldGen environment packs (bookstore / lobby / roof) ----
 // Three Hyper3D WorldGen packs, assembled from their per-object GLBs
@@ -1357,6 +1500,7 @@ function swapPlayerModel(toRochelle) {
     mixer = kyleMixer;
     playerIsRochelle = false;
   }
+  attachPlayerWeaponToCurrentModel();
   playPlayerClip('idle');
 }
 const allyRochelle = { outer: null, inner: null, model: null, mixer: null, _cur: null, _tripoClips: {}, lastShotAt: 0 };
@@ -1454,7 +1598,7 @@ function registerHitMeshes(npc, root) {
 // Shoppers: all 7 real GLBs from the new models. Frightened shoppers —
 // they do NOT patrol like guards. Each crouches or kneels in place in
 // a small huddle (2-3 per group), cowering, and never walks anywhere.
-// Shooting one fails the mission.
+// Shooting one no longer fails the mission (Kyle, Dec 24, 2026).
 // Hostage huddles: the shoppers crouch in place in small groups of
 // 2-3, not wandering the mall (see updatePatroller). The huddles keep
 // 2 m clear of the bombs and stay off the terrorist patrol lanes.
@@ -1679,7 +1823,7 @@ function showWin() {
 function failMission() {
   if (failShown) return;
   failShown = true; failed = true;
-  document.getElementById('failText').textContent = 'You shot a shopper.';
+  document.getElementById('failText').textContent = 'Mission failed.';
   document.getElementById('fail').style.display = 'flex';
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -1717,6 +1861,10 @@ function raycastNpc(ndcX, ndcY) {
 let bulletTimeT = 0;
 const tracers = [];
 function muzzlePos() {
+  if (playerWeaponPivot && playerWeaponPivot.visible){
+    const mz = playerWeaponPivot.userData.muzzleZ ?? 0.2;
+    return playerWeaponPivot.localToWorld(new THREE.Vector3(0, 0, mz));
+  }
   return new THREE.Vector3(
     player.position.x - Math.sin(yaw) * 0.6,
     player.position.y + 1.4,
@@ -1754,6 +1902,140 @@ function updateTracers(rawDt) {
     }
   }
 }
+// ---- Red laser dot + gentle auto-lock (Kyle, Dec 24, 2026) ----
+// Same treatment as the courtyard: while aiming a gun, a red dot sits
+// on the first character or structural surface along the camera aim
+// ray, with a faint beam from the weapon muzzle. Hidden when not
+// aiming, with knife/throwables/claymore, during the intro, and while
+// defusing. Mall surfaces are the structural dmSurfaces list (walls,
+// floors, walkways) — the same list deathmatch shots resolve against.
+const LASER_DOT_SIZE = 0.055;
+const laserDot = new THREE.Mesh(new THREE.SphereGeometry(LASER_DOT_SIZE, 12, 8),
+  new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: 0.95, depthTest: false }));
+laserDot.renderOrder = 20; laserDot.visible = false; scene.add(laserDot);
+const laserBeamGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const laserBeam = new THREE.Line(laserBeamGeo,
+  new THREE.LineBasicMaterial({ color: 0xff2222, transparent: true, opacity: 0.28, depthTest: false }));
+laserBeam.renderOrder = 19; laserBeam.visible = false; scene.add(laserBeam);
+const _laserDir = new THREE.Vector3();
+function updateLaserDot(){
+  refreshAim();
+  if (!aiming || !equippedWeaponIsGun()){
+    laserDot.visible = false; laserBeam.visible = false; return;
+  }
+  camera.getWorldDirection(_laserDir);
+  shootRay.set(camera.position, _laserDir);
+  shootRay.far = dmAnyMode ? (DM_WEAPON_STATS[dmWeapon()].range || 60) : SHOOT_RANGE;
+  let charHits;
+  if (dmAnyMode){
+    const targets = dmBots.filter(e=>!e.bot.dead).map(e=>e.group);
+    if (dmRemote.visible) targets.push(dmRemote);
+    charHits = shootRay.intersectObjects(targets, true);
+  } else {
+    charHits = shootRay.intersectObjects(npcHitMeshes, false)
+      .filter(h => h.object.userData.npc && !h.object.userData.npc.stopped);
+  }
+  const surfHits = shootRay.intersectObjects(dmSurfaces, false);
+  let point = null;
+  if (charHits.length && (!surfHits.length || charHits[0].distance <= surfHits[0].distance)) point = charHits[0].point;
+  else if (surfHits.length) point = surfHits[0].point;
+  if (!point){ laserDot.visible = false; laserBeam.visible = false; return; }
+  laserDot.position.copy(point).addScaledVector(_laserDir, -0.02);
+  laserDot.scale.setScalar(Math.max(0.7, Math.min(2.2, camera.position.distanceTo(point) / 12)));
+  laserDot.visible = true;
+  const muzzle = muzzlePos();
+  const pos = laserBeamGeo.attributes.position;
+  pos.setXYZ(0, muzzle.x, muzzle.y, muzzle.z);
+  pos.setXYZ(1, point.x, point.y, point.z);
+  pos.needsUpdate = true;
+  laserBeam.visible = true;
+}
+// Gentle auto-lock: while aiming a gun, an enemy already near the aim
+// point eases the camera toward their chest at a capped drift rate
+// and stops on them. It never snaps, never acquires outside the cone,
+// and yields the moment the player pushes look input (noteLookInput).
+// Campaign targets are terrorists ONLY — shoppers can never be
+// acquired, and assist stands down if a shopper is closer to the aim
+// point than the terrorist or within AUTOLOCK_CIVILIAN_CLEAR of the
+// terrorist's direction, so drift cannot pull the aim onto or across
+// a shopper. (Shooting a shopper no longer autofails the mission —
+// Kyle, Dec 24, 2026 — but the assist protection stays.) Deathmatch:
+// local player only; bots get nothing; the co-op teammate is excluded,
+// the versus opponent is a valid target. Off during intro/defuse.
+const AUTOLOCK_CONE = 0.14;        // rad (~8 deg) from aim point to acquire
+const AUTOLOCK_STICKY_CONE = 0.20; // rad (~11.5 deg): keep current target wider
+const AUTOLOCK_RATE = 0.45;        // rad/s max drift (~26 deg/s)
+const AUTOLOCK_RANGE = 45;         // m
+const AUTOLOCK_MIN_RANGE = 2.5;    // m
+const AUTOLOCK_CIVILIAN_CLEAR = 0.05; // rad (~2.9 deg) shopper exclusion around target
+const AUTOLOCK_OVERRIDE_MS = 120;  // look input this recent = player is driving
+let autolockTarget = null;
+let autolockLookAt = -1e9;
+function noteLookInput(mag){ if (mag > 3) autolockLookAt = performance.now(); }
+const _alFrom = new THREE.Vector3(), _alTo = new THREE.Vector3(), _alDir = new THREE.Vector3();
+function autolockAngles(pos){
+  _alTo.set(pos.x, pos.y + 1.25, pos.z);
+  const dx = _alTo.x - _alFrom.x, dy = _alTo.y - _alFrom.y, dz = _alTo.z - _alFrom.z;
+  const dist = Math.hypot(dx, dy, dz);
+  let dYaw = Math.atan2(-dx, -dz) - yaw;
+  while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+  while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+  const dPitch = Math.atan2(dy, Math.hypot(dx, dz)) - pitch;
+  return { dYaw, dPitch, angle: Math.hypot(dYaw, dPitch), dist, to: _alTo.clone() };
+}
+function autolockHasLOS(to, dist){
+  _alDir.copy(to).sub(_alFrom);
+  if (_alDir.lengthSq() < 0.0001) return true;
+  _alDir.normalize();
+  shootRay.set(_alFrom, _alDir);
+  shootRay.far = Math.max(0, dist - 0.45);
+  return shootRay.intersectObjects(dmSurfaces, false).length === 0;
+}
+function updateAutoLock(dt){
+  refreshAim();
+  if (!aiming || !equippedWeaponIsGun()){ autolockTarget = null; return; }
+  if (performance.now() - autolockLookAt < AUTOLOCK_OVERRIDE_MS) return; // player is driving look
+  _alFrom.set(player.position.x, player.position.y + 1.5, player.position.z);
+  const candidates = [];
+  if (dmAnyMode){
+    for (const e of dmBots) if (!e.bot.dead) candidates.push({ key:e, pos:e.group.position });
+    if (!coopMode && dmRemote.visible) candidates.push({ key:dmRemote, pos:dmRemote.position });
+  } else {
+    for (const npc of npcs){
+      if (npc.kind !== 'terrorist' || npc.stopped) continue; // never shoppers
+      if (Math.abs(npc.outer.position.y - player.position.y) > 2) continue; // same floor, like shooting
+      candidates.push({ key:npc, pos:npc.outer.position });
+    }
+  }
+  let best = null;
+  for (const c of candidates){
+    const a = autolockAngles(c.pos);
+    if (a.dist < AUTOLOCK_MIN_RANGE || a.dist > AUTOLOCK_RANGE) continue;
+    const cone = c.key === autolockTarget ? AUTOLOCK_STICKY_CONE : AUTOLOCK_CONE;
+    if (a.angle > cone) continue;
+    if (!autolockHasLOS(a.to, a.dist)) continue;
+    const score = a.angle - (c.key === autolockTarget ? 0.04 : 0);
+    if (!best || score < best.score) best = { key:c.key, ...a, score };
+  }
+  if (!best){ autolockTarget = null; return; }
+  if (!dmAnyMode){
+    // Shopper protection: stand down if any live shopper is closer to
+    // the aim point than the terrorist, or near the terrorist's line.
+    for (const npc of npcs){
+      if (npc.kind !== 'shopper' || npc.stopped) continue;
+      const a = autolockAngles(npc.outer.position);
+      if (a.dist > AUTOLOCK_RANGE) continue;
+      const sep = Math.hypot(a.dYaw - best.dYaw, a.dPitch - best.dPitch);
+      if (a.angle < best.angle || sep < AUTOLOCK_CIVILIAN_CLEAR){ autolockTarget = null; return; }
+    }
+  }
+  autolockTarget = best.key;
+  if (best.angle < 0.001) return; // on them: drift stops
+  const step = Math.min(best.angle, AUTOLOCK_RATE * dt) / best.angle;
+  yaw += best.dYaw * step;
+  pitch = Math.max(-0.4, Math.min(0.5, pitch + best.dPitch * step));
+}
+
 // ---------- Deathmatch effects (bullet holes, blood, explosions, stuck knives) ----------
 // The courtyard's effect systems, ported to the mall — the mall had
 // none (no blood, no bullet holes, no rendered explosion). All of it
@@ -1929,7 +2211,7 @@ function updateDmEffects(dt){
 // dmRemote renders the opponent's picked character; dmShoot sends the
 // relay-synced shot with the lobby's starting weapon (rate / magazine
 // from DM_WEAPON_STATS above). The mall has no weapon switch, so the
-// starting weapon is the match's weapon.
+// starting weapon is the match's weapon, modelled in the player's hand.
 // The mall has no gunshot sound wired, so deathmatch shots are silent
 // apart from the tracer (gap, not a placeholder).
 const dmRemote = new THREE.Group();
@@ -2534,7 +2816,7 @@ function dmKnifeTarget(dir){
   return dmRayEndpoint(dir, DM_WEAPON_STATS[dmWeapon()].range || 30);
 }
 function dmShoot() {
-  // Relay deathmatch: the mall is stats-only (no gun mesh, no scope),
+  // Relay deathmatch: no scope (the equipped gun mesh rides the hand),
   // so FIRE sends the right packet and the relay resolves it. The knife
   // needs no direction (the relay does the distance + arc check); the
   // throwing knife flies a real blade to the ray's first hit and sticks
@@ -2784,12 +3066,16 @@ function doShoot(ndcX, ndcY) {
   bulletTimeT = 1.0; // slow-mo on every shot
   allyCombatUntil = performance.now() + 3000; // the ally joins the fight
   const hit = raycastNpc(nx, ny);
-  const target = hit ? hit.npc : nearestInFront();
+  // Aimed shots resolve exactly on the aim ray (the laser dot is where
+  // the shot lands); the forgiving nearest-in-front fallback is hip
+  // fire only, so auto-lock drift can never be undermined by a fallback
+  // picking a shopper near the line.
+  const target = hit ? hit.npc : (aiming ? null : nearestInFront());
   if (target) {
     const end = hit ? hit.point.clone() : new THREE.Vector3(target.outer.position.x, target.outer.position.y + 1.2, target.outer.position.z);
     spawnTracer(muzzlePos(), end);
     if (target.kind === 'terrorist') stopTerrorist(target);
-    else failMission();
+    else { target.stopped = true; target.fallT = 0; } // shopper down; no autofail (Kyle, Dec 24, 2026)
   } else {
     // Miss: tracer far down the ray.
     shootRay.setFromCamera(new THREE.Vector2(nx, ny), camera);
@@ -2941,13 +3227,15 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement && started) {
-    yaw -= e.movementX * 0.003; pitch = Math.max(-0.4, Math.min(0.5, pitch - e.movementY * 0.003));
+    noteLookInput(Math.hypot(e.movementX, e.movementY));
+    const sens = MOUSE_LOOK_SENS * (aiming ? AIM_SENS_SCALE : 1);
+    yaw -= e.movementX * sens; pitch = Math.max(-0.4, Math.min(0.5, pitch - e.movementY * sens));
   }
 });
 
 // ---------- Gamepad (PS4 DualShock 4, Bluetooth) ----------
-// Left stick moves, right stick looks, Cross / R2 shoot, Square hold
-// defuses. pollGamepad(dt) runs once per frame from animate().
+// Left stick moves, right stick looks, L2 hold aims, Cross / R2 shoot,
+// Square hold defuses. pollGamepad(dt) runs once per frame from animate().
 const gp = createGamepad();
 function pollGamepad(dt) {
   gp.update();
@@ -2956,25 +3244,55 @@ function pollGamepad(dt) {
     const ov = document.getElementById('overlay');
     if (ov && getComputedStyle(ov).display !== 'none') { document.getElementById('startBtn').click(); return; }
   }
-  if (!started || won || failed) return;
+  if (!started || won || failed) { padAim = false; refreshAim(); return; }
+  padAim = gp.held(GP.L2);
+  if (padAim) noteActivity();
+  refreshAim();
   // Right stick: camera look (same as pointer-lock mouse look).
   if (gp.rx || gp.ry) {
-    yaw -= gp.rx * GP.LOOK_SPEED * dt;
-    pitch = Math.max(-0.4, Math.min(0.5, pitch - gp.ry * GP.LOOK_SPEED * dt));
+    noteLookInput(Math.hypot(gp.rx, gp.ry) * 40);
+    const lookSpeed = GP.LOOK_SPEED * (aiming ? AIM_SENS_SCALE : 1);
+    yaw -= gp.rx * lookSpeed * dt;
+    pitch = Math.max(-0.4, Math.min(0.5, pitch - gp.ry * lookSpeed * dt));
     noteActivity();
   }
   if (gp.pressed(GP.CROSS) || gp.pressed(GP.R2)) doShoot(0, 0);
 }
-// Mouse: left click shoots (centre ray).
+// Mouse: left click shoots (centre ray), right-click hold aims.
 renderer.domElement.addEventListener('mousedown', (e) => {
   if (!started) return;
+  if (e.button === 2) { mouseAim = true; refreshAim(); noteActivity(); }
   if (e.button === 0) doShoot(0, 0);
 });
-// Touch buttons: FIRE shoots, DEFUSE holds the defuse.
-document.getElementById('fireBtn').addEventListener('click', (e) => {
+addEventListener('mouseup', (e) => {
+  if (e.button === 2) { mouseAim = false; refreshAim(); }
+});
+addEventListener('blur', () => { mouseAim = false; touchAim = false; refreshAim(); });
+// Touch buttons: hold AIM to aim, FIRE shoots, DEFUSE holds the defuse.
+// FIRE fires on touchstart so AIM + FIRE multi-touch works; the click
+// fallback is deduped against the touch.
+let lastFireTouchAt = 0;
+const fireBtn = document.getElementById('fireBtn');
+fireBtn.addEventListener('touchstart', (e) => {
   e.preventDefault(); e.stopPropagation();
+  lastFireTouchAt = performance.now();
+  if (started) doShoot(0, 0);
+}, { passive: false });
+fireBtn.addEventListener('click', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  if (performance.now() - lastFireTouchAt < 600) return;
   if (started) doShoot(0, 0);
 });
+const aimBtn = document.getElementById('aimBtn');
+function setTouchAim(on){
+  touchAim = on;
+  aimBtn.classList.toggle('on', on);
+  refreshAim();
+  if (on) noteActivity();
+}
+aimBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); setTouchAim(true); }, { passive: false });
+aimBtn.addEventListener('touchend', (e) => { e.preventDefault(); setTouchAim(false); }, { passive: false });
+aimBtn.addEventListener('touchcancel', () => setTouchAim(false));
 let touchDefuse = false;
 const defuseBtn = document.getElementById('defuseBtn');
 defuseBtn.addEventListener('touchstart', (e) => { e.preventDefault(); touchDefuse = true; noteActivity(); }, { passive: false });
@@ -3006,7 +3324,9 @@ renderer.domElement.addEventListener('touchstart', (e) => {
 }, { passive: true });
 renderer.domElement.addEventListener('touchmove', (e) => {
   for (const t of e.changedTouches) if (t.identifier === lookId) {
-    yaw -= (t.clientX - lastLX) * 0.005; pitch = Math.max(-0.4, Math.min(0.5, pitch - (t.clientY - lastLY) * 0.005));
+    noteLookInput(Math.hypot(t.clientX - lastLX, t.clientY - lastLY));
+    const sens = TOUCH_LOOK_SENS * (aiming ? AIM_SENS_SCALE : 1);
+    yaw -= (t.clientX - lastLX) * sens; pitch = Math.max(-0.4, Math.min(0.5, pitch - (t.clientY - lastLY) * sens));
     lastLX = t.clientX; lastLY = t.clientY;
   }
 }, { passive: true });
@@ -3060,6 +3380,7 @@ function orbitCamPos(out) {
 }
 
 // ---- Loop ----
+let camBack = CAM_HIP_BACK, camRight = CAM_HIP_RIGHT;
 function animate() {
   requestAnimationFrame(animate);
   const rawDt = Math.min(clock.getDelta(), 0.05);
@@ -3203,7 +3524,15 @@ function animate() {
     // already advanced it); the normal walk/idle switch stays out.
     if (mixer && !introActive) {
       mixer.update(dt);
-      playPlayerClip(ml > 0.1 ? moveClipKey(fx, fz, ml) : 'idle');
+      refreshAim();
+      if (aiming && equippedWeaponIsGun()) {
+        const rifle = equippedWeaponClass() === 'rifle';
+        playPlayerClip(ml > 0.1
+          ? (rifle ? 'playerAimWalkRifle' : 'playerAimWalkPistol')
+          : (rifle ? 'playerAimRifle' : 'playerAimPistol'));
+      } else {
+        playPlayerClip(ml > 0.1 ? moveClipKey(fx, fz, ml) : 'idle');
+      }
     }
     // Defuse: hold USE (E / DEFUSE button / Square) near a live bomb
     // for 3 s. Releasing or walking away resets progress. No defusing
@@ -3211,6 +3540,8 @@ function animate() {
     // deathmatch (the bombs are hidden).
     const bomb = (introActive || dmAnyMode) ? null : nearestLiveBomb();
     const defuseUI = document.getElementById('defuseUI');
+    defusingActive = !!(bomb && (keys['e'] || touchDefuse || gp.held(GP.SQUARE)));
+    refreshAim();
     if (bomb) {
       if (defuseUI) defuseUI.style.display = 'block';
       const holding = keys['e'] || touchDefuse || gp.held(GP.SQUARE);
@@ -3228,6 +3559,7 @@ function animate() {
       defuseProgress = 0; defuseBeeps = 0;
       if (defuseUI) defuseUI.style.display = 'none';
     }
+    updateAutoLock(rawDt);
     // Deathmatch: relay the player's position (20 Hz) so the opponent
     // sees them move; the relay is authoritative for position/health.
     if (deathmatchMode && dmClient && dmStarted && !dmPaused && !dmFinished && performance.now() - dmLastSent >= 50) {
@@ -3255,16 +3587,29 @@ function animate() {
   if (lookDownStage) {
     camera.position.set(player.position.x + 5, player.position.y + 2.5, player.position.z + 1.5);
     camera.lookAt(player.position.x - 0.5, 0.5, player.position.z + 3);
-  } else if (idleOrbitActive(dt, started && !introActive && !dmAnyMode && !won && !failed)) {
+  } else if (idleOrbitActive(dt, started && !introActive && !dmAnyMode && !won && !failed && !aiming)) {
     const op = orbitCamPos(new THREE.Vector3());
     camera.position.lerp(op, Math.min(1, dt * 3));
     camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
   } else {
-    // Over-the-shoulder camera; aim follows yaw + pitch.
+    // Over-the-shoulder camera; aim follows yaw + pitch. Hip sits
+    // CAM_HIP_BACK / CAM_HIP_RIGHT, aiming pulls in to CAM_AIM_BACK /
+    // CAM_AIM_RIGHT (courtyard constants); offsets ease so the pull-in
+    // glides instead of snapping. Height stays 2.1 m (mall framing).
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const fwdX = -Math.sin(yaw) * cp, fwdY = sp, fwdZ = -Math.cos(yaw) * cp;
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    refreshAim();
+    const targetBack = aiming ? CAM_AIM_BACK : CAM_HIP_BACK;
+    const targetRight = aiming ? CAM_AIM_RIGHT : CAM_HIP_RIGHT;
+    const camK = Math.min(1, rawDt * 10);
+    camBack += (targetBack - camBack) * camK;
+    camRight += (targetRight - camRight) * camK;
     player.visible = true;
-    camera.position.set(player.position.x + back.x * 3.4, player.position.y + 2.1, player.position.z + back.z * 3.4); // 2.1 m up, same as the courtyard — 2.6 m looked down too steeply and made the player fill the frame (Bug 3)
+    camera.position.set(
+      player.position.x + back.x * camBack + right.x * camRight,
+      player.position.y + 2.1,
+      player.position.z + back.z * camBack + right.z * camRight);
     camera.lookAt(camera.position.x + fwdX * 10, camera.position.y + fwdY * 10, camera.position.z + fwdZ * 10);
   }
   // Camera shake (the slip) — a decaying random offset.
@@ -3276,6 +3621,8 @@ function animate() {
     camera.position.z += (Math.random() - 0.5) * s;
   }
   skybox.position.copy(camera.position);
+  updatePlayerWeaponVisibility();
+  updateLaserDot();
   renderer.render(scene, camera);
 }
 updateBombCount();
@@ -3291,6 +3638,9 @@ if (new URLSearchParams(location.search).has('test')) {
     get defuseProgress() { return defuseProgress; }, get bulletTimeT() { return bulletTimeT; }, tracers,
     doShoot, defuseBomb, showWin, failMission, nearestLiveBomb, nearestInFront, updateBombCount,
     get playerIsRochelle() { return playerIsRochelle; }, swapPlayerModel, allyRochelle, updateAlly, BOOKSTORE_ZONE,
+    get aiming() { return aiming; }, refreshAim, equippedWeaponName, equippedWeaponFile,
+    get playerWeaponPivot() { return playerWeaponPivot; },
+    get autolockTarget() { return autolockTarget; }, updateAutoLock, updateLaserDot, laserDot,
   };
 }
 animate();

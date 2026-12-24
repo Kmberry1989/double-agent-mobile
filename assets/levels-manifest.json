@@ -100,7 +100,7 @@
       "id": "halloween",
       "name": "Halloween",
       "note": "Residential street, fixed sniper nest at the south end; the player does not walk.",
-      "objective": "Stop 5 terrorists from the sniper nest; shooting a civilian fails the mission",
+      "objective": "Stop 5 terrorists from the sniper nest",
       "pages": [
         "halloween.html"
       ],
@@ -122,7 +122,7 @@
       "id": "mall",
       "name": "Mall",
       "note": "Two stories: ground floor y=0, upper floor y=4.5 around the central atrium.",
-      "objective": "Defuse 4 C4 in 5:00; shooting a shopper fails the mission",
+      "objective": "Defuse 4 C4 in 5:00",
       "pages": [
         "mall.html"
       ],

@@ -784,13 +784,9 @@ function showWin() {
   document.getElementById('win').style.display = 'flex';
   if (document.pointerLockElement) document.exitPointerLock();
 }
-function failMission() {
-  if (failShown) return;
-  failShown = true; failed = true;
-  document.getElementById('failText').textContent = 'You shot a civilian.';
-  document.getElementById('fail').style.display = 'flex';
-  if (document.pointerLockElement) document.exitPointerLock();
-}
+// Shooting a civilian no longer fails the mission (Kyle, Dec 24,
+// 2026): the civilian falls and the mission continues. Auto-lock
+// civilian protection above is unchanged.
 // Nearest NPC in front of the player, within sniper range.
 function nearestInFront() {
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
@@ -876,7 +872,7 @@ function doShoot(ndcX, ndcY) {
     const end = hit ? hit.point.clone() : new THREE.Vector3(target.outer.position.x, target.outer.position.y + 1.2, target.outer.position.z);
     spawnTracer(MUZZLE, end);
     if (target.kind === 'terrorist') stopTerrorist(target);
-    else failMission();
+    else { target.stopped = true; target.fallT = 0; } // civilian down; no autofail
   } else {
     bulletTimeT = 1.0;
     // Miss: tracer far down the ray.
@@ -1286,7 +1282,7 @@ if (new URLSearchParams(location.search).has('test')) {
     get introCinematic() { return !!introCine; }, finishIntroCine,
     get scoped() { return scoped; }, get zoomLevel() { return zoomLevel; },
     get bulletTimeT() { return bulletTimeT; }, tracers,
-    doShoot, cycleZoom, refreshScope, stopTerrorist, failMission, showWin, nearestInFront, updateStopCount,
+    doShoot, cycleZoom, refreshScope, stopTerrorist, showWin, nearestInFront, updateStopCount,
   };
 }
 animate();
