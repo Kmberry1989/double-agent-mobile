@@ -942,6 +942,96 @@ function scopeSway(isScoped) {
   };
 }
 
+// Aim settings game-wide (Kyle, Dec 24, 2026): scoped look sensitivity
+// scales down like the courtyard's aiming (AIM_SENS_SCALE), a red laser
+// dot marks the crosshair point while scoped, and a gentle auto-lock
+// drifts the scope toward a terrorist already near the aim point.
+// Sway and zoom FOV are untouched. The auto-lock candidates are
+// terrorists ONLY (kind === 'terrorist') — never civilians — and it
+// also stands down whenever a civilian is closer to the aim point than
+// the terrorist or within AUTOLOCK_CIVILIAN_CLEAR of the terrorist's
+// direction, so the drift can never pull the crosshair onto or across
+// a civilian. It yields to any active look input (noteLookInput).
+const AIM_SENS_SCALE = 0.45;
+const AUTOLOCK_CONE = 0.07;        // rad (~4 deg) scoped: acquire
+const AUTOLOCK_STICKY_CONE = 0.10; // rad (~5.7 deg): keep current target
+const AUTOLOCK_RATE = 0.20;        // rad/s max drift (~11.5 deg/s, scoped)
+const AUTOLOCK_RANGE = 120;        // m: the whole street from the nest
+const AUTOLOCK_MIN_RANGE = 5;      // m
+const AUTOLOCK_CIVILIAN_CLEAR = 0.05; // rad (~2.9 deg) civilian exclusion around target
+const AUTOLOCK_OVERRIDE_MS = 120;
+let autolockTarget = null;
+let autolockLookAt = -1e9;
+function noteLookInput(mag){ if (mag > 3) autolockLookAt = performance.now(); }
+const _alNest = new THREE.Vector3(-3, 1.7, 58.5); // scoped camera position
+function _alAngles(npc){
+  const dx = npc.outer.position.x - _alNest.x;
+  const dy = (npc.outer.position.y + 1.2) - _alNest.y;
+  const dz = npc.outer.position.z - _alNest.z;
+  const dist = Math.hypot(dx, dy, dz);
+  let dYaw = Math.atan2(-dx, -dz) - yaw;
+  while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+  while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+  const dPitch = Math.atan2(dy, Math.hypot(dx, dz)) - pitch;
+  return { dYaw, dPitch, angle: Math.hypot(dYaw, dPitch), dist };
+}
+function updateAutoLock(dt){
+  if (!scoped || !started || won || failed || introCine){ autolockTarget = null; return; }
+  if (performance.now() - autolockLookAt < AUTOLOCK_OVERRIDE_MS) return;
+  let best = null;
+  for (const npc of npcs){
+    if (npc.kind !== 'terrorist' || npc.stopped) continue; // never civilians
+    const a = _alAngles(npc);
+    if (a.dist < AUTOLOCK_MIN_RANGE || a.dist > AUTOLOCK_RANGE) continue;
+    const cone = npc === autolockTarget ? AUTOLOCK_STICKY_CONE : AUTOLOCK_CONE;
+    if (a.angle > cone) continue;
+    const score = a.angle - (npc === autolockTarget ? 0.02 : 0);
+    if (!best || score < best.score) best = { npc, ...a, score };
+  }
+  if (!best){ autolockTarget = null; return; }
+  for (const npc of npcs){
+    if (npc.kind !== 'civilian' || npc.stopped) continue;
+    const a = _alAngles(npc);
+    const sep = Math.hypot(a.dYaw - best.dYaw, a.dPitch - best.dPitch);
+    if (a.angle < best.angle || sep < AUTOLOCK_CIVILIAN_CLEAR){ autolockTarget = null; return; }
+  }
+  autolockTarget = best.npc;
+  if (best.angle < 0.001) return;
+  const step = Math.min(best.angle, AUTOLOCK_RATE * dt) / best.angle;
+  yaw += best.dYaw * step;
+  pitch = Math.max(-0.4, Math.min(0.5, pitch + best.dPitch * step));
+}
+// Red laser dot at the crosshair point while scoped (dot on the first
+// character the aim ray meets, faint beam from the nest muzzle).
+const LASER_DOT_SIZE = 0.055;
+const laserDot = new THREE.Mesh(new THREE.SphereGeometry(LASER_DOT_SIZE, 12, 8),
+  new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: 0.95, depthTest: false }));
+laserDot.renderOrder = 20; laserDot.visible = false; scene.add(laserDot);
+const laserBeamGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const laserBeam = new THREE.Line(laserBeamGeo,
+  new THREE.LineBasicMaterial({ color: 0xff2222, transparent: true, opacity: 0.28, depthTest: false }));
+laserBeam.renderOrder = 19; laserBeam.visible = false; scene.add(laserBeam);
+const _laserDir = new THREE.Vector3();
+function updateLaserDot(){
+  if (!scoped || !started || won || failed || introCine){
+    laserDot.visible = false; laserBeam.visible = false; return;
+  }
+  camera.getWorldDirection(_laserDir);
+  shootRay.set(camera.position, _laserDir); shootRay.far = SHOOT_RANGE;
+  const hits = shootRay.intersectObjects(npcHitMeshes, false)
+    .filter(h => h.object.userData.npc && !h.object.userData.npc.stopped);
+  if (!hits.length){ laserDot.visible = false; laserBeam.visible = false; return; }
+  const point = hits[0].point;
+  laserDot.position.copy(point).addScaledVector(_laserDir, -0.02);
+  laserDot.scale.setScalar(Math.max(0.7, Math.min(2.2, camera.position.distanceTo(point) / 12)));
+  laserDot.visible = true;
+  const pos = laserBeamGeo.attributes.position;
+  pos.setXYZ(0, MUZZLE.x, MUZZLE.y, MUZZLE.z);
+  pos.setXYZ(1, point.x, point.y, point.z);
+  pos.needsUpdate = true;
+  laserBeam.visible = true;
+}
+
 // ---- Input ----
 const keys = {};
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -974,7 +1064,9 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement && started) {
-    yaw -= e.movementX * 0.003; pitch = Math.max(-0.4, Math.min(0.5, pitch - e.movementY * 0.003));
+    noteLookInput(Math.hypot(e.movementX, e.movementY));
+    const sens = 0.003 * (scoped ? AIM_SENS_SCALE : 1);
+    yaw -= e.movementX * sens; pitch = Math.max(-0.4, Math.min(0.5, pitch - e.movementY * sens));
   }
 });
 
@@ -993,8 +1085,10 @@ function pollGamepad(dt) {
   if (!started || won || failed) return;
   // Right stick: camera look (same as pointer-lock mouse look).
   if (gp.rx || gp.ry) {
-    yaw -= gp.rx * GP.LOOK_SPEED * dt;
-    pitch = Math.max(-0.4, Math.min(0.5, pitch - gp.ry * GP.LOOK_SPEED * dt));
+    noteLookInput(Math.hypot(gp.rx, gp.ry) * 40);
+    const lookSpeed = GP.LOOK_SPEED * (scoped ? AIM_SENS_SCALE : 1);
+    yaw -= gp.rx * lookSpeed * dt;
+    pitch = Math.max(-0.4, Math.min(0.5, pitch - gp.ry * lookSpeed * dt));
     noteActivity();
   }
   // L2 hold = scope in (momentary).
@@ -1037,7 +1131,9 @@ renderer.domElement.addEventListener('touchstart', (e) => {
 }, { passive: true });
 renderer.domElement.addEventListener('touchmove', (e) => {
   for (const t of e.changedTouches) if (t.identifier === lookId) {
-    yaw -= (t.clientX - lastLX) * 0.005; pitch = Math.max(-0.4, Math.min(0.5, pitch - (t.clientY - lastLY) * 0.005));
+    noteLookInput(Math.hypot(t.clientX - lastLX, t.clientY - lastLY));
+    const sens = 0.005 * (scoped ? AIM_SENS_SCALE : 1);
+    yaw -= (t.clientX - lastLX) * sens; pitch = Math.max(-0.4, Math.min(0.5, pitch - (t.clientY - lastLY) * sens));
     lastLX = t.clientX; lastLY = t.clientY;
   }
 }, { passive: true });
@@ -1103,6 +1199,7 @@ function animate() {
     if (introCine.t >= introCine.duration) finishIntroCine();
   }
   updateNpcs(dt);
+  updateAutoLock(rawDt);
   updateTracers(rawDt); // tracers fade in real time, even in slow-mo
   if (started && !won && !failed) {
     let ml = 0, fx = 0, fz = 0;
@@ -1177,6 +1274,7 @@ function animate() {
     camera.lookAt(camera.position.x + fwdX * 10, camera.position.y + fwdY * 10, camera.position.z + fwdZ * 10);
   }
   skybox.position.copy(camera.position);
+  updateLaserDot();
   renderer.render(scene, camera);
 }
 updateStopCount();

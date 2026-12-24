@@ -3072,6 +3072,67 @@ function updateLaserDot(){
   pos.needsUpdate = true;
   laserBeam.visible = true;
 }
+// Gentle aim auto-lock (Kyle, Dec 24, 2026): while aiming a gun, if an
+// enemy is already near the aim point the view drifts toward them at a
+// capped rate and stops on them. It never snaps, never acquires outside
+// the cone, and yields the moment the player pushes look input
+// themselves (noteLookInput) — the player's hand always wins. Local
+// player only, in every mode (campaign and solo/co-op/versus
+// deathmatch: a human opponent gets the same assist on their own
+// client; bots keep their existing brain accuracy and get nothing).
+// In co-op the remote human is a teammate, so they are never a
+// candidate. Off during cinematics/executions/takedowns.
+const AUTOLOCK_CONE = 0.14;        // rad (~8 deg) from aim point to acquire
+const AUTOLOCK_STICKY_CONE = 0.20; // rad (~11.5 deg): keep current target a bit wider
+const AUTOLOCK_RATE = 0.45;        // rad/s max drift (~26 deg/s)
+const AUTOLOCK_RANGE = 45;         // m
+const AUTOLOCK_MIN_RANGE = 2.5;    // m: closer than this, drift would swing wild
+const AUTOLOCK_OVERRIDE_MS = 120;  // look input this recent = player is driving
+let autolockTarget = null;         // sticky candidate key (guard / bot entry / remote)
+let autolockLookAt = -1e9;
+function noteLookInput(mag){ if (mag > 3) autolockLookAt = performance.now(); }
+const _alFrom = new THREE.Vector3(), _alTo = new THREE.Vector3();
+function autolockCandidates(){
+  if (dmAnyMode){
+    const list = dmBots.filter(e=>!e.bot.dead).map(e=>({ key:e, pos:e.group.position }));
+    if (!coopMode && dmRemote.visible) list.push({ key:dmRemote, pos:dmRemote.position });
+    return list;
+  }
+  return guards.filter(g=>!g.dead).map(g=>({ key:g, pos:g.group.position }));
+}
+function updateAutoLock(dt){
+  const gunEquipped = weapon === 'pistol' || weapon === 'rifle';
+  if (!aiming || !gunEquipped || gameOver || won || health <= 0 || execution || sandmanCine || takedownCine || chokeholdTakedown || (dmAnyMode && dmFinished)){
+    autolockTarget = null; return;
+  }
+  if (performance.now() - autolockLookAt < AUTOLOCK_OVERRIDE_MS) return; // player is driving look
+  _alFrom.set(player.position.x, player.position.y + 1.5, player.position.z);
+  let best = null;
+  for (const c of autolockCandidates()){
+    _alTo.set(c.pos.x, c.pos.y + 1.25, c.pos.z);
+    const dx = _alTo.x - _alFrom.x, dy = _alTo.y - _alFrom.y, dz = _alTo.z - _alFrom.z;
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist < AUTOLOCK_MIN_RANGE || dist > AUTOLOCK_RANGE) continue;
+    let dYaw = Math.atan2(-dx, -dz) - yaw;
+    while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+    while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    const dPitch = Math.atan2(dy, Math.hypot(dx, dz)) - pitch;
+    const angle = Math.hypot(dYaw, dPitch);
+    const cone = c.key === autolockTarget ? AUTOLOCK_STICKY_CONE : AUTOLOCK_CONE;
+    if (angle > cone) continue;
+    if (!hasLOS(_alFrom, _alTo)) continue;
+    // Sticky: the current target wins unless another is clearly closer
+    // to the aim point, so the drift never jitters between enemies.
+    const score = angle - (c.key === autolockTarget ? 0.04 : 0);
+    if (!best || score < best.score) best = { key:c.key, dYaw, dPitch, angle, score };
+  }
+  if (!best){ autolockTarget = null; return; }
+  autolockTarget = best.key;
+  if (best.angle < 0.001) return; // on them: drift stops
+  const step = Math.min(best.angle, AUTOLOCK_RATE * dt) / best.angle;
+  yaw += best.dYaw * step;
+  pitch = Math.max(-0.9, Math.min(0.9, pitch + best.dPitch * step));
+}
 // Smoking barrel: after each shot the muzzle puffs a small grey smoke
 // cloud that drifts up and fades over ~1-2 s. Rapid fire builds "heat"
 // (each shot adds, decays over ~2 s), so a burst smokes denser and
@@ -3574,7 +3635,7 @@ addEventListener('keydown', e=>{
   if (e.code==='Space'){ e.preventDefault(); if (grounded && !crawling && !rolling){ vy=7.5; grounded=false; playPlayerOneShot('jump'); } }
 });
 addEventListener('keyup', e=>{ keys[e.code]=false; });
-addEventListener('mousemove', e=>{ if (!locked || execution || sandmanCine) return; const sens = MOUSE_LOOK_SENS * (aiming ? AIM_SENS_SCALE : 1); yaw -= e.movementX*sens; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*sens)); });
+addEventListener('mousemove', e=>{ if (!locked || execution || sandmanCine) return; noteLookInput(Math.hypot(e.movementX, e.movementY)); const sens = MOUSE_LOOK_SENS * (aiming ? AIM_SENS_SCALE : 1); yaw -= e.movementX*sens; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*sens)); });
 addEventListener('mousedown', e=>{
   if (!locked || execution || sandmanCine) return;
   if (e.button===2) aiming = true;
@@ -3619,6 +3680,7 @@ function pollGamepad(dt) {
   if (execution || sandmanCine) { aiming = false; return; } // cinematic: controller input locked
   // Right stick: camera look (same as pointer-lock mouse look).
   if (gp.rx || gp.ry) {
+    noteLookInput(Math.hypot(gp.rx, gp.ry) * 40);
     const lookSpeed = GP.LOOK_SPEED * (aiming ? AIM_SENS_SCALE : 1);
     yaw -= gp.rx * lookSpeed * dt;
     pitch = Math.max(-0.9, Math.min(0.9, pitch - gp.ry * lookSpeed * dt));
@@ -4010,6 +4072,7 @@ function updateExecution(rawDt){
     if (!touchMode || execution || sandmanCine) return;
     for (const t of e.changedTouches){
       if (t.identifier === lookId){
+        noteLookInput(Math.hypot(t.clientX - lookLastX, t.clientY - lookLastY));
         const sens = TOUCH_LOOK_SENS * (aiming ? AIM_SENS_SCALE : 1);
         yaw -= (t.clientX - lookLastX) * sens;
         pitch = Math.max(-0.9, Math.min(0.9, pitch - (t.clientY - lookLastY) * sens));
@@ -6362,6 +6425,7 @@ function animate(){
   // No wall between the camera and the player: hide any large obstacle
   // the camera-to-chest ray hits (over-shoulder and orbit alike).
   updateWallOcclusion();
+  updateAutoLock(rawDt);
   updateLaserDot();
   // HUD.
   document.getElementById('healthBar').style.width = Math.max(0,health)+'%';

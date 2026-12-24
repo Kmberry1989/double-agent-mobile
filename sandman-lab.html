@@ -302,21 +302,42 @@ function applySandmanTexture(obj) {
 // black_aks74u.glb: matches his aks74u shot sound and black tactical
 // gear. Unprefixed aks74u.glb is the enemy pool (weapon split) and the
 // white/black sets are player loadouts — Sandman is an agent ally, so
-// the black-set rifle is his. Grip origin is set in the file; fitWeapon
-// only aligns the long axis to +Z, never recenters (index.html rules).
+// the black-set rifle is his. fitWeapon is the courtyard's (index.html):
+// barrel toward local -Z rotates 180 deg about the grip so it faces +Z
+// in the hand; only the pathological far-off-pivot case recenters.
 const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
 gltfLoader.setDRACOLoader(dracoLoader);
 dracoLoader.preload();
-function fitWeapon(obj) {
-  obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+function fitWeapon(obj){
+  // Kyle's Blender sizes are used as-is — no length normalization. The
+  // authored gun files extend from the grip toward local -Z (barrel at
+  // min Z), while hand attachment points local +Z forward. Rotate the
+  // mesh about the grip origin so the barrel, not the butt, faces +Z;
+  // without this the gun pointed back through the hand/body and read as
+  // missing. Knife-like files extend up +Y and are pitched blade-forward.
+  obj.traverse((o)=>{ if (o.isMesh) o.castShadow = true; });
+  obj.updateMatrixWorld(true);
   let box = new THREE.Box3().setFromObject(obj); const size = new THREE.Vector3(); box.getSize(size);
-  if (size.x > size.z && size.x >= size.y) obj.rotation.y = Math.PI / 2;
-  box = new THREE.Box3().setFromObject(obj); box.getSize(size);
   const longest = Math.max(size.x, size.y, size.z);
   if (!longest || longest <= 0) return false;
-  box = new THREE.Box3().setFromObject(obj); obj.userData.muzzleZ = box.max.z;
+  if (size.z >= size.x && size.z >= size.y && Math.abs(box.min.z) > Math.abs(box.max.z)) obj.rotation.y = Math.PI;
+  else if (size.x > size.z && size.x >= size.y) obj.rotation.y = -Math.PI / 2;
+  else if (size.y > size.z && size.y > size.x && Math.abs(box.max.y) >= Math.abs(box.min.y)) obj.rotation.x = Math.PI / 2;
+  obj.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(obj); box.getSize(size);
+  const center = new THREE.Vector3(); box.getCenter(center);
+  // Revolver exports carry a ~14 m node translation, putting the mesh far
+  // from its grip pivot. Only recenter that pathological case; normal
+  // files keep Kyle's authored grip origin exactly.
+  if (center.length() > longest * 1.5) {
+    obj.position.sub(center);
+    obj.position.z += size.z * 0.35; // grip toward the rear third
+    obj.updateMatrixWorld(true);
+    box = new THREE.Box3().setFromObject(obj);
+  }
+  obj.userData.muzzleZ = box.max.z;
   return true;
 }
 function findHandBone(model) {
@@ -738,6 +759,22 @@ function updateSandman(dt) {
 }
 
 // ---------- player ----------
+// Aim settings game-wide (Kyle, Dec 24, 2026): this lab has no separate
+// aim state — holding fire IS the aim (fireHeld / R2, aimIdle clip), so
+// the courtyard's aim sensitivity scale, laser dot and gentle auto-lock
+// gate on firing. The player has no gun model here (only Sandman's
+// rifle does); the laser beam runs from the player's chest, the same
+// origin his tracers use.
+const AIM_SENS_SCALE = 0.45;
+const AUTOLOCK_CONE = 0.14;        // rad (~8 deg) from aim point to acquire
+const AUTOLOCK_STICKY_CONE = 0.20; // rad (~11.5 deg): keep current target
+const AUTOLOCK_RATE = 0.45;        // rad/s max drift (~26 deg/s)
+const AUTOLOCK_RANGE = 45;         // m
+const AUTOLOCK_MIN_RANGE = 2.5;    // m
+const AUTOLOCK_OVERRIDE_MS = 120;
+let autolockTarget = null;
+let autolockLookAt = -1e9;
+function noteLookInput(mag){ if (mag > 3) autolockLookAt = performance.now(); }
 const gp = createGamepad();
 let fireHeld = false, fireT = 0, meleeT = 0, playerOneShotT = 0;
 // Touch state (2026-12-15, Kyle playtests from his iPhone): joystick
@@ -749,8 +786,10 @@ if (isTouchDevice) { touchMode = true; document.body.classList.add('touch-on'); 
 canvas.addEventListener('click', () => { if (!playerDead && !touchMode) canvas.requestPointerLock(); });
 document.addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== canvas) return;
-  camYaw -= e.movementX * 0.0024;
-  camPitch = Math.max(-0.45, Math.min(0.85, camPitch + e.movementY * 0.002));
+  noteLookInput(Math.hypot(e.movementX, e.movementY));
+  const sens = fireHeld ? AIM_SENS_SCALE : 1;
+  camYaw -= e.movementX * 0.0024 * sens;
+  camPitch = Math.max(-0.45, Math.min(0.85, camPitch + e.movementY * 0.002 * sens));
 });
 document.addEventListener('mousedown', (e) => { if (e.button === 0 && document.pointerLockElement === canvas) fireHeld = true; });
 document.addEventListener('mouseup', (e) => { if (e.button === 0) fireHeld = false; });
@@ -798,8 +837,10 @@ addEventListener('keyup', (e) => { keys[e.code] = false; });
     if (!touchMode) return;
     for (const t of e.changedTouches) {
       if (t.identifier === lookId) {
-        camYaw -= (t.clientX - lookLastX) * 0.0042;
-        camPitch = Math.max(-0.45, Math.min(0.85, camPitch + (t.clientY - lookLastY) * 0.0042));
+        noteLookInput(Math.hypot(t.clientX - lookLastX, t.clientY - lookLastY));
+        const sens = 0.0042 * (fireHeld ? AIM_SENS_SCALE : 1);
+        camYaw -= (t.clientX - lookLastX) * sens;
+        camPitch = Math.max(-0.45, Math.min(0.85, camPitch + (t.clientY - lookLastY) * sens));
         lookLastX = t.clientX; lookLastY = t.clientY;
       }
     }
@@ -868,13 +909,89 @@ function playerMelee() {
   }
 }
 
+function firingNow(){ return fireHeld || (gp.connected && gp.r2 > 0.35); }
+// Gentle aim auto-lock while firing: drift camYaw/camPitch toward an
+// enemy already near the aim point, capped rate, stops on them, yields
+// to active look input. Cover blocks acquisition (same coverMeshes the
+// shot itself checks). camPitch is not radians: ~0.4 rad of view pitch
+// per unit (see the camera math in updatePlayer), so pitch deltas are
+// weighted by AUTOLOCK_PITCH_RAD when measuring the cone angle.
+const AUTOLOCK_PITCH_RAD = 0.4;
+function updateAutoLock(dt){
+  if (!firingNow() || playerDead){ autolockTarget = null; return; }
+  if (performance.now() - autolockLookAt < AUTOLOCK_OVERRIDE_MS) return;
+  const from = chestOf(player);
+  let best = null;
+  for (const e of aliveEnemies()){
+    const to = chestOf(e.actor);
+    const dx = to.x - from.x, dz = to.z - from.z;
+    const dist = Math.hypot(dx, to.y - from.y, dz);
+    if (dist < AUTOLOCK_MIN_RANGE || dist > AUTOLOCK_RANGE) continue;
+    let dYaw = Math.atan2(dx, dz) - camYaw;
+    while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+    while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    // Desired camPitch from the camera's own height/distance (inverse
+    // of updatePlayer's look math, approx): view pitch angle a obeys
+    // tan(a) ~ (-0.95 - 4.6*camPitch) / 11.6.
+    const camDist = Math.hypot(to.x - camera.position.x, to.z - camera.position.z);
+    const wantAngle = Math.atan2(to.y - camera.position.y, Math.max(camDist, 0.01));
+    const wantPitch = -(Math.tan(wantAngle) * 11.6 + 0.95) / 4.6;
+    const dPitch = wantPitch - camPitch;
+    const angle = Math.hypot(dYaw, dPitch * AUTOLOCK_PITCH_RAD);
+    const cone = e === autolockTarget ? AUTOLOCK_STICKY_CONE : AUTOLOCK_CONE;
+    if (angle > cone) continue;
+    const dir = to.clone().sub(from).normalize();
+    const coverHit = new THREE.Raycaster(from, dir, 0, dist).intersectObjects(coverMeshes, false)[0];
+    if (coverHit && coverHit.distance < dist - 0.5) continue;
+    const score = angle - (e === autolockTarget ? 0.04 : 0);
+    if (!best || score < best.score) best = { e, dYaw, dPitch, angle, score };
+  }
+  if (!best){ autolockTarget = null; return; }
+  autolockTarget = best.e;
+  if (best.angle < 0.001) return;
+  const step = Math.min(best.angle, AUTOLOCK_RATE * dt) / best.angle;
+  camYaw += best.dYaw * step;
+  camPitch = Math.max(-0.45, Math.min(0.85, camPitch + best.dPitch * step));
+}
+// Red laser dot while firing: dot on the first enemy/cover surface
+// along the camera aim ray, faint beam from the player's chest.
+const LASER_DOT_SIZE = 0.055;
+const laserDot = new THREE.Mesh(new THREE.SphereGeometry(LASER_DOT_SIZE, 12, 8),
+  new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: 0.95, depthTest: false }));
+laserDot.renderOrder = 20; laserDot.visible = false; scene.add(laserDot);
+const laserBeamGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const laserBeam = new THREE.Line(laserBeamGeo,
+  new THREE.LineBasicMaterial({ color: 0xff2222, transparent: true, opacity: 0.28, depthTest: false }));
+laserBeam.renderOrder = 19; laserBeam.visible = false; scene.add(laserBeam);
+const _laserDir = new THREE.Vector3();
+function updateLaserDot(){
+  if (!firingNow() || playerDead){ laserDot.visible = false; laserBeam.visible = false; return; }
+  camera.getWorldDirection(_laserDir);
+  const rc = new THREE.Raycaster(camera.position, _laserDir, 0, 80);
+  const targets = coverMeshes.concat(aliveEnemies().map(e => e.actor.group));
+  const hits = rc.intersectObjects(targets, true);
+  if (!hits.length){ laserDot.visible = false; laserBeam.visible = false; return; }
+  const point = hits[0].point;
+  laserDot.position.copy(point).addScaledVector(_laserDir, -0.02);
+  laserDot.scale.setScalar(Math.max(0.7, Math.min(2.2, camera.position.distanceTo(point) / 12)));
+  laserDot.visible = true;
+  const muzzle = chestOf(player);
+  const pos = laserBeamGeo.attributes.position;
+  pos.setXYZ(0, muzzle.x, muzzle.y, muzzle.z);
+  pos.setXYZ(1, point.x, point.y, point.z);
+  pos.needsUpdate = true;
+  laserBeam.visible = true;
+}
+
 function updatePlayer(dt) {
   if (playerDead) return;
   gp.update();
   // look
   if (gp.connected) {
-    camYaw -= gp.rx * GP.LOOK_SPEED * dt;
-    camPitch = Math.max(-0.45, Math.min(0.85, camPitch + gp.ry * 1.8 * dt));
+    if (gp.rx || gp.ry) noteLookInput(Math.hypot(gp.rx, gp.ry) * 40);
+    const lookSens = gp.r2 > 0.35 ? AIM_SENS_SCALE : 1;
+    camYaw -= gp.rx * GP.LOOK_SPEED * lookSens * dt;
+    camPitch = Math.max(-0.45, Math.min(0.85, camPitch + gp.ry * 1.8 * lookSens * dt));
     if (gp.pressed(GP.TRIANGLE)) callSandman();
     if (gp.pressed(GP.SQUARE)) playerMelee();
     if (gp.pressed(GP.OPTIONS)) newWave();
@@ -989,6 +1106,8 @@ document.getElementById('autoCall').addEventListener('change', (e) => {
     const dt = Math.min(clock.getDelta(), 0.05);
     if (autoCallT > 0) { autoCallT -= dt; if (autoCallT <= 0) callSandman(); }
     updatePlayer(dt);
+    updateAutoLock(dt);
+    updateLaserDot();
     updateEnemies(dt);
     updateSandman(dt);
     updateEffects(dt);

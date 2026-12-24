@@ -783,29 +783,33 @@ function normalizeCharacter(obj, targetHeight, yawOffset){
   return true;
 }
 function fitWeapon(obj){
-  // Kyle's Blender sizes (2026-11-06): the file's own size is used as-is —
-  // NO length normalization. The old pistol 0.32 m / rifle 0.60 m targets
-  // are superseded. The rotations below align the long axis to Z: an
-  // X-longest model is rotated about Y, a Y-longest model about X.
+  // Kyle's Blender sizes are used as-is — no length normalization. The
+  // authored gun files extend from the grip toward local -Z (barrel at
+  // min Z), while hand attachment points local +Z forward. Rotate the
+  // mesh about the grip origin so the barrel, not the butt, faces +Z;
+  // without this the gun pointed back through the hand/body and read as
+  // missing. Knife-like files extend up +Y and are pitched blade-forward.
   obj.traverse((o)=>{ if (o.isMesh) o.castShadow = true; });
+  obj.updateMatrixWorld(true);
   let box = new THREE.Box3().setFromObject(obj); const size = new THREE.Vector3(); box.getSize(size);
-  if (size.x > size.z && size.x >= size.y) obj.rotation.y = Math.PI / 2;
-  // Y-longest (Kai's saber, blade along local +Y, ~1.0 m): rotate about X
-  // by +90 deg. Rx(+90) maps +Y onto +Z, so the blade tip points forward
-  // instead of straight up. The rotation is about the origin (the grip),
-  // so the grip stays exactly at the pivot — same guarantee as the
-  // Y-rotation case above.
-  else if (size.y > size.z && size.y >= size.x) obj.rotation.x = Math.PI / 2;
-  box = new THREE.Box3().setFromObject(obj); box.getSize(size);
   const longest = Math.max(size.x, size.y, size.z);
   if (!longest || longest <= 0) return false;
-  // Origin is the grip, set in Blender per weapon file: the pivot origin is
-  // locked to the hand, so the mesh is NEVER recentered here — the
-  // Y-rotation above happens about the origin, so the grip stays exactly at
-  // the pivot. Recentering would throw the grip origin away. The muzzle
-  // offset (max Z after fitting) is kept for the suppressor, which rides at
-  // the muzzle instead of at half the length as it did under centering.
-  box = new THREE.Box3().setFromObject(obj); obj.userData.muzzleZ = box.max.z;
+  if (size.z >= size.x && size.z >= size.y && Math.abs(box.min.z) > Math.abs(box.max.z)) obj.rotation.y = Math.PI;
+  else if (size.x > size.z && size.x >= size.y) obj.rotation.y = -Math.PI / 2;
+  else if (size.y > size.z && size.y > size.x && Math.abs(box.max.y) >= Math.abs(box.min.y)) obj.rotation.x = Math.PI / 2;
+  obj.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(obj); box.getSize(size);
+  const center = new THREE.Vector3(); box.getCenter(center);
+  // Revolver exports carry a ~14 m node translation, putting the mesh far
+  // from its grip pivot. Only recenter that pathological case; normal
+  // files keep Kyle's authored grip origin exactly.
+  if (center.length() > longest * 1.5) {
+    obj.position.sub(center);
+    obj.position.z += size.z * 0.35; // grip toward the rear third
+    obj.updateMatrixWorld(true);
+    box = new THREE.Box3().setFromObject(obj);
+  }
+  obj.userData.muzzleZ = box.max.z;
   return true;
 }
 
@@ -1449,6 +1453,12 @@ let yaw = -Math.PI/4, pitch = 0.12, vy = 0, grounded = true, crouching = false, 
 // animate() smooths the pull-in. Tune closer/farther here.
 const CAM_HIP_BACK = 3.4, CAM_HIP_RIGHT = 1.1;
 const CAM_AIM_BACK = 1.3, CAM_AIM_RIGHT = 0.65;
+// Look sensitivity: hip values are the established feel; aiming scales
+// every look device down so the over-shoulder view can be placed finely.
+// (Ported from index.html, Kyle Dec 24, 2026.)
+const MOUSE_LOOK_SENS = 0.0022;
+const TOUCH_LOOK_SENS = 0.0042;
+const AIM_SENS_SCALE = 0.45;
 // ---------- Movement stream (2026-11-14): lean / crawl / roll / sneak ----------
 // crawling = prone (third C stance); sneaking = quiet-mode flag (composes
 // with crouch, shares the Sneaking_Forward clip with crouch-walk — no
@@ -3306,6 +3316,107 @@ function showMuzzleFlash(at, dir){
   flashMesh.visible = true; flashT = FLASH_T;
   flashMat.opacity = 1; flashGlowMat.opacity = 1;
 }
+// Red laser dot while aiming: the dot sits on the first surface or
+// character along the camera aim ray; a faint beam runs muzzle -> dot.
+// Guns only (not knife/throwables/claymore), hidden the moment aim ends.
+// (Ported from index.html, Kyle Dec 24, 2026.)
+const LASER_DOT_SIZE = 0.055;
+const laserDot = new THREE.Mesh(new THREE.SphereGeometry(LASER_DOT_SIZE, 12, 8),
+  new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: 0.95, depthTest: false }));
+laserDot.renderOrder = 20; laserDot.visible = false; scene.add(laserDot);
+const laserBeamGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const laserBeam = new THREE.Line(laserBeamGeo,
+  new THREE.LineBasicMaterial({ color: 0xff2222, transparent: true, opacity: 0.28, depthTest: false }));
+laserBeam.renderOrder = 19; laserBeam.visible = false; scene.add(laserBeam);
+const _laserDir = new THREE.Vector3(), _laserMuzzle = new THREE.Vector3();
+function updateLaserDot(){
+  const gunEquipped = weapon === 'pistol' || weapon === 'rifle';
+  if (!aiming || !gunEquipped || gameOver || won || execution || kaiScriptActive() || takedownCine || chokeholdTakedown){
+    laserDot.visible = false; laserBeam.visible = false; return;
+  }
+  camera.getWorldDirection(_laserDir);
+  ray.set(camera.position, _laserDir); ray.far = weaponStats().range;
+  const targets = dmAnyMode
+    ? dmBots.filter(e=>!e.bot.dead).map(e=>e.group).concat(dmRemote.visible ? [dmRemote] : [])
+    : guards.filter(g=>!g.dead).map(g=>g.group);
+  const charHits = ray.intersectObjects(targets, true);
+  const surfHits = ray.intersectObjects(losMeshes.concat([ground]), false);
+  let point = null;
+  if (charHits.length && (!surfHits.length || charHits[0].distance <= surfHits[0].distance)) point = charHits[0].point;
+  else if (surfHits.length) point = surfHits[0].point;
+  if (!point){ laserDot.visible = false; laserBeam.visible = false; return; }
+  laserDot.position.copy(point).addScaledVector(_laserDir, -0.02);
+  const distScale = Math.max(0.7, Math.min(2.2, camera.position.distanceTo(point) / 12));
+  laserDot.scale.setScalar(distScale);
+  laserDot.visible = true;
+  getPlayerMuzzle(_laserMuzzle);
+  const pos = laserBeamGeo.attributes.position;
+  pos.setXYZ(0, _laserMuzzle.x, _laserMuzzle.y, _laserMuzzle.z);
+  pos.setXYZ(1, point.x, point.y, point.z);
+  pos.needsUpdate = true;
+  laserBeam.visible = true;
+}
+// Gentle aim auto-lock (Kyle, Dec 24, 2026): while aiming a gun, if an
+// enemy is already near the aim point the view drifts toward them at a
+// capped rate and stops on them. It never snaps, never acquires outside
+// the cone, and yields the moment the player pushes look input
+// themselves (noteLookInput) — the player's hand always wins. Local
+// player only, in every mode (campaign and solo/co-op/versus
+// deathmatch: a human opponent gets the same assist on their own
+// client; bots keep their existing brain accuracy and get nothing).
+// In co-op the remote human is a teammate, so they are never a
+// candidate. Off during cinematics/executions/takedowns.
+const AUTOLOCK_CONE = 0.14;        // rad (~8 deg) from aim point to acquire
+const AUTOLOCK_STICKY_CONE = 0.20; // rad (~11.5 deg): keep current target a bit wider
+const AUTOLOCK_RATE = 0.45;        // rad/s max drift (~26 deg/s)
+const AUTOLOCK_RANGE = 45;         // m
+const AUTOLOCK_MIN_RANGE = 2.5;    // m: closer than this, drift would swing wild
+const AUTOLOCK_OVERRIDE_MS = 120;  // look input this recent = player is driving
+let autolockTarget = null;         // sticky candidate key (guard / bot entry / remote)
+let autolockLookAt = -1e9;
+function noteLookInput(mag){ if (mag > 3) autolockLookAt = performance.now(); }
+const _alFrom = new THREE.Vector3(), _alTo = new THREE.Vector3();
+function autolockCandidates(){
+  if (dmAnyMode){
+    const list = dmBots.filter(e=>!e.bot.dead).map(e=>({ key:e, pos:e.group.position }));
+    if (!coopMode && dmRemote.visible) list.push({ key:dmRemote, pos:dmRemote.position });
+    return list;
+  }
+  return guards.filter(g=>!g.dead).map(g=>({ key:g, pos:g.group.position }));
+}
+function updateAutoLock(dt){
+  const gunEquipped = weapon === 'pistol' || weapon === 'rifle';
+  if (!aiming || !gunEquipped || gameOver || won || health <= 0 || execution || kaiScriptActive() || takedownCine || chokeholdTakedown || (dmAnyMode && dmFinished)){
+    autolockTarget = null; return;
+  }
+  if (performance.now() - autolockLookAt < AUTOLOCK_OVERRIDE_MS) return; // player is driving look
+  _alFrom.set(player.position.x, player.position.y + 1.5, player.position.z);
+  let best = null;
+  for (const c of autolockCandidates()){
+    _alTo.set(c.pos.x, c.pos.y + 1.25, c.pos.z);
+    const dx = _alTo.x - _alFrom.x, dy = _alTo.y - _alFrom.y, dz = _alTo.z - _alFrom.z;
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist < AUTOLOCK_MIN_RANGE || dist > AUTOLOCK_RANGE) continue;
+    let dYaw = Math.atan2(-dx, -dz) - yaw;
+    while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+    while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    const dPitch = Math.atan2(dy, Math.hypot(dx, dz)) - pitch;
+    const angle = Math.hypot(dYaw, dPitch);
+    const cone = c.key === autolockTarget ? AUTOLOCK_STICKY_CONE : AUTOLOCK_CONE;
+    if (angle > cone) continue;
+    if (!hasLOS(_alFrom, _alTo)) continue;
+    // Sticky: the current target wins unless another is clearly closer
+    // to the aim point, so the drift never jitters between enemies.
+    const score = angle - (c.key === autolockTarget ? 0.04 : 0);
+    if (!best || score < best.score) best = { key:c.key, dYaw, dPitch, angle, score };
+  }
+  if (!best){ autolockTarget = null; return; }
+  autolockTarget = best.key;
+  if (best.angle < 0.001) return; // on them: drift stops
+  const step = Math.min(best.angle, AUTOLOCK_RATE * dt) / best.angle;
+  yaw += best.dYaw * step;
+  pitch = Math.max(-0.9, Math.min(0.9, pitch + best.dPitch * step));
+}
 // Smoking barrel: after each shot the muzzle puffs a small grey smoke
 // cloud that drifts up and fades over ~1-2 s. Rapid fire builds "heat"
 // (each shot adds, decays over ~2 s), so a burst smokes denser and
@@ -3811,7 +3922,7 @@ addEventListener('keydown', e=>{
   if (e.code==='Space'){ e.preventDefault(); if (grounded && !crawling && !rolling){ vy=7.5; grounded=false; playPlayerOneShot('jump'); } }
 });
 addEventListener('keyup', e=>{ keys[e.code]=false; });
-addEventListener('mousemove', e=>{ if (kaiWatchMode || !locked || execution || kaiScriptActive()) return; yaw -= e.movementX*0.0022; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*0.0022)); });
+addEventListener('mousemove', e=>{ if (kaiWatchMode || !locked || execution || kaiScriptActive()) return; noteLookInput(Math.hypot(e.movementX, e.movementY)); const sens = MOUSE_LOOK_SENS * (aiming ? AIM_SENS_SCALE : 1); yaw -= e.movementX*sens; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*sens)); });
 addEventListener('mousedown', e=>{
   if (kaiWatchMode || !locked || execution || kaiScriptActive()) return;
   if (e.button===2) aiming = true;
@@ -3859,8 +3970,10 @@ function pollGamepad(dt) {
   if (execution || kaiScriptActive()) { aiming = false; return; } // cinematic: controller input locked
   // Right stick: camera look (same as pointer-lock mouse look).
   if (gp.rx || gp.ry) {
-    yaw -= gp.rx * GP.LOOK_SPEED * dt;
-    pitch = Math.max(-0.9, Math.min(0.9, pitch - gp.ry * GP.LOOK_SPEED * dt));
+    noteLookInput(Math.hypot(gp.rx, gp.ry) * 40);
+    const lookSpeed = GP.LOOK_SPEED * (aiming ? AIM_SENS_SCALE : 1);
+    yaw -= gp.rx * lookSpeed * dt;
+    pitch = Math.max(-0.9, Math.min(0.9, pitch - gp.ry * lookSpeed * dt));
     noteActivity();
   }
   // R2 held = fire (aim + shoot, auto-fire every 180 ms, like FIRE).
@@ -4259,8 +4372,10 @@ function updateExecution(rawDt){
     if (!touchMode || execution || kaiScriptActive()) return;
     for (const t of e.changedTouches){
       if (t.identifier === lookId){
-        yaw -= (t.clientX - lookLastX) * 0.0042;
-        pitch = Math.max(-0.9, Math.min(0.9, pitch - (t.clientY - lookLastY) * 0.0042));
+        noteLookInput(Math.hypot(t.clientX - lookLastX, t.clientY - lookLastY));
+        const sens = TOUCH_LOOK_SENS * (aiming ? AIM_SENS_SCALE : 1);
+        yaw -= (t.clientX - lookLastX) * sens;
+        pitch = Math.max(-0.9, Math.min(0.9, pitch - (t.clientY - lookLastY) * sens));
         lookLastX = t.clientX; lookLastY = t.clientY;
       }
     }
@@ -6039,6 +6154,8 @@ function animate(){
   // No wall between the camera and the player: hide any large obstacle
   // the camera-to-chest ray hits (over-shoulder and orbit alike).
   updateWallOcclusion();
+  updateAutoLock(rawDt);
+  updateLaserDot();
   // HUD.
   document.getElementById('healthBar').style.width = Math.max(0,health)+'%';
   // Kai boss bar: HP + current weapon phase, readable at a glance.
