@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1321'/%3E%3Cpath d='M16 15h32v8H24v7h19v8H24v11h-8z' fill='%23ffd27a'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+<title>Double Agent — Ballroom Thriller</title>
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#1a120b;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:none}
+#loading span{width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,240,205,.4);border-top-color:#e8a33d;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#angleFade{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 46%,rgba(190,170,140,.30),rgba(52,40,34,.52) 72%,rgba(24,16,12,.66));will-change:opacity}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:10;background:radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(10,6,4,.42) 100%)}
+#transformFlash{position:fixed;inset:0;pointer-events:none;z-index:12;opacity:0}
+#sound{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,240,205,.85);background:rgba(32,20,10,.72);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+#sound svg{width:24px;height:24px;fill:#f4ecd8}
+#sound .waves{display:none}#sound.on .waves{display:block}#sound.on .slash{display:none}
+#play{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;background:rgba(16,10,4,.30);cursor:pointer;border:0;padding:0;width:100%}
+#play span{width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,240,205,.9);background:rgba(32,20,10,.80);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 34px rgba(0,0,0,.45);animation:pulse 1.6s ease-in-out infinite}
+#play svg{width:40px;height:40px;fill:#f4ecd8;margin-left:6px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){#play span{animation:none}}
+#menuLink{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));z-index:30;color:#ffd97a;background:rgba(16,10,4,.62);border:1px solid rgba(255,217,122,.55);border-radius:999px;padding:7px 14px;font:600 13px system-ui,sans-serif;text-decoration:none}
+/* Mist curtain (from S.S. Wildberry Thriller, Kyle Dec 24): two fog
+   panels sweep in from the wings and meet centre-stage while the
+   cast transforms behind them, a flash pops as the groove settles,
+   then the curtain parts. Cool mist into the groove, warm gold
+   mist back into the alive ending. */
+#curtain{position:fixed;inset:0;z-index:14;pointer-events:none;overflow:hidden;visibility:hidden}
+#curtain.run{visibility:visible}
+#curtain .panel{position:absolute;top:-12%;height:124%;width:72%;opacity:0;will-change:transform,opacity;
+ background:
+  radial-gradient(ellipse 70% 46% at 78% 30%,rgba(226,236,255,.85),rgba(226,236,255,0) 70%),
+  radial-gradient(ellipse 60% 40% at 88% 68%,rgba(196,214,244,.8),rgba(196,214,244,0) 72%),
+  radial-gradient(ellipse 90% 60% at 30% 50%,rgba(160,182,224,.75),rgba(160,182,224,0) 75%),
+  repeating-linear-gradient(93deg,rgba(240,246,255,.09) 0 44px,rgba(120,145,195,.07) 44px 96px,rgba(240,246,255,.05) 96px 150px),
+  linear-gradient(90deg,rgba(38,54,96,.88),rgba(96,122,178,.72) 55%,rgba(190,210,242,.55));
+ -webkit-mask-image:linear-gradient(90deg,#000 62%,transparent 99%);mask-image:linear-gradient(90deg,#000 62%,transparent 99%)}
+#curtain .panel.r{right:0;transform:scaleX(-1)}
+#curtain .panel.l{left:0}
+#curtain[data-form="alive"] .panel{background:
+  radial-gradient(ellipse 70% 46% at 78% 30%,rgba(255,240,205,.88),rgba(255,240,205,0) 70%),
+  radial-gradient(ellipse 60% 40% at 88% 68%,rgba(250,214,150,.8),rgba(250,214,150,0) 72%),
+  radial-gradient(ellipse 90% 60% at 30% 50%,rgba(214,178,128,.72),rgba(214,178,128,0) 75%),
+  repeating-linear-gradient(93deg,rgba(255,248,228,.09) 0 44px,rgba(190,150,95,.07) 44px 96px,rgba(255,248,228,.05) 96px 150px),
+  linear-gradient(90deg,rgba(84,60,34,.86),rgba(168,128,78,.70) 55%,rgba(242,214,168,.52))}
+#curtainFlash{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 46%,rgba(255,252,240,.95),rgba(220,232,255,.45) 46%,rgba(220,232,255,0) 78%)}
+#curtain[data-form="alive"] #curtainFlash{background:radial-gradient(ellipse at 50% 46%,rgba(255,250,228,.97),rgba(255,220,150,.5) 46%,rgba(255,220,150,0) 78%)}
+#curtain.run .panel.l{animation:curtainL 1.55s cubic-bezier(.45,.02,.25,1) both}
+#curtain.run .panel.r{animation:curtainR 1.55s cubic-bezier(.45,.02,.25,1) both}
+#curtain.run #curtainFlash{animation:curtainFlash 1.55s linear both}
+@keyframes curtainL{0%{transform:translateX(-112%);opacity:0}14%{opacity:.97}36%{transform:translateX(-2%)}56%{transform:translateX(-2%);opacity:.97}100%{transform:translateX(-112%);opacity:0}}
+@keyframes curtainR{0%{transform:scaleX(-1) translateX(-112%);opacity:0}14%{opacity:.97}36%{transform:scaleX(-1) translateX(-2%)}56%{transform:scaleX(-1) translateX(-2%);opacity:.97}100%{transform:scaleX(-1) translateX(-112%);opacity:0}}
+@keyframes curtainFlash{0%,30%{opacity:0}40%{opacity:.42}50%{opacity:.08}60%{opacity:.3}72%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#curtain.run #curtainFlash{animation-name:curtainFlashSoft}@keyframes curtainFlashSoft{0%,34%{opacity:0}52%{opacity:.35}100%{opacity:0}}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="angleFade"></div><div id="curtain"><div class="panel l"></div><div class="panel r"></div><div id="curtainFlash"></div></div><div id="vignette"></div><div id="transformFlash"></div><div id="loading"><span></span></div>
+<a id="menuLink" href="menu.html">Menu</a>
+<button id="startBtn" hidden></button>
+<button id="play" aria-label="Play"><span><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span></button>
+<button id="sound" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.4 3.4 0 0 0 0-4.6L16 8.5zm2.2-2.2a8.2 8.2 0 0 1 0 11.4l-1.2-1.2a6.6 6.6 0 0 0 0-9l1.2-1.2z"/><path class="slash" d="M16.5 9.5l5 5m0-5l-5 5" stroke="#f4ecd8" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { enableSoftShadows, addSoftKeyLight } from './assets/js/visual-lighting.js';
+import { createBallroomThriller } from './assets/js/ballroom-thriller.js';
+import { createBallroomThrillerMusic } from './assets/js/ballroom-thriller-music.js';
+
+// Ballroom Thriller (Kyle, Dec 24): duplicate of the S.S. Wildberry
+// Thriller show in the Double Agent ballroom — same concept, same
+// timing, different assets and environment. Kyle in the tux,
+// Rochelle in the dress, all four ballroom guests; jazz combo with
+// finger snaps instead of shakers. The room below is the ballroom
+// room code from ballroom.html (one room, identical), minus the
+// mission/player/cat logic.
+// Human characters stand 5 cm off the floor (feet less likely to clip
+// into / sink below it). Added to every human character's standing Y:
+// player spawn + teleport, guest spawn, guest idle bob (cats are NOT
+// lifted — they sit/lie on the floor).
+const CHAR_LIFT = 0.05;
+const gltfLoader = new GLTFLoader();
+// Draco decoder: most GLBs in this repo are Draco-compressed (white_lambo, weapons, ballroom props, cats).
+// Without this, GLTFLoader throws 'No DRACOLoader instance provided' and the model silently fails to load.
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
+gltfLoader.setDRACOLoader(dracoLoader);
+// Room loading gate (2026-12-06): the ballroom pack GLB (9.8 MB) loads async
+// and pops in after first paint. Hold the Enter button until the pack
+// settles (loaded or failed — on failure the procedural fallbacks already
+// show, so the room is still complete) so the room reads as finished when
+// the player enters. The small prop GLBs (bar/table/chair/chandelier)
+// load in milliseconds and finish well before the pack.
+let roomLoadPending = 0;
+const roomStartBtn = document.getElementById('startBtn');
+const roomStartLabel = roomStartBtn ? roomStartBtn.textContent : '';
+function roomAssetSettle() {
+  if (roomLoadPending > 0) roomLoadPending--;
+  if (roomLoadPending === 0 && roomStartBtn) { roomStartBtn.disabled = false; roomStartBtn.textContent = roomStartLabel; }
+}
+function roomAssetStart() {
+  roomLoadPending++;
+  if (roomStartBtn) { roomStartBtn.disabled = true; roomStartBtn.textContent = 'Loading the ballroom…'; }
+}
+// GLB prop helper: fit a loaded model to target W/H/D (non-uniform, so it
+// matches the footprint it replaces), centre it in a group, and return the
+// group. The caller places the group: base-anchored props sit at y = targetH/2
+// (so the model base is on the floor), centre-anchored props at the centre.
+// If a GLB fails to load, the caller keeps its procedural mesh — nothing
+// disappears, the room just keeps its old look.
+function fitPropGroup(obj, targetW, targetH, targetD){
+  obj.traverse((o)=>{ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+  let bb = new THREE.Box3().setFromObject(obj); const size = new THREE.Vector3(); bb.getSize(size);
+  if (!size.x || !size.y || !size.z) return null;
+  obj.scale.set(targetW / size.x, targetH / size.y, targetD / size.z);
+  bb = new THREE.Box3().setFromObject(obj); const c = new THREE.Vector3(); bb.getCenter(c);
+  obj.position.set(-c.x, -c.y, -c.z);
+  const g = new THREE.Group(); g.add(obj); return g;
+}
+function loadProp(path, x, y, z, targetW, targetH, targetD, rotY, hide){
+  gltfLoader.load(path, (gltf)=>{
+    const g = fitPropGroup(gltf.scene, targetW, targetH, targetD); if (!g) return;
+    g.position.set(x, y, z); if (rotY) g.rotation.y = rotY; scene.add(g);
+    (hide || []).forEach((m)=>{ if (m) m.visible = false; });
+  }, undefined, ()=>{ /* keep procedural fallback */ });
+}
+
+const HALL_X = 20, HALL_Z = 14;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x201409);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+enableSoftShadows(THREE, renderer);
+document.body.appendChild(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 200);
+scene.add(new THREE.AmbientLight(0xffe6b0, 0.85));
+scene.add(new THREE.HemisphereLight(0xffe6b0, 0x3a2410, 0.6));
+addSoftKeyLight(THREE, scene, { color:0xffdca8, intensity:0.65, position:[-18,22,12], bounds:36, far:140 });
+// Ballroom textures (user uploads, assets/textures/): flat colour stays
+// until the texture arrives, and stays forever if it fails to load.
+const texLoader = new THREE.TextureLoader();
+function applyTex(mesh, path, rx, ry, rot){
+  texLoader.load(path, (tex)=>{
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry); tex.colorSpace = THREE.SRGBColorSpace;
+    if (rot) { tex.center.set(0.5, 0.5); tex.rotation = rot; }
+    mesh.material.map = tex; mesh.material.color.setHex(0xffffff); mesh.material.needsUpdate = true;
+  }, undefined, ()=>{});
+}
+function applyTexToGroup(group, path){
+  texLoader.load(path, (tex)=>{
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 1); tex.colorSpace = THREE.SRGBColorSpace;
+    group.traverse((o)=>{ if (o.isMesh){ o.material.map = tex; o.material.color.setHex(0xffffff); o.material.needsUpdate = true; } });
+  }, undefined, ()=>{});
+}
+function flatPlane(x, y, z, w, d, color, path, rx, ry, rotX, rot){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color }));
+  m.rotation.x = rotX === undefined ? -Math.PI / 2 : rotX; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m);
+  if (path) applyTex(m, path, rx, ry, rot); return m;
+}
+
+// ---- Ballroom ----
+function box(x, y, z, w, h, d, color) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color }));
+  m.position.set(x, y, z); scene.add(m); return m;
+}
+function cyl(x, y, z, rTop, rBot, h, color) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, 24), new THREE.MeshStandardMaterial({ color }));
+  m.position.set(x, y, z); scene.add(m); return m;
+}
+// Floor + walls, with the new ballroom textures. The dance floor
+// (parquet with a white border) was removed — the wood floor is one
+// continuous surface now.
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(HALL_X * 2, HALL_Z * 2), new THREE.MeshStandardMaterial({ color: 0x6b4a26 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+applyTex(floor, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 8, 6);
+const walls = [
+  box(0, 3, -HALL_Z - 0.5, HALL_X * 2 + 2, 6, 1, 0x5a2f22), // north wall
+  box(0, 3, HALL_Z + 0.5, HALL_X * 2 + 2, 6, 1, 0x5a2f22), // south wall (entrance side)
+  box(-HALL_X - 0.5, 3, 0, 1, 6, HALL_Z * 2 + 2, 0x5a2f22),
+  box(HALL_X + 0.5, 3, 0, 1, 6, HALL_Z * 2 + 2, 0x5a2f22),
+];
+walls.forEach((w)=>applyTex(w, 'assets/textures/ballroom/ballroom_wall_damask_burgundy_gold_1024.webp', 8, 2));
+// Wood wainscoting strip along the lower walls (player clamp is ±19/±13,
+// the strips sit at ±19.82/±13.82, so they are never walked into).
+[[0, -13.82, 40, 0.2], [0, 13.82, 40, 0.2], [-19.82, 0, 0.2, 28], [19.82, 0, 0.2, 28]].forEach(([x, z, w, d])=>{
+  const m = box(x, 0.6, z, w, 1.2, d, 0x3a2410);
+  // Square tiles: the wainscoting texture is a 4x4 panel grid, so repeat
+  // the long dimension in 1.2 m tiles (each tile 1.2x1.2 m, each panel
+  // 0.3 m square). The old repeat (8,1) stretched the panels ~4:1 wide.
+  applyTex(m, 'assets/textures/ballroom/ballroom_wall_wood_wainscoting_dark_1024.webp', Math.max(w, d) / 1.2, 1);
+});
+// Upper walls + ceiling (2026-11-11, ported from ballroom-handoff.html —
+// one room, same in all three pages): the ballroom is two stories tall.
+// The upper walls rise from the ground-floor ceiling line (y=5.95) to the
+// upper ceiling at y=11.95. Same damask wallpaper as the ground-floor
+// walls, 2 m high texture repeat. The south wall leaves a 4 m wide
+// opening (x -2..2) for the south balcony window; the ground-floor south
+// wall stays solid below it. The ceiling plane is 0.05 above the upper
+// walls' tops (11.9), so it never z-fights them.
+const upperWalls = [
+  box(0, 9, -HALL_Z - 0.5, HALL_X * 2 + 2, 6, 1, 0x5a2f22), // north upper wall
+  box(-11, 9, HALL_Z + 0.5, HALL_X * 2 - 20, 6, 1, 0x5a2f22), // south upper wall, west of the balcony window
+  box(11, 9, HALL_Z + 0.5, HALL_X * 2 - 20, 6, 1, 0x5a2f22), // south upper wall, east of the balcony window
+  box(-HALL_X - 0.5, 9, 0, 1, 6, HALL_Z * 2 + 2, 0x5a2f22), // west upper wall
+  box(HALL_X + 0.5, 9, 0, 1, 6, HALL_Z * 2 + 2, 0x5a2f22), // east upper wall
+];
+upperWalls.forEach((w)=>applyTex(w, 'assets/textures/ballroom/ballroom_wall_damask_burgundy_gold_1024.webp', 8, 2));
+flatPlane(0, 11.95, 0, HALL_X * 2, HALL_Z * 2, 0xe8ddc8, 'assets/textures/ballroom/ballroom_ceiling_plaster_moulding_1024.webp', 6, 4, Math.PI / 2); // ceiling at the top of the second story
+// Wall trim (2026-11-11): thin solid-color strips along the walls — crown
+// molding below the ceiling, baseboard at the floor, chair rail capping
+// the wainscoting. Each strip sits proud of the face behind it (its back
+// face at least 0.01 m in front of that face) so no trim face is coplanar
+// with a wall or wainscoting face. inset = how far the back face sits in
+// front of the wall face (0.01 = just proud of the bare wall; 0.29 = just
+// proud of the wainscoting, whose room face is 0.28 in front of the wall).
+function addTrim(y, h, d, color, inset) {
+  box(0, y, -HALL_Z + inset + d / 2, HALL_X * 2, h, d, color); // north
+  box(0, y, HALL_Z - inset - d / 2, HALL_X * 2, h, d, color); // south
+  box(-HALL_X + inset + d / 2, y, 0, d, h, HALL_Z * 2, color); // west
+  box(HALL_X - inset - d / 2, y, 0, d, h, HALL_Z * 2, color); // east
+}
+addTrim(5.85, 0.15, 0.14, 0xe8ddc8, 0.01); // crown molding, cream, just below the ceiling
+addTrim(0.1, 0.2, 0.08, 0x3a2410, 0.29); // baseboard, dark wood, proud of the wainscoting
+addTrim(1.2, 0.08, 0.08, 0x3a2410, 0.29); // chair rail, dark wood, capping the wainscoting
+addTrim(11.85, 0.15, 0.14, 0xe8ddc8, 0.01); // upper crown molding, cream, just below the upper ceiling (11.95)
+// Balcony trim: baseboard-height trim along the balcony floor edges where
+// the balcony meets the upper walls (north balcony north edge, south
+// balcony south edge, east walkway east edge). Proud of the upper wall
+// faces by 0.01, same dark wood as the baseboard.
+box(11, 6.1, -13.95, 12, 0.2, 0.08, 0x3a2410); // north balcony, x 5..17, against the north wall
+box(0, 6.1, 13.95, 12, 0.2, 0.08, 0x3a2410); // south balcony, x -6..6, against the south wall
+box(19.95, 6.1, 0, 0.08, 0.2, 27.8, 0x3a2410); // east walkway, z -13.9..13.9, against the east wall
+
+// ---- Interior windows + curtain rods (night ball, 2026-11-07) ----
+// Tall white-framed windows on the interior walls, night sky behind the
+// glass (it is a nighttime ball and the walls are solid). Dark-brass rods
+// above them with velvet curtains pulled to the sides of each window.
+// Placed on real wall faces (interior faces at z +/-14, x +/-20), clear
+// of the doors, the bar, and the tables.
+function nightSkyTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 384;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 384);
+  grad.addColorStop(0, '#05081f'); grad.addColorStop(0.55, '#0d1740'); grad.addColorStop(1, '#1c2547');
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 384);
+  for (let i = 0; i < 80; i++) {
+    g.fillStyle = 'rgba(255,255,255,' + (0.25 + Math.random() * 0.75).toFixed(2) + ')';
+    const s = Math.random() * 1.6 + 0.6;
+    g.fillRect(Math.random() * 256, Math.random() * 250, s, s);
+  }
+  const glow = g.createRadialGradient(192, 72, 4, 192, 72, 78);
+  glow.addColorStop(0, 'rgba(255,244,200,0.9)');
+  glow.addColorStop(0.35, 'rgba(255,244,200,0.22)');
+  glow.addColorStop(1, 'rgba(255,244,200,0)');
+  g.fillStyle = glow; g.fillRect(104, 0, 152, 160);
+  g.fillStyle = '#fdf6d8'; g.beginPath(); g.arc(192, 72, 20, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(190,180,140,0.55)';
+  g.beginPath(); g.arc(186, 66, 4, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(198, 78, 3, 0, Math.PI * 2); g.fill();
+  // Distant rooftops along the bottom, a few lit windows.
+  g.fillStyle = '#04060e';
+  g.beginPath(); g.moveTo(0, 384); g.lineTo(0, 320); g.lineTo(40, 296); g.lineTo(80, 320); g.lineTo(120, 300); g.lineTo(170, 324); g.lineTo(210, 302); g.lineTo(256, 322); g.lineTo(256, 384); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,214,120,0.9)';
+  g.fillRect(52, 312, 5, 7); g.fillRect(140, 316, 5, 7); g.fillRect(200, 312, 5, 7);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+}
+const NIGHT_SKY = nightSkyTexture();
+function addWindow(x, z, rotY) {
+  // Group local +Z faces into the room. 1.7 m wide x 3.4 m tall, centre
+  // y 3.1 (above the 1.2 m wainscoting, below the 6 m ceiling).
+  const g = new THREE.Group();
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xf5efe0, roughness: 0.6 });
+  const W = 1.7, H = 3.4;
+  const rail = (w, h, px, py) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), frameMat); m.position.set(px, py, 0); m.castShadow = true; g.add(m); return m; };
+  rail(W, 0.09, 0, H / 2 - 0.045); rail(W, 0.09, 0, -H / 2 + 0.045);
+  rail(0.09, H, -W / 2 + 0.045, 0); rail(0.09, H, W / 2 - 0.045, 0);
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(W + 0.16, 0.07, 0.14), frameMat);
+  sill.position.set(0, -H / 2 - 0.035, 0.03); g.add(sill);
+  // Night-sky glass, faintly glowing so it reads at night.
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.18, H - 0.18), new THREE.MeshStandardMaterial({ map: NIGHT_SKY, emissive: 0x8a9ac0, emissiveMap: NIGHT_SKY, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.2 }));
+  glass.position.set(0, 0, -0.01); g.add(glass);
+  // Mullions: one vertical, two horizontal.
+  const mv = new THREE.Mesh(new THREE.BoxGeometry(0.05, H - 0.18, 0.03), frameMat); mv.position.set(0, 0, 0.01); g.add(mv);
+  [-H / 6, H / 6].forEach((py) => { const mh = new THREE.Mesh(new THREE.BoxGeometry(W - 0.18, 0.05, 0.03), frameMat); mh.position.set(0, py, 0.01); g.add(mh); });
+  // Curtain rod above: dark brass, finials, two brackets. Velvet curtains
+  // hang from the rod, pulled to the sides of the window — flanking the
+  // glass, never covering it. Panel top at the rod, bottom at the
+  // wainscoting top (world y 1.2).
+  const brass = new THREE.MeshStandardMaterial({ color: 0x8a6b2f, metalness: 0.85, roughness: 0.35 });
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, W + 0.5, 12), brass);
+  rod.rotation.z = Math.PI / 2; rod.position.set(0, H / 2 + 0.32, 0.12); g.add(rod);
+  [-1, 1].forEach((s) => {
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), brass);
+    fin.position.set(s * (W / 2 + 0.25), H / 2 + 0.32, 0.12); g.add(fin);
+    const br = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.12), brass);
+    br.position.set(s * (W / 2 - 0.1), H / 2 + 0.32, 0.06); g.add(br);
+    // Velvet curtain panel, folded: two angled planes per side (a shallow
+    // V fold) instead of one flat plane, so the drape reads as fabric.
+    const cmat = new THREE.MeshStandardMaterial({ color: 0x5a1a2a });
+    const cp1 = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 3.9), cmat);
+    cp1.position.set(s * (W / 2 + 0.15), 0.06, 0.11); cp1.rotation.y = s * 0.3; g.add(cp1);
+    const cp2 = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 3.9), cmat);
+    cp2.position.set(s * (W / 2 + 0.41), 0.06, 0.14); cp2.rotation.y = -s * 0.3; g.add(cp2);
+    applyTex(cp1, 'assets/textures/ballroom/ballroom_curtain_velvet_1024.webp', 1, 1);
+    applyTex(cp2, 'assets/textures/ballroom/ballroom_curtain_velvet_1024.webp', 1, 1);
+  });
+  g.position.set(x, 3.1, z); g.rotation.y = rotY; scene.add(g);
+  return g;
+}
+// North (exit door at 0) / south (entrance door at 0).
+addWindow(-8, -13.96, 0); addWindow(8, -13.96, 0);
+addWindow(-9, 13.96, Math.PI); addWindow(9, 13.96, Math.PI);
+// West / east (bar sits at x 17.5, z 4..8 — no window there).
+addWindow(-19.96, -7, Math.PI / 2); addWindow(-19.96, 0, Math.PI / 2); addWindow(-19.96, 7, Math.PI / 2);
+addWindow(19.96, -7, -Math.PI / 2); addWindow(19.96, 0, -Math.PI / 2); addWindow(19.96, 11, -Math.PI / 2);
+// South balcony window glass + curtains (2026-11-11, ported from
+// ballroom-handoff.html): the 4 m wide balcony window (x -2..2, y 7..9.5,
+// south wall). Handoff shows the exterior facade through this opening;
+// here there is no exterior, so a night-sky pane fills it, matching the
+// other windows. Dark-brass rod above it and two velvet panels flanking
+// it, hanging from the rod down to the balcony floor (y=6), on the
+// interior (room) side of the south wall.
+const balcGlass = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), new THREE.MeshStandardMaterial({ map: NIGHT_SKY, emissive: 0x8a9ac0, emissiveMap: NIGHT_SKY, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.2 }));
+balcGlass.position.set(0, 8.25, 14.7); balcGlass.rotation.y = Math.PI; scene.add(balcGlass);
+{
+  const brass = new THREE.MeshStandardMaterial({ color: 0x8a6b2f, metalness: 0.85, roughness: 0.35 });
+  const brod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 5, 12), brass);
+  brod.rotation.z = Math.PI / 2; brod.position.set(0, 9.8, 13.84); scene.add(brod);
+  [-1, 1].forEach((s) => {
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), brass);
+    fin.position.set(s * 2.5, 9.8, 13.84); scene.add(fin);
+    const cmat2 = new THREE.MeshStandardMaterial({ color: 0x5a1a2a });
+    const cp1 = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 3.8), cmat2);
+    cp1.position.set(s * 2.16, 7.9, 13.87); cp1.rotation.y = Math.PI + s * 0.3; scene.add(cp1);
+    const cp2 = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 3.8), cmat2);
+    cp2.position.set(s * 2.44, 7.9, 13.84); cp2.rotation.y = Math.PI - s * 0.3; scene.add(cp2);
+    applyTex(cp1, 'assets/textures/ballroom/ballroom_curtain_velvet_1024.webp', 1, 1);
+    applyTex(cp2, 'assets/textures/ballroom/ballroom_curtain_velvet_1024.webp', 1, 1);
+  });
+}
+
+// ---- Gilded paintings (AI-generated, 2026-11-13) ----
+// Real AI-generated oil paintings replace the procedural canvas portraits
+// (2026-11-07). Five images, one per painting; the frames, sizes and
+// placements below are unchanged.
+function loadPainting(path) {
+  const tex = texLoader.load(path);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const PAINTING_TEXTURES = [
+  loadPainting('assets/textures/ballroom/ballroom_painting_lady_gold_1024.webp'),       // Lady in gold — portrait
+  loadPainting('assets/textures/ballroom/ballroom_painting_gentleman_1024.webp'),       // Gentleman with moustache — portrait
+  loadPainting('assets/textures/ballroom/ballroom_painting_moonlit_garden_1024.webp'),  // Moonlit garden — landscape
+  loadPainting('assets/textures/ballroom/ballroom_painting_roses_1024.webp'),           // Roses still life
+  loadPainting('assets/textures/ballroom/ballroom_painting_dancers_1024.webp'),         // Dancers at a ball
+];
+function addPainting(x, z, rotY, w, h, tex) {
+  // Gilded frame: gold rim, darker inner bevel, canvas slightly proud.
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.7, roughness: 0.35 });
+  const darkGold = new THREE.MeshStandardMaterial({ color: 0x8a6b2f, metalness: 0.7, roughness: 0.4 });
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.05), gold);
+  frame.castShadow = true; g.add(frame);
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, h + 0.02, 0.055), darkGold);
+  inner.position.z = 0.004; g.add(inner);
+  const canvas = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
+  canvas.position.z = 0.032; g.add(canvas);
+  g.position.set(x, 1.6, z); g.rotation.y = rotY; scene.add(g);
+  return g;
+}
+// North (between the velvet drapes) / south (between door and windows).
+addPainting(-16.5, -13.96, 0, 1.5, 1.9, PAINTING_TEXTURES[0]);
+addPainting(16.5, -13.96, 0, 1.5, 1.9, PAINTING_TEXTURES[1]);
+addPainting(-15, 13.96, Math.PI, 1.4, 1.8, PAINTING_TEXTURES[2]);
+addPainting(-4.5, 13.96, Math.PI, 1.3, 1.7, PAINTING_TEXTURES[3]);
+addPainting(4.5, 13.96, Math.PI, 1.3, 1.7, PAINTING_TEXTURES[4]);
+addPainting(15, 13.96, Math.PI, 1.4, 1.8, PAINTING_TEXTURES[0]);
+// West / east (bar zone on the east wall left clear).
+addPainting(-19.96, -11, Math.PI / 2, 1.4, 1.8, PAINTING_TEXTURES[1]);
+addPainting(-19.96, 3.5, Math.PI / 2, 1.2, 1.6, PAINTING_TEXTURES[4]);
+addPainting(-19.96, 11, Math.PI / 2, 1.4, 1.8, PAINTING_TEXTURES[2]);
+addPainting(19.96, -11, -Math.PI / 2, 1.4, 1.8, PAINTING_TEXTURES[0]);
+addPainting(19.96, -3.5, -Math.PI / 2, 1.2, 1.6, PAINTING_TEXTURES[2]);
+addPainting(19.96, 7, -Math.PI / 2, 1.2, 1.6, PAINTING_TEXTURES[3]); // was west wall z=-3.5: the new west door covers that spot, so it moved here (clear of the east door at z=3.5 and the windows at z=0 and z=11)
+
+// The red-gold carpet runners (main run + east branch) were removed —
+// their outlined border texture never lined up. The wood floor is
+// continuous now. The bar rug (medallion) was removed 2026-12-06 — the big
+// patterned rug in front of the bar read as clutter; the floor there is now clear wood.
+// Straight NE staircase REMOVED (2026-12-06, Kyle's call: incomplete —
+// saved to assets/levels/staircase-ne-saved.js for reuse later). The
+// balcony stays but is decorative-only (unreachable): no flight, no
+// stair colliders, and the south-railing gap the stairs used to arrive
+// through is closed (see the south rail below).
+const STAIR_TOP = 6; // balcony level (decorative-only now — nothing climbs to it)
+const BALC = { x0: 5, x1: 17, z0: -14, z1: -10.5 }; // balcony floor rectangle
+// South balcony + walkways (2026-11-06): a second-floor balcony above the
+// entrance, reached from the north balcony by a walkway along the east wall.
+// The south strip joins the east walkway to the south balcony.
+const BALC2 = [
+  { x0: -6, x1: 6, z0: 10.5, z1: 13.9 },     // south balcony above the entrance
+  { x0: 6, x1: 17, z0: 12.5, z1: 13.9 },     // south strip along the south wall
+  { x0: 17, x1: 19.9, z0: -13.9, z1: 13.9 }, // east walkway
+];
+// Balcony floor at y=6: two boxes (west floor + north strip) plus the
+// stairwell infill (x 15..17, z -12.5..-10.5), floored over 2026-12-06
+// when the straight flight was removed — no opening, no climber. North
+// edge inset 0.1 from the wall (no coplanar face).
+const balcW = box(10, 5.9, -12.2, 10, 0.2, 3.4, 0x6b4a26); // x 5-15, z -13.9..-10.5
+applyTex(balcW, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 3, 1);
+const balcN = box(16, 5.9, -13.2, 2, 0.2, 1.4, 0x6b4a26); // x 15-17, z -13.9..-12.5
+applyTex(balcN, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 1, 1);
+const balcStairInfill = box(16, 5.9, -11.5, 2, 0.2, 2, 0x6b4a26); // x 15-17, z -12.5..-10.5 — the old stairwell, floored over (2026-12-06)
+applyTex(balcStairInfill, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 1, 1);
+// Balcony railings (dark wood): top rails + posts on the south edge, the west
+// edge, and the north strip's east edge. The south rail runs the full edge
+// now — the stair-arrival gap (x 15.5-16.5) closed with the staircase
+// (2026-12-06); the balcony is decorative-only.
+box(11, 7.0, -10.5, 12, 0.08, 0.08, 0x3a2a18); // south rail, x 5-17 (gap x 15.5-16.5 closed 2026-12-06 — the stair arrival is gone)
+box(5, 7.0, -11.25, 0.08, 0.08, 1.5, 0x3a2a18); // west rail, z -12..-10.5 (bedroom 1 west wall covers z -14..-12)
+// North strip east rail removed (2026-11-06): this edge is now the open step from the north balcony onto the east walkway.
+for (let x = 5.75; x <= 16.25; x += 1.5) box(x, 6.5, -10.5, 0.08, 1, 0.08, 0x3a2a18);
+box(17, 6.5, -10.5, 0.08, 1, 0.08, 0x3a2a18);
+box(5, 6.5, -11.75, 0.08, 1, 0.08, 0x3a2a18); // west rail post (the z=-13.25 post is inside bedroom 1)
+// Second-floor balcony above the entrance + walkways (2026-11-06).
+// South balcony: x -6..6, z 10.5..13.9, centred over the double doors, so the
+// player can stand above the entrance and look down into the ballroom.
+// South strip (x 6..17, z 12.5..13.9) joins it to the east walkway
+// (x 17..19.9, z -13.9..13.9), which runs along the east wall from the north
+// balcony. The old route was straight stairs -> north balcony -> east
+// walkway -> south strip -> south balcony; the stairs are gone (2026-12-06),
+// so the balcony is unreachable and decorative-only. The wood floor stays open below.
+const balcS = box(0, 5.9, 12.2, 12, 0.2, 3.4, 0x6b4a26); // x -6..6, z 10.5..13.9
+applyTex(balcS, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 4, 1);
+const walkS = box(11.5, 5.9, 13.2, 11, 0.2, 1.4, 0x6b4a26); // south strip, x 6..17, z 12.5..13.9
+applyTex(walkS, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 3, 1);
+const walkE = box(18.45, 5.9, 0, 2.9, 0.2, 27.8, 0x6b4a26); // east walkway, x 17..19.9, z -13.9..13.9
+applyTex(walkE, 'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp', 1, 8);
+// Railings (dark wood, same as the north balcony). The OPENING is the gap in
+// the south balcony's east rail (z 12.5..13.9), where the south strip walks
+// onto it. The east walkway's west rail has gaps at both ends: the north
+// strip (where he steps on from the north balcony) and the south strip.
+box(2, 7.0, 10.5, 8, 0.08, 0.08, 0x3a2a18); // south balcony north rail, x -2..6 (bathroom north wall covers x -6..-2)
+// South balcony west rail removed (2026-11-11): the bathroom west wall (x=-6) is that edge now.
+box(6, 7.0, 11.5, 0.08, 0.08, 2.0, 0x3a2a18); // south balcony east rail, z 10.5..12.5 (gap z 12.5..13.9 is the opening)
+box(11.5, 7.0, 12.5, 11, 0.08, 0.08, 0x3a2a18); // south strip north rail, x 6..17
+box(17, 7.0, 0, 0.08, 0.08, 25, 0x3a2a18); // east walkway west rail, z -12.5..12.5
+for (let x = -0.75; x <= 5.25; x += 1.5) box(x, 6.5, 10.5, 0.08, 1, 0.08, 0x3a2a18);
+// South balcony west rail posts removed (2026-11-11): inside the bathroom west wall (x=-6).
+box(6, 6.5, 11.25, 0.08, 1, 0.08, 0x3a2a18);
+for (let x = 6.75; x <= 16.25; x += 1.5) box(x, 6.5, 12.5, 0.08, 1, 0.08, 0x3a2a18);
+for (let z = -11.75; z <= 11.75; z += 1.5) box(17, 6.5, z, 0.08, 1, 0.08, 0x3a2a18);
+// Second-story bedrooms + bathroom (2026-11-11): the second story is
+// bedrooms + balcony + bathroom, not just open walkways. Two bedrooms
+// along the north side (split from the north balcony footprint) and one
+// bathroom on the south side (west part of the south balcony). Walls are
+// the same damask wallpaper as the hall, with dark-wood baseboard trim.
+// The rooms sit on the existing balcony floors (balcW / balcS), so no new
+// floor boxes are needed; the BALC / BALC2 walkable check already holds
+// the player at y=6 inside them. Doors are CLOSED (2026-12-06 redesign —
+// they used to stand open, showing the beds and the bathroom). Furniture:
+// removed in the redesign — the rooms are closed and unfurnished.
+const ROOM_TEX = 'assets/textures/ballroom/ballroom_wall_damask_burgundy_gold_1024.webp';
+const ROOM_DOOR_TEX = 'assets/textures/ballroom/ballroom_door_double_mahogany_1024.webp';
+// --- Bedroom 1 (west): x 5..11, z -14..-12. Door on its south wall at x 7.4..8.6.
+const b1sA = box(6.2, 9, -12, 2.4, 6, 0.2, 0x5a2f22); applyTex(b1sA, ROOM_TEX, 1, 2);
+const b1sB = box(9.8, 9, -12, 2.4, 6, 0.2, 0x5a2f22); applyTex(b1sB, ROOM_TEX, 1, 2);
+const b1sL = box(8, 10.05, -12, 1.2, 3.9, 0.2, 0x5a2f22); applyTex(b1sL, ROOM_TEX, 1, 2); // lintel over the door (opening y 6..8.1)
+const b1w = box(5, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(b1w, ROOM_TEX, 1, 2); // west wall (the balcony west rail now only covers z -12..-10.5)
+// --- Bedroom 2 (east): x 11..15, z -14..-12. Door on its south wall at x 13.4..14.6.
+const b2sA = box(12.2, 9, -12, 2.4, 6, 0.2, 0x5a2f22); applyTex(b2sA, ROOM_TEX, 1, 2);
+const b2sB = box(14.8, 9, -12, 0.4, 6, 0.2, 0x5a2f22); applyTex(b2sB, ROOM_TEX, 1, 2);
+const b2sL = box(14, 10.05, -12, 1.2, 3.9, 0.2, 0x5a2f22); applyTex(b2sL, ROOM_TEX, 1, 2); // lintel over the door (opening y 6..8.1)
+const b2e = box(15, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(b2e, ROOM_TEX, 1, 2); // east wall (the landing x 15..17 is floored over now that the stairs are gone)
+// Partition wall between the bedrooms (x=11, z -14..-12).
+const bPart = box(11, 9, -13, 0.2, 6, 2, 0x5a2f22); applyTex(bPart, ROOM_TEX, 1, 2);
+// --- Bathroom (south, west part): x -6..-2, z 10.5..13.9. Door on its east wall at z 11.6..12.8.
+const baN = box(-4, 9, 10.5, 4, 6, 0.2, 0x5a2f22); applyTex(baN, ROOM_TEX, 1, 2); // north wall (replaces the north rail for x -6..-2)
+const baW = box(-6, 9, 12.2, 0.2, 6, 3.4, 0x5a2f22); applyTex(baW, ROOM_TEX, 1, 2); // west wall (replaces the west rail)
+const baEA = box(-2, 9, 11.05, 0.2, 6, 1.1, 0x5a2f22); applyTex(baEA, ROOM_TEX, 1, 2); // east wall, north of the door
+const baEB = box(-2, 9, 13.35, 0.2, 6, 1.1, 0x5a2f22); applyTex(baEB, ROOM_TEX, 1, 2); // east wall, south of the door
+const baEL = box(-2, 10.05, 12.2, 0.2, 3.9, 1.2, 0x5a2f22); applyTex(baEL, ROOM_TEX, 1, 2); // lintel over the door (opening y 6..8.1)
+// Room baseboards (dark wood, 0.2 tall, 0.01 proud of the wall face it
+// fronts): along the circulation side of the bedroom south walls and the
+// open-balcony side of the bathroom east wall, split around the doorways.
+box(6.2, 6.1, -11.85, 2.4, 0.2, 0.08, 0x3a2410);
+box(9.8, 6.1, -11.85, 2.4, 0.2, 0.08, 0x3a2410);
+box(12.2, 6.1, -11.85, 2.4, 0.2, 0.08, 0x3a2410);
+box(14.8, 6.1, -11.85, 0.4, 0.2, 0.08, 0x3a2410);
+box(-1.85, 6.1, 11.05, 0.08, 0.2, 1.1, 0x3a2410);
+box(-1.85, 6.1, 13.35, 0.08, 0.2, 1.1, 0x3a2410);
+// Room doors, swung open flat against the wall inside each room so the
+// doorways stay clear. Hinge at the west jamb (bedrooms) / north jamb
+// (bathroom); panel 1.2 m wide x 2.1 m tall, mahogany.
+function roomDoor(hx, hz, rotY) {
+  const g = new THREE.Group(); g.position.set(hx, 6, hz); g.rotation.y = rotY; scene.add(g);
+  const p = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.1, 0.08), new THREE.MeshStandardMaterial({ color: 0x3a2a18 }));
+  p.position.set(0.6, 1.05, 0); g.add(p); applyTex(p, ROOM_DOOR_TEX, 1, 1);
+  return g;
+}
+roomDoor(7.4, -12.15, 0); // bedroom 1 — CLOSED (2026-12-06 redesign): the door covers its doorway; the upstairs rooms read as closed, private rooms
+roomDoor(13.4, -12.15, 0); // bedroom 2 — CLOSED (2026-12-06 redesign)
+roomDoor(-2.15, 11.6, -Math.PI / 2); // bathroom, flat against its east wall inside the room
+// --- Bedroom + bathroom furniture (2026-11-11, intake stream 1) ---
+// Floor is y=6; loadProp's y is the group centre, so floor items sit at
+// 6 + targetH/2 and wall-mounted items at their hanging height. Beds run
+// long-axis along x (rotY PI/2 puts the headboard on the west wall); the
+// wardrobe/dresser/vanity fronts face into the room. Nothing is placed in
+// a doorway (bedroom 1 door x 7.4..8.6, bedroom 2 door x 13.4..14.6,
+// bathroom door z 11.6..12.8) or in front of a swung-open door panel.
+// (2026-12-06 redesign: the upstairs rooms are closed and unfurnished —
+// the beds, bathtub, toilet, vanity, wardrobe and dresser are gone. No
+// one can ever go up there (the staircase is gone), and a ballroom does
+// not show a toilet upstairs. The rooms read as closed, private rooms
+// behind their doors.)
+// Exit door (north) + entrance (south): one single double-door texture.
+const exitDoor = box(0, 1.5, -HALL_Z + 0.1, 3, 3, 0.3, 0x2e7d32);
+applyTex(exitDoor, 'assets/textures/ballroom/ballroom_door_double_mahogany_1024.webp', 1, 1);
+// Side doors (2026-11-11, visual only): matching double doors on the east
+// and west walls, in the gaps between the windows. Same 3x3 m size and
+// mahogany texture as the north/south doors; they do not open. West door
+// at z=-3.5 sits between the west windows at z=-7 and z=0; east door at
+// z=3.5 sits between the east windows at z=0 and z=11, clear of the bar
+// (bar spans x 15.5..19.5, z 5.1..6.9; the door spans z 2..5).
+const westDoor = box(-19.9, 1.5, -3.5, 3, 3, 0.3, 0x3a2a18); westDoor.rotation.y = Math.PI / 2;
+applyTex(westDoor, 'assets/textures/ballroom/ballroom_door_double_mahogany_1024.webp', 1, 1);
+const eastDoor = box(19.9, 1.5, 3.5, 3, 3, 0.3, 0x3a2a18); eastDoor.rotation.y = -Math.PI / 2;
+applyTex(eastDoor, 'assets/textures/ballroom/ballroom_door_double_mahogany_1024.webp', 1, 1);
+const entranceDoor = box(0, 1.5, HALL_Z - 0.1, 3, 3, 0.3, 0x3a2a18);
+applyTex(entranceDoor, 'assets/textures/ballroom/ballroom_door_double_mahogany_1024.webp', 1, 1);
+// Chandeliers: 6 now (3 north + 3 south, so the entrance side is no longer
+// dark), brighter — point lights 30 -> 80, distance 22 -> 30. Real
+// chandelier GLBs replace the spheres when loaded; lights stay.
+const CHANDELIERS = [[-10, -4], [0, -1], [10, -4], [-10, 8], [0, 10], [10, 8]];
+const chandelierProc = [];
+CHANDELIERS.forEach(([x, z]) => {
+  const s = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffd97a, emissive: 0xffc94d, emissiveIntensity: 1.2 }));
+  s.position.set(x, 7.5, z); scene.add(s); chandelierProc.push(s);
+  const l = new THREE.PointLight(0xffc94d, 80, 30); l.position.set(x, 7.1, z); scene.add(l);
+});
+gltfLoader.load('assets/props/ballroom_chandelier.glb', (gltf)=>{
+  CHANDELIERS.forEach(([x, z])=>{
+    const g = fitPropGroup(gltf.scene.clone(), 1.65, 2.1, 1.65); if (!g) return;
+    g.position.set(x, 7.5, z); scene.add(g); applyTexToGroup(g, 'assets/textures/ballroom/ballroom_chandelier_crystal_glass_1024.webp');
+  });
+  chandelierProc.forEach((m)=>{ m.visible = false; });
+}, undefined, ()=>{});
+// Bar (east wall) — real bar + bar top GLBs replace the boxes when loaded.
+const barProc = [box(17.5, 0.6, 6, 4, 1.2, 1.5, 0x4a2c14), box(17.5, 1.4, 6, 4, 0.15, 1.8, 0x7a4a22)];
+loadProp('assets/props/ballroom_bar.glb', 17.5, 0.55, 6, 4, 1.1, 0.7, 0, [barProc[0]]);
+loadProp('assets/props/ballroom_bar_top.glb', 17.5, 1.15, 6, 4, 0.1, 0.9, 0, [barProc[1]]);
+// Bar counter texture as a thin top surface over the GLB bar top. If the
+// GLB fails, this plane sits inside the procedural bar top box and is hidden.
+flatPlane(17.5, 1.21, 6, 4, 0.9, 0x6a4a2a, 'assets/textures/ballroom/ballroom_bar_counter_wood_marble_1024.webp', 1, 1);
+// Round tables + chairs (colliders)
+// Real table/chair GLBs replace the procedural ones when loaded; colliders
+// are unchanged, so movement and talk radii do not change. Chairs move in
+// from 2.1 m (for the old 3 m tables) to 1.2 m (for the 1.8 m GLB tables).
+const tables = [[-13, 8], [-13, -9], [13, 9], [-6, 10], [7, -10], [14, -8]];
+const colliders = []; // {x,z,r}
+const tableProc = [], chairProc = [];
+tables.forEach(([x, z]) => {
+  tableProc.push(cyl(x, 0.45, z, 1.5, 1.5, 0.12, 0xf5ead0));
+  tableProc.push(cyl(x, 0.2, z, 0.15, 0.25, 0.4, 0x3a2a18));
+  colliders.push({ x, z, r: 1.9, y: 0 }); // ground floor only — the balcony player at y=6 walks over the tables
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + 0.4;
+    chairProc.push(box(x + Math.cos(a) * 2.1, 0.45, z + Math.sin(a) * 2.1, 0.5, 0.9, 0.5, 0x5a2f22));
+  }
+});
+gltfLoader.load('assets/props/ballroom_table.glb', (gltf)=>{
+  tables.forEach(([x, z])=>{
+    const g = fitPropGroup(gltf.scene.clone(), 1.8, 0.75, 1.8); if (!g) return;
+    g.position.set(x, 0.375, z); scene.add(g);
+    // Linen tablecloth disc on top of the GLB table (top is at 0.75 m).
+    const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.02, 24), new THREE.MeshStandardMaterial({ color: 0xf5ead0 }));
+    cloth.position.set(x, 0.78, z); scene.add(cloth); applyTex(cloth, 'assets/textures/ballroom/ballroom_tablecloth_linen_cream_1024.webp', 1, 1);
+  });
+  tableProc.forEach((m)=>{ m.visible = false; });
+}, undefined, ()=>{});
+gltfLoader.load('assets/props/ballroom_chair.glb', (gltf)=>{
+  tables.forEach(([x, z])=>{
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + 0.4;
+      const cx = x + Math.cos(a) * 1.2, cz = z + Math.sin(a) * 1.2;
+      const g = fitPropGroup(gltf.scene.clone(), 0.57, 1.0, 0.6); if (!g) continue;
+      g.position.set(cx, 0.5, cz); g.rotation.y = Math.atan2(x - cx, z - cz); scene.add(g);
+      applyTexToGroup(g, 'assets/textures/ballroom/ballroom_chair_upholstery_velvet_brocade_1024.webp');
+    }
+  });
+  chairProc.forEach((m)=>{ m.visible = false; });
+}, undefined, ()=>{});
+colliders.push({ x: 17.5, z: 6, r: 2.6, y: 0 }); // bar, ground floor only
+// Balcony colliders (2026-12-06: the straight staircase is removed, so the
+// flight-side colliders are gone with it): balcony railings (yMin) only
+// block up on the balcony, never the player below. Room walls (yMin) only
+// block up on the second story; the door gaps have no colliders.
+// Flight sides: circles along both stringers (x=15 and x=17), r=0.45,
+// spaced 0.7 m so they overlap into a solid wall; the bottom entry
+// (z=-2.1) and top exit (z=-10.5) stay open.
+[5.75, 7.25, 8.75, 10.25, 11.75, 13.25, 14.75, 16.25, 17].forEach((x)=>colliders.push({ x, z: -10.5, r: 0.8, yMin: 5.5 })); // south railing, full edge (gap closed 2026-12-06)
+colliders.push({ x: 5, z: -11.75, r: 0.8, yMin: 5.5 }); // west railing (the z=-13.25 post is inside bedroom 1)
+[-0.75, 0.75, 2.25, 3.75, 5.25].forEach((x)=>colliders.push({ x, z: 10.5, r: 0.8, yMin: 5.5 })); // south balcony north railing (bathroom north wall covers x -6..-2)
+colliders.push({ x: 6, z: 11.25, r: 0.8, yMin: 5.5 }); // south balcony east railing (opening z 12.5..13.9 has none)
+[6.75, 8.25, 9.75, 11.25, 12.75, 14.25, 15.75].forEach((x)=>colliders.push({ x, z: 12.5, r: 0.8, yMin: 5.5 })); // south strip north railing
+for (let z = -11.75; z <= 11.75; z += 1.5) colliders.push({ x: 17, z, r: 0.8, yMin: 5.5 }); // east walkway west railing
+// Bedroom + bathroom wall colliders (2026-11-11): circles along each wall
+// segment, r=0.8, placed so the door gaps stay open (the doorway itself
+// has no collider). y-gated to the second story.
+[5.6, 6.6].forEach((x)=>colliders.push({ x, z: -12, r: 0.8, yMin: 5.5 })); // bedroom 1 south wall, west of its door
+[9.4, 10.6].forEach((x)=>colliders.push({ x, z: -12, r: 0.8, yMin: 5.5 })); // bedroom 1 south wall, east of its door
+[-13.4, -12.4].forEach((z)=>colliders.push({ x: 5, z, r: 0.8, yMin: 5.5 })); // bedroom 1 west wall
+[11.6, 12.6].forEach((x)=>colliders.push({ x, z: -12, r: 0.8, yMin: 5.5 })); // bedroom 2 south wall, west of its door (east stub covered by the east-wall collider)
+[-13.4, -12.4].forEach((z)=>colliders.push({ x: 15, z, r: 0.8, yMin: 5.5 })); // bedroom 2 east wall
+[-13.4, -12.4].forEach((z)=>colliders.push({ x: 11, z, r: 0.8, yMin: 5.5 })); // partition wall between the bedrooms
+[-5.4, -4.2, -3.0].forEach((x)=>colliders.push({ x, z: 10.5, r: 0.8, yMin: 5.5 })); // bathroom north wall
+[11.1, 12.3, 13.5].forEach((z)=>colliders.push({ x: -6, z, r: 0.8, yMin: 5.5 })); // bathroom west wall
+colliders.push({ x: -2, z: 10.9, r: 0.8, yMin: 5.5 }); // bathroom east wall, north of its door
+colliders.push({ x: -2, z: 13.5, r: 0.8, yMin: 5.5 }); // bathroom east wall, south of its door
+// (2026-12-06 redesign: bedroom/bathroom furniture colliders removed
+// with the furniture — the rooms are closed and unfurnished.)
+
+// ---- WorldGen ballroom environment pack (pack 5, 2026-12-01) ----
+// Single Draco GLB (assets/env/ballroom/ballroom.glb, 9.8 MB, 146 meshes)
+// merged from the WorldGen pack: parquet floor, drapes, 6 chandeliers,
+// 10 chairs, 3 bistro tables, grand piano (0000__Mesh at 2.46, 0.51),
+// sideboard (0004__Mesh at -0.28, -10.26).
+// MEASURED (Blender, 2026-12-04): the pack floor IS 25.1 x 28.5 m, but
+// its walls are NOT the room — they form a 17.1 x 12.7 m damask shell
+// (x -8.4..8.9, z -9.3..3.5), only 4.5 m tall, plus a 7.5 x 9.8 m west
+// aisle with a flat tin ceiling at y~4.3, and a railed walkway spanning
+// the shell at y~3.5 with the chandeliers hanging from it. At scale 1.0
+// that shell sat as a smaller room inside the 40 x 28 m room: its walls
+// cut across the dance floor, blocked the NE corner, and (no wall
+// colliders — the pieces are >4 m across) NPCs clipped through them.
+// So the pack is used as furniture + dance floor, NOT as a room: the
+// shell, aisle, walkway, ceiling slabs, and pack windows are hidden by
+// name below (23 meshes); the room keeps its own walls, ceiling
+// (y=11.95), balconies, bar, windows, and paintings. The
+// chandeliers (4 named assemblies + 2 long-chain) stay at ~2 m; their
+// rods/chains end at ~4.5 m in open air — thin, high, reads as hanging
+// lamps. The parquet is plank strips with gaps, so the Oak Subfloor
+// stays as its backing (hiding it stripes the floor black). The group
+// sits 1 cm up so the parquet clears the room floor without z-fighting.
+// Omitted from the pack: the spiral stair (the room's own straight NE
+// staircase was removed 2026-12-06; the pack stair rose only ~2.3 m to
+// nowhere) and the
+// pressed-tin ceiling (4.5 m up, below the y=6 balconies — it would
+// block balcony sightlines).
+// This block is byte-identical in all three ballroom pages — the room is
+// one room, only mission/player logic differs.
+function addPackColliders(group, floorY) {
+  // Auto-colliders from the pack's own geometry, adapted from the mall's
+  // addPackColliders for this pack's makeup. The mall rule (tall + wide)
+  // would turn the room-spanning drapes and walnut moulding (up to 17 m
+  // across) into 6 m blockers over the whole dance floor, and would miss
+  // the low bistro tables and chairs entirely. So: a mesh becomes a
+  // ground-floor circle collider only when it starts at the floor, is at
+  // least 0.35 m tall, and is at most 4 m across (real furniture, not
+  // architectural trim). Dark Iron is skipped by name — it is a large open
+  // framework the chairs and piano sit inside, not a solid blocker.
+  // Hanging decor (chandeliers, drops) starts above the floor and is
+  // skipped; flat rugs/floor slabs are too short. Colliders within 0.5 m
+  // of a mission-critical spot (cats' waypoints, guests, bar,
+  // door, player start) are skipped so the photo mission stays reachable,
+  // and overlapping circles dedupe within 0.8 m (the chair parts of one
+  // chair merge into a single collider).
+  group.updateMatrixWorld(true);
+  const bb = new THREE.Box3();
+  const added = [];
+  const KEEP_CLEAR = [
+    [-17, 11], [0, 14], [17.5, 6], [0, 8], // Margo, door, bar, player start
+    [-12, 8], [6, -10], [-8, -3], // guests Vickie, Eric, Kristen
+    [4, 8], [7, 9], [5, 5], [-5, 9], [10, 2], [-3, 10], // Moxie waypoints
+    [-1, -7], [2, -6], [-2, -4], [-8, -8], [6, -3], [-6, 2], // Mabel waypoints
+  ];
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!o.visible) return; // hidden pack architecture (shell/aisle/walkway) never blocks
+    if (/dark iron/i.test(o.name)) return;
+    bb.setFromObject(o);
+    const size = new THREE.Vector3(); bb.getSize(size);
+    const c = new THREE.Vector3(); bb.getCenter(c);
+    const bottomRel = bb.min.y - floorY;
+    if (bottomRel > 0.5) return; // hanging decor
+    if (size.y < 0.35) return; // flat (rug, floor slab, thin panel)
+    if (Math.min(size.x, size.z) < 0.25) return; // too thin to block
+    if (Math.max(size.x, size.z) > 4.0) return; // architectural trim / drapes spanning the room
+    const r = Math.max(0.5, Math.min(2.0, 0.5 * Math.max(size.x, size.z)));
+    for (const [kx, kz] of KEEP_CLEAR) {
+      if (Math.hypot(c.x - kx, c.z - kz) < r + 0.5) return;
+    }
+    for (const a of added) {
+      if (Math.hypot(c.x - a.x, c.z - a.z) < 0.8) return;
+    }
+    added.push({ x: c.x, z: c.z, r });
+    colliders.push({ x: c.x, z: c.z, r, y: 0 }); // ground floor only — the balcony player at y=6 walks over the pack furniture
+  });
+}
+// ---- Pack furniture repositioning (2026-12-06) ----
+// Measured from the GLB's own accessor bounds (Draco-compressed, so sizes
+// come from the JSON min/max): the grand piano (0000__Mesh) is 1.30 x 1.11
+// x 1.12 m at (2.46, 0.51); the 3 bistro tables are 0.46 x 0.42 x 0.45 m;
+// the 10 chairs are 0.40 x 0.57 x 0.40 m — all of them in a diagonal line
+// across the dance floor, doll-sized next to the 1.8 m characters. A real
+// grand piano is ~2.7 m long, a real chair ~0.95 m tall, a bistro table
+// ~0.7 m across and ~0.75 m tall. So: the piano scales up to 2.73 x 1.11
+// x 1.51 m and moves to the NE corner against the north wall (13.5, -12.0);
+// (2026-12-06 redesign: the 3 bistro tables + 10 chairs are HIDDEN — they
+// read as doll-sized even scaled up, and the room's own 1.8 m round tables
+// are the seating now. So only the piano is repositioned here.) The
+// sideboard stays where the pack put it (north wall, sensible already).
+// Each piece is re-parented into a group centred on its measured centre,
+// so scale/rotation act about the piece, not the pack origin.
+function packPieceGroup(g, names, center, to, scale, rotY) {
+  const grp = new THREE.Group();
+  grp.position.set(to[0], to[1], to[2]);
+  grp.scale.set(scale[0], scale[1], scale[2]);
+  grp.rotation.y = rotY || 0;
+  const found = [];
+  g.traverse((o) => { if (o.isMesh && names.includes(o.name)) found.push(o); });
+  if (!found.length) return;
+  for (const m of found) { m.position.set(-center[0], -center[1], -center[2]); grp.add(m); }
+  g.add(grp);
+}
+function adjustBallroomPackFurniture(g) {
+  // Piano: 1.30 x 1.11 x 1.12 m -> 2.73 x 1.11 x 1.51 m, NE corner.
+  // (Bistro tables + chairs are hidden in the pack hide list — see above.)
+  packPieceGroup(g, ['0000__Mesh'], [2.46, 0.56, 0.51], [13.5, 0.56, -12.0], [2.1, 1.0, 1.35], 0);
+}
+function loadEnvPack(path, opts) {
+  gltfLoader.load(path, (gltf) => {
+    const g = new THREE.Group();
+    g.add(gltf.scene);
+    // Hide pack architecture by name (see header comment): the pack's
+    // wall shell / aisle / walkway / ceiling slabs are a smaller room
+    // that does not fit this room — only its furniture and floor show.
+    // Names match lowercase with underscores as spaces (three.js mesh
+    // names use underscores, e.g. Blue_Evening).
+    if (opts.hide) {
+      const norm = (t) => t.toLowerCase().replace(/_/g, ' ');
+      g.traverse((o) => {
+        if (o.isMesh && opts.hide.some((h) => norm(o.name).includes(norm(h)))) o.visible = false;
+      });
+    }
+    if (opts.adjust) opts.adjust(g);
+    g.scale.setScalar(opts.scale || 1);
+    if (opts.rotY) g.rotation.y = opts.rotY;
+    g.position.set(opts.x, opts.y, opts.z);
+    scene.add(g);
+    if (opts.colliderFloorY !== undefined) addPackColliders(g, opts.colliderFloorY);
+    if (opts.onSettle) opts.onSettle();
+  }, undefined, () => { if (opts.onSettle) opts.onSettle(); });
+}
+// Ballroom pack (ground floor). Pack floor at local y=0, so the group sits
+// 0.01 m up to put the parquet just above the room floor (no z-fighting).
+// Auto-colliders: piano, sideboard, wrought filigree (the bistro tables
+// + chairs are hidden in the redesign — see the hide list).
+roomAssetStart(); loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.01, z: 0, colliderFloorY: 0, adjust: adjustBallroomPackFurniture, onSettle: roomAssetSettle, hide: [
+  'burgundy damask', 'walnut moulding', 'walnut joinery', 'ochre cornice', // main wall shell (17.1 x 12.7 m)
+  'aisle damask', 'walnut trim', 'raised walnut', 'gilt capital', 'aisle tin', 'column plaster', 'fluted aisle column', 'moulded capital', // west aisle + colonnade + ceiling slabs
+  'dark iron', 'gilt tin relief', 'gallery iron', // railed walkway framework
+  'blue evening', // pack windows (the room has its own)
+  'turned crystal column', 'crystal drops', 'bronze candle cups', 'eight lit candles', 'canopy and hanging rod', // pack chandeliers (hang at ~2 m, head height; the room has its own, raised)
+  '0005', '0006', // floating half-height pack pieces (y 2-4.7 m, reach neither floor nor ceiling)
+  'Table Pedestal', 'Pleated Brocade Drape', // bistro tables — doll-sized; the room's own round tables are the seating
+  'Padded Velvet Seat', 'Carved Seat Frame', 'Tuft Buttons', 'Sweep Taper Leg', 'Shield Back', // bistro chairs — doll-sized
+] });
+
+// ---- Ballroom visual upgrades (2026-11-17) ----
+// West-wall buffet, balcony tables, gold arch over the north exit door,
+// and candles. Procedural geometry (no real GLBs exist for these pieces).
+// This block is byte-identical in all three ballroom pages — the room is
+// one room, only mission/player logic differs. The dance-floor centerpiece
+// and the procedural balcony-guest mannequins were removed in the 2026-12-06
+// redesign (clear dance floor; no fake people). The buffet and balcony
+// tables get colliders like the bar and round tables. One new PointLight
+// (buffet); balcony candles are emissive only, near the chandeliers.
+{
+  const VGOLD = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.7, roughness: 0.35 });
+  const VBRASS = new THREE.MeshStandardMaterial({ color: 0x8a6b2f, metalness: 0.85, roughness: 0.35 });
+  const VCREAM = new THREE.MeshStandardMaterial({ color: 0xf5ead0, roughness: 0.85 });
+  const VWAX = new THREE.MeshStandardMaterial({ color: 0xfff6dd, roughness: 0.6 });
+  const VFLAME = new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0xff9a1f, emissiveIntensity: 2.2 });
+  const VSILVER = new THREE.MeshStandardMaterial({ color: 0xc0c0c0, metalness: 0.8, roughness: 0.3 });
+  const VGLASS = new THREE.MeshStandardMaterial({ color: 0xbfd8ea, transparent: true, opacity: 0.65, roughness: 0.1 });
+  function vMesh(geo, mat, x, y, z, ry) {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
+    if (ry) m.rotation.y = ry; scene.add(m); return m;
+  }
+  function vCandle(x, y, z, h) {
+    // Wax stick standing on the surface at y, flame on top.
+    vMesh(new THREE.CylinderGeometry(0.02, 0.022, h, 10), VWAX, x, y + h / 2, z);
+    const f = vMesh(new THREE.SphereGeometry(0.028, 10, 8), VFLAME, x, y + h + 0.03, z);
+    f.scale.y = 1.5;
+  }
+  function vCandelabra(x, y, z, n) {
+    // Brass stem + foot with n candles in a ring and one tall centre candle.
+    vMesh(new THREE.CylinderGeometry(0.09, 0.06, 0.03, 12), VBRASS, x, y + 0.015, z);
+    vMesh(new THREE.CylinderGeometry(0.02, 0.035, 0.28, 10), VBRASS, x, y + 0.14, z);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + 0.4;
+      vCandle(x + Math.cos(a) * 0.09, y + 0.28, z + Math.sin(a) * 0.09, 0.12);
+    }
+    vCandle(x, y + 0.28, z, 0.16);
+  }
+  function vBalconyTable(x, z) {
+    // Small round side table + candle on the balcony floor (y=6).
+    cyl(x, 6.03, z, 0.2, 0.22, 0.06, 0x3a2a18);
+    cyl(x, 6.4, z, 0.05, 0.08, 0.7, 0x3a2a18);
+    cyl(x, 6.78, z, 0.35, 0.35, 0.05, 0xf5ead0);
+    vCandle(x, 6.81, z, 0.12);
+    colliders.push({ x, z, r: 0.5, yMin: 5.5 });
+  }
+
+  // 1. Dance floor kept clear (2026-12-06 redesign): the old pedestal +
+  // flowers + candelabra centerpiece at (0, -1) sat in the middle of the
+  // dance floor. Removed — the floor is the stage, and the centre
+  // chandelier above it is the focal point now.
+
+  // 2. Buffet table, west wall (x -19, z 0..6): dark-wood table with a
+  // cream cloth top + front drape, silver platters, tureens, glasses,
+  // and two candelabras. The west window at z=0 starts at y 1.4, above
+  // the 0.95 m buffet, so the glass is unobstructed; the painting at
+  // z=3.5 hangs above the buffet like a sideboard picture.
+  box(-19.0, 0.45, 3, 0.9, 0.9, 6, 0x4a2c14);
+  box(-19.0, 0.92, 3, 1.0, 0.06, 6.1, 0xf5ead0); // cloth top, slight overhang
+  box(-18.52, 0.48, 3, 0.04, 0.9, 6.05, 0xf5ead0); // cloth front drape
+  [1, 3, 5].forEach((z)=>{
+    cyl(-19.0, 0.98, z, 0.26, 0.26, 0.06, 0xc0c0c0); // silver platter
+    const dome = vMesh(new THREE.SphereGeometry(0.13, 14, 10), VSILVER, -19.0, 1.02, z);
+    dome.scale.y = 0.6;
+  });
+  [2, 4].forEach((z)=>{ // tureens
+    vMesh(new THREE.SphereGeometry(0.13, 14, 10), VCREAM, -19.0, 1.06, z);
+    vMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10), VBRASS, -19.0, 1.18, z);
+  });
+  [[-18.8, 0.6], [-19.2, 1.6], [-18.8, 2.4], [-19.2, 3.6], [-18.8, 4.6], [-19.2, 5.5]].forEach(([x, z])=>{
+    vMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.13, 10), VGLASS, x, 1.015, z);
+  });
+  vCandelabra(-19.0, 0.95, 0.5, 3);
+  vCandelabra(-19.0, 0.95, 5.5, 3);
+  const buffetLight = new THREE.PointLight(0xffc94d, 12, 8);
+  buffetLight.position.set(-18.2, 2.0, 3); scene.add(buffetLight);
+  colliders.push({ x: -19, z: 1.5, r: 1.4, y: 0 });
+  colliders.push({ x: -19, z: 4.5, r: 1.4, y: 0 });
+
+  // 3. Balcony tables (2026-12-06 redesign: the procedural balcony-guest
+  // mannequins are gone — they read as fake people. The balconies are
+  // clean, empty galleries now). Small round tables with a candle each.
+  vBalconyTable(15.6, -13.5); // north strip pocket, clear of the walkway step
+  vBalconyTable(2, 12.8); // south balcony
+
+  // 5. Gold arch over the north exit door (x=0 is the door, so a mirror
+  // there would cover the exit — the arch frames it instead): gold
+  // pilasters flanking the door, a lintel, a half-torus arch, keystone.
+  vMesh(new THREE.BoxGeometry(0.3, 3.2, 0.12), VGOLD, -1.65, 1.6, -13.88);
+  vMesh(new THREE.BoxGeometry(0.3, 3.2, 0.12), VGOLD, 1.65, 1.6, -13.88);
+  vMesh(new THREE.BoxGeometry(3.9, 0.3, 0.12), VGOLD, 0, 3.35, -13.88);
+  vMesh(new THREE.TorusGeometry(1.8, 0.1, 8, 32, Math.PI), VGOLD, 0, 3.5, -13.88);
+  vMesh(new THREE.BoxGeometry(0.32, 0.55, 0.16), VGOLD, 0, 5.32, -13.88);
+}
+
+
+// ---------- animation retarget (world-space delta, from index.html) ----------
+const PLAIN_TO_MIX = { hips:'mixamorig:Hips', spine:'mixamorig:Spine', spine1:'mixamorig:Spine1',
+  spine2:'mixamorig:Spine2', neck:'mixamorig:Neck', head:'mixamorig:Head', headtop_end:'mixamorig:HeadTop_End' };
+for (const [side, pre] of [['L','Left'],['R','Right']]) {
+  PLAIN_TO_MIX[`shoulder.${side}`]=`mixamorig:${pre}Shoulder`;
+  PLAIN_TO_MIX[`arm.${side}`]=`mixamorig:${pre}Arm`;
+  PLAIN_TO_MIX[`forearm.${side}`]=`mixamorig:${pre}ForeArm`;
+  PLAIN_TO_MIX[`hand.${side}`]=`mixamorig:${pre}Hand`;
+  PLAIN_TO_MIX[`upleg.${side}`]=`mixamorig:${pre}UpLeg`;
+  PLAIN_TO_MIX[`leg.${side}`]=`mixamorig:${pre}Leg`;
+  PLAIN_TO_MIX[`foot.${side}`]=`mixamorig:${pre}Foot`;
+  PLAIN_TO_MIX[`toebase.${side}`]=`mixamorig:${pre}ToeBase`;
+  PLAIN_TO_MIX[`toe_end.${side}`]=`mixamorig:${pre}Toe_End`;
+  for (const f of ['thumb','index','middle','ring','pinky'])
+    for (let i=1;i<=4;i++) PLAIN_TO_MIX[`hand${f}${i}.${side}`]=`mixamorig:${pre}Hand${f[0].toUpperCase()+f.slice(1)}${i}`;
+}
+const normName = n => n.replace(/[^a-zA-Z0-9_]/g, '');
+const NORM_MAP = {};
+for (const [plain, mix] of Object.entries(PLAIN_TO_MIX)) {
+  NORM_MAP[normName(plain)] = normName(mix);
+  NORM_MAP[normName(mix)] = normName(plain);
+}
+const isBoneLike = o => o.isBone || /^mixamorig/i.test(o.name);
+
+function snapshotRest(model) {
+  model.updateMatrixWorld(true);
+  const rest = new Map();
+  model.traverse(o => {
+    if (!o.isBone) return;
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    const pq = new THREE.Quaternion();
+    if (o.parent) o.parent.getWorldQuaternion(pq);
+    rest.set(normName(o.name), { bone: o, worldQ: wq, worldP: wp, parentWorldQ: pq,
+      parent: o.parent && o.parent.isBone ? normName(o.parent.name) : null });
+  });
+  return rest;
+}
+
+function retargetClip(model, restPose, entry) {
+  const src = entry.scene;
+  if (!entry.srcRest) {
+    entry.srcRest = [];
+    src.traverse(o => { if (isBoneLike(o)) entry.srcRest.push(
+      { bone: o, q: o.quaternion.clone(), p: o.position.clone() }); });
+  } else {
+    for (const r of entry.srcRest) { r.bone.quaternion.copy(r.q); r.bone.position.copy(r.p); }
+  }
+  src.updateMatrixWorld(true);
+  const srcBones = new Map(), srcRest = new Map();
+  src.traverse(o => {
+    if (!isBoneLike(o)) return;
+    srcBones.set(normName(o.name), o);
+    const wq = new THREE.Quaternion(), wp = new THREE.Vector3();
+    o.getWorldQuaternion(wq); o.getWorldPosition(wp);
+    srcRest.set(normName(o.name), { worldQ: wq, worldP: wp });
+  });
+  const pairs = [], seen = new Set();
+  const visit = (norm) => {
+    if (seen.has(norm)) return; seen.add(norm);
+    const rest = restPose.get(norm);
+    if (!rest) return;
+    if (rest.parent) visit(rest.parent);
+    const srcNorm = srcBones.has(norm) ? norm : NORM_MAP[norm];
+    if (srcNorm && srcBones.has(srcNorm)) pairs.push({ norm, srcNorm, rest });
+  };
+  for (const norm of restPose.keys()) visit(norm);
+  if (!pairs.length) return null;
+  const hipsPair = pairs.find(p => /hips$/i.test(p.rest.bone.name));
+  const srcMixer = new THREE.AnimationMixer(src);
+  const srcAction = srcMixer.clipAction(entry.clip);
+  srcAction.play();
+  const dur = entry.clip.duration;
+  const frames = Math.max(2, Math.min(1200, Math.round(dur * 30) + 1));
+  const times = [], quatValues = new Map(pairs.map(p => [p.norm, []])), hipsPos = [];
+  const scale = hipsPair && Math.abs(srcRest.get(hipsPair.srcNorm).worldP.y) > 1e-6
+    ? Math.abs(hipsPair.rest.worldP.y / srcRest.get(hipsPair.srcNorm).worldP.y) : 1;
+
+  for (let i = 0; i < frames; i++) {
+    const t = dur * i / (frames - 1);
+    times.push(t);
+    srcAction.time = t; srcMixer.update(0);
+    src.updateMatrixWorld(true);
+    const tgtWorldQ = new Map();
+    for (const p of pairs) {
+      const srcBone = srcBones.get(p.srcNorm);
+      const srcWQ = new THREE.Quaternion(); srcBone.getWorldQuaternion(srcWQ);
+      const delta = srcWQ.multiply(srcRest.get(p.srcNorm).worldQ.clone().invert());
+      const desiredWorldQ = delta.multiply(p.rest.worldQ.clone());
+      tgtWorldQ.set(p.norm, desiredWorldQ);
+      const parentQ = p.rest.parent && tgtWorldQ.has(p.rest.parent)
+        ? tgtWorldQ.get(p.rest.parent) : p.rest.parentWorldQ;
+      const localQ = parentQ.clone().invert().multiply(desiredWorldQ);
+      quatValues.get(p.norm).push(localQ.x, localQ.y, localQ.z, localQ.w);
+      if (p === hipsPair) {
+        const srcWP = new THREE.Vector3(); srcBone.getWorldPosition(srcWP);
+        const d = srcWP.sub(srcRest.get(p.srcNorm).worldP).multiplyScalar(scale);
+        // full original hips X/Z travel preserved (Kyle, Dec 24);
+        // thriller.js carry offsets chain the parts with no snap
+        const worldP = p.rest.worldP.clone().add(d);
+        const parent = p.rest.bone.parent;
+        const localP = parent ? parent.worldToLocal(worldP.clone()) : worldP;
+        hipsPos.push(localP.x, localP.y, localP.z);
+      }
+    }
+  }
+  srcAction.stop();
+  const tracks = pairs.map(p => new THREE.QuaternionKeyframeTrack(
+    p.rest.bone.name + '.quaternion', times, quatValues.get(p.norm)));
+  if (hipsPair) tracks.push(new THREE.VectorKeyframeTrack(
+    hipsPair.rest.bone.name + '.position', times, hipsPos));
+  return new THREE.AnimationClip(entry.clip.name, dur, tracks);
+}
+
+
+
+// ---- Cast: real ballroom assets, loaded exactly as ballroom.html
+// loads them (Mixamo FBX + single basecolor texture) ----
+const fbxLoader = new FBXLoader();
+function fitCharacter(obj, height) {
+  obj.traverse((o)=>{ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  let bb = new THREE.Box3().setFromObject(obj); const size = new THREE.Vector3(); bb.getSize(size);
+  if (!size.y) return;
+  obj.scale.setScalar(height / size.y);
+  bb = new THREE.Box3().setFromObject(obj); const c = new THREE.Vector3(); bb.getCenter(c);
+  obj.position.set(-c.x, -bb.min.y, -c.z);
+}
+function applyBasecolor(obj, texPath) {
+  if (!texPath) return;
+  const tex = texLoader.load(texPath);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  obj.traverse((o)=>{ if (o.isMesh) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach((m)=>{ m.map = tex; m.color.set(0xffffff); m.needsUpdate = true; }); } });
+}
+const HOME_Z = -3.2; // front row home; full travel carries them ~7.8 forward
+const CAST = [
+  { name:'Kyle', model:'assets/characters/Kyle_undercover.fbx', tex:'', turn:0, x:-0.55, dz:0, offset:0,
+    clips:{ casual:'assets/animations/Talking.fbx', argue:'assets/animations/Pointing_Forward.fbx', ending:'assets/animations/Shrugging.fbx', laugh:'assets/animations/Being_Cocky.fbx' } },
+  { name:'Rochelle', model:'assets/characters/Rochelle_undercover.fbx', tex:'assets/characters/textures/Rochelle_basecolor.jpg', turn:0, x:0.55, dz:0, offset:0,
+    clips:{ casual:'assets/animations/Waving.fbx', argue:'assets/animations/Shaking_Head_No.fbx', ending:'assets/animations/Looking_Around.fbx', laugh:'assets/animations/Female_Salsa_Dancing.fbx' } },
+  { name:'Vickie', model:'assets/characters/Vickie.fbx', tex:'assets/characters/textures/Vickie_basecolor.png', turn:0, x:-2.7, dz:-1.45, offset:0.04,
+    clips:{ casual:'assets/animations/Bow_1046932.fbx', argue:'assets/animations/Talking.fbx', ending:'assets/animations/Looking_Around_2.fbx', laugh:'assets/animations/Waving.fbx' } },
+  { name:'Eric', model:'assets/characters/Eric.fbx', tex:'assets/characters/textures/Eric_basecolor.png', turn:0, x:-0.9, dz:-1.45, offset:0.02,
+    clips:{ casual:'assets/animations/Standing_Idle.fbx', argue:'assets/animations/Being_Cocky.fbx', ending:'assets/animations/Looking_Around.fbx', laugh:'assets/animations/Salsa_Dancing_Twirl_And_Clap.fbx' } },
+  { name:'Kristen', model:'assets/characters/Kristen.fbx', tex:'assets/characters/textures/Kristen_basecolor.png', turn:0, x:0.9, dz:-1.45, offset:0.03,
+    clips:{ casual:'assets/animations/Talking.fbx', argue:'assets/animations/Pointing_Forward.fbx', ending:'assets/animations/Shrugging.fbx', laugh:'assets/animations/Salsa_Dancing_Side_To_Side.fbx' } },
+  { name:'Donald', model:'assets/characters/Donald.fbx', tex:'assets/characters/textures/Donald_basecolor.png', turn:0, x:2.7, dz:-1.45, offset:0.06,
+    clips:{ casual:'assets/animations/Drunk_Idle.fbx', argue:'assets/animations/Drunk_Stumbling_Walking.fbx', ending:'assets/animations/Drunk_Idle.fbx', laugh:'assets/animations/Talking.fbx' } },
+];
+async function loadModel(entry) {
+  const obj = await fbxLoader.loadAsync(entry.model);
+  fitCharacter(obj, 1.8);
+  obj.rotation.y = entry.turn || 0;
+  applyBasecolor(obj, entry.tex);
+  const wrap = new THREE.Group();
+  wrap.add(obj);
+  wrap.position.set(entry.x, CHAR_LIFT, HOME_Z + entry.dz);
+  wrap.updateMatrixWorld(true);
+  let hips = null;
+  obj.traverse(o => { if (!hips && o.isBone && /hips$/i.test(o.name)) hips = o; });
+  const homeHips = hips ? hips.getWorldPosition(new THREE.Vector3()) : wrap.position.clone();
+  return { wrap, model: obj, hips, homeHips, home: wrap.position.clone(),
+           mixer: new THREE.AnimationMixer(obj), rest: snapshotRest(obj) };
+}
+const clipCache = {};
+async function loadClip(file) {
+  if (clipCache[file]) return clipCache[file];
+  let entry = null;
+  if (file.endsWith('.glb')) {
+    const g = await gltfLoader.loadAsync(file);
+    entry = g.animations && g.animations[0] ? { scene: g.scene, clip: g.animations[0] } : null;
+  } else {
+    const obj = await fbxLoader.loadAsync(file);
+    entry = obj.animations && obj.animations[0] ? { scene: obj, clip: obj.animations[0] } : null;
+  }
+  clipCache[file] = entry;
+  return entry;
+}
+const thriller = createBallroomThriller({ THREE, scene, cast: CAST, loadModel, loadClip, retargetClip });
+const music = createBallroomThrillerMusic();
+
+// ---- Show lighting: chandeliers dim cool for the groove, flare
+// warm for the finale; moonlight through the night windows and a
+// follow spot on the formation while they dance ----
+const chandelierLights = [], roomLights = [];
+scene.traverse(o => {
+  if (o.isPointLight) chandelierLights.push({ light: o, base: o.intensity });
+  else if (o.isAmbientLight || o.isHemisphereLight) roomLights.push({ light: o, base: o.intensity });
+});
+const moonlight = new THREE.DirectionalLight(0xbdd2f2, 0);
+moonlight.position.set(7, 9, -11);
+scene.add(moonlight);
+const spot = new THREE.SpotLight(0xffe2b8, 0, 30, 0.62, 0.55, 1.2);
+spot.position.set(0, 7.6, HOME_Z + 3);
+scene.add(spot); scene.add(spot.target);
+let dimK = 0, endingK = 0, ambT = 0;
+function updateAmbience(dt) {
+  ambT += dt;
+  const groove = director.part && director.part.startsWith('thriller_part');
+  dimK += ((groove ? 1 : 0) - dimK) * Math.min(1, dt * 1.6);
+  const flare = endingK;
+  for (const { light, base } of chandelierLights)
+    light.intensity = base * (1 - 0.58 * dimK + 0.85 * flare) * (1 + 0.03 * Math.sin(ambT * 7 + light.position.x));
+  for (const { light, base } of roomLights)
+    light.intensity = base * (1 - 0.42 * dimK + 0.35 * flare);
+  moonlight.intensity = 1.5 * dimK + 0.5 * flare;
+  const pos = thriller.positions();
+  if (pos.length) {
+    let cx = 0, cz = 0;
+    for (const p of pos) { cx += p.hipsX; cz += p.hipsZ; }
+    cx /= pos.length; cz /= pos.length;
+    spot.target.position.set(cx, 1, cz);
+    spot.position.set(cx, 7.6, cz + 3.2);
+  }
+  spot.intensity = 260 * dimK + 140 * flare;
+  updateConfetti(dt);
+  updateMist(dt);
+}
+// Low mist drifting across the dance floor while the groove plays.
+const mists = [];
+{
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const rg = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+  rg.addColorStop(0, 'rgba(220,230,250,.55)'); rg.addColorStop(1, 'rgba(220,230,250,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  for (let i = 0; i < 14; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false }));
+    sp.position.set((Math.random() - .5) * 13, 0.35 + Math.random() * 0.7, HOME_Z - 2 + Math.random() * 10);
+    const s = 3.2 + Math.random() * 3.4; sp.scale.set(s, s * 0.42, 1);
+    scene.add(sp);
+    mists.push({ sp, speed: 0.12 + Math.random() * 0.22, phase: Math.random() * 7, baseOp: 0.045 + Math.random() * 0.05 });
+  }
+}
+function updateMist(dt) {
+  for (const m of mists) {
+    m.sp.position.x += m.speed * dt;
+    if (m.sp.position.x > 8) m.sp.position.x = -8;
+    m.sp.material.opacity = m.baseOp * dimK * (0.8 + 0.2 * Math.sin(ambT * 0.5 + m.phase)) + m.baseOp * endingK * 0.6;
+  }
+}
+// Indoor finale: confetti cannons instead of fireworks — concentrated
+// at the end of Part 4 and the first seconds of the alive ending.
+const CONFETTI_N = 1100;
+const confetti = { alive: 0, bursts: 0, timer: 0 };
+let confettiPts = null, confettiVel = null, confettiLife = null;
+{
+  const pos = new Float32Array(CONFETTI_N * 3);
+  const col = new Float32Array(CONFETTI_N * 3);
+  const palette = [[0.91,0.64,0.24],[0.96,0.93,0.85],[0.49,0.83,0.78],[0.55,0.16,0.24],[0.85,0.72,0.35]];
+  for (let i = 0; i < CONFETTI_N; i++) {
+    pos[i*3+1] = -5;
+    const c = palette[i % palette.length];
+    col[i*3] = c[0]; col[i*3+1] = c[1]; col[i*3+2] = c[2];
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  confettiPts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.055, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false }));
+  confettiPts.frustumCulled = false;
+  scene.add(confettiPts);
+  confettiVel = new Float32Array(CONFETTI_N * 3);
+  confettiLife = new Float32Array(CONFETTI_N);
+}
+let confettiCursor = 0;
+function burstConfetti(big = 1) {
+  const pos = thriller.positions();
+  let cx = 0, cz = HOME_Z;
+  if (pos.length) { cx = pos.reduce((s,p)=>s+p.hipsX,0)/pos.length; cz = pos.reduce((s,p)=>s+p.hipsZ,0)/pos.length; }
+  const n = Math.round(150 * big);
+  const arr = confettiPts.geometry.attributes.position.array;
+  for (let k = 0; k < n; k++) {
+    const i = confettiCursor; confettiCursor = (confettiCursor + 1) % CONFETTI_N;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    arr[i*3] = cx + side * (2.6 + Math.random() * 1.6);
+    arr[i*3+1] = 0.4 + Math.random() * 0.5;
+    arr[i*3+2] = cz + (Math.random() - .5) * 2.4;
+    confettiVel[i*3] = -side * (0.7 + Math.random() * 1.5);
+    confettiVel[i*3+1] = 3.4 + Math.random() * 2.4;
+    confettiVel[i*3+2] = (Math.random() - .5) * 1.4;
+    confettiLife[i] = 2.6 + Math.random() * 1.8;
+  }
+  confetti.bursts++;
+  music.sfx('pop', { big });
+}
+function updateConfetti(dt) {
+  const endingElapsed = director.part === 'alive_ending' ? Math.max(0, (director.partDur || 0) - (director.remain || 0)) : 0;
+  const finale = begun && ((director.last && director.remain < 3.8) || (director.part === 'alive_ending' && endingElapsed < 8));
+  if (finale) {
+    confetti.timer -= dt;
+    if (confetti.timer <= 0) {
+      if (director.last) { burstConfetti(1.4); confetti.timer = 0.55 + Math.random() * 0.3; }
+      else if (endingElapsed < 4.5) { burstConfetti(1.5); if (Math.random() < .7) burstConfetti(1.1); confetti.timer = .3 + Math.random() * .2; }
+      else { burstConfetti(0.8); confetti.timer = .8 + Math.random() * .5; }
+    }
+  }
+  const arr = confettiPts.geometry.attributes.position.array;
+  let alive = 0;
+  for (let i = 0; i < CONFETTI_N; i++) {
+    if (confettiLife[i] <= 0) continue;
+    confettiLife[i] -= dt;
+    if (confettiLife[i] <= 0) { arr[i*3+1] = -5; continue; }
+    alive++;
+    confettiVel[i*3+1] -= 2.1 * dt;                    // paper falls slow
+    confettiVel[i*3] *= (1 - 0.55 * dt);
+    confettiVel[i*3+2] *= (1 - 0.55 * dt);
+    arr[i*3] += (confettiVel[i*3] + Math.sin(ambT * 6 + i) * 0.35) * dt;
+    arr[i*3+1] += confettiVel[i*3+1] * dt;
+    arr[i*3+2] += confettiVel[i*3+2] * dt;
+    if (arr[i*3+1] < 0.03) { arr[i*3+1] = 0.03; confettiVel[i*3+1] = 0; }
+  }
+  confetti.alive = alive;
+  confettiPts.geometry.attributes.position.needsUpdate = true;
+}
+
+// ---- Camera director (Wildberry's, re-aimed at the ballroom cast):
+// every angle keeps its featured dancers centered on their live
+// centroid, dissolves smoothly across the musical accent, side shot
+// arcs and pans across the row. Camera stays inside the room. ----
+// Actor indices: 0 Kyle, 1 Rochelle, 2 Vickie, 3 Eric, 4 Kristen, 5 Donald.
+const PART_OFFSETS = { alive_intro:0, thriller_idle:0, thriller_part_1:16.248, thriller_part_2:46.248, thriller_part_3:65.248, thriller_part_4:90.748, alive_ending:128 };
+const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+function shotPresets() {
+  const a = innerWidth / Math.max(1, innerHeight);
+  const k = a < 0.6 ? 1.18 : a < 0.75 ? 1.12 : a < 1.1 ? 1.18 : 1.05;
+  const c = a < 0.6 ? 1.25 : a < 0.75 ? 1.15 : 1;
+  const d = a < 0.6 ? 1.5 : a < 0.75 ? 1.3 : 1.05;
+  const sideK = a < 0.6 ? 1.35 : a < 0.75 ? 1.2 : 1;
+  const sideZ = a < 0.6 ? 7.6 : a < 0.75 ? 7.0 : 7.2;
+  const pan = a < 0.6 ? .42 : a < 0.75 ? .52 : .68;
+  const ALL = [0,1,2,3,4,5];
+  return {
+    wide:     { p:[0,1.9,HOME_Z+8.1*k],    q:[0,2.05,HOME_Z+7.6*k],  look:[0,.95,HOME_Z-.55], actors:ALL },
+    wideLow:  { p:[-1.7,.85,HOME_Z+7.6*k], q:[-.85,1.05,HOME_Z+7.3*k], look:[0,1.1,HOME_Z-.55], actors:ALL },
+    wideHigh: { p:[3.0,3.4,HOME_Z+7.3*k],  q:[1.5,2.9,HOME_Z+7.0*k], look:[0,.8,HOME_Z-.55], actors:ALL },
+    wideOrbit:{ p:[-3.6,2.1,HOME_Z+6.5*k], q:[3.6,2.1,HOME_Z+6.5*k], look:[0,.95,HOME_Z-.55], actors:ALL },
+    sideWide: { p:[-3.9*sideK,1.85,HOME_Z+sideZ], q:[3.75*sideK,1.85,HOME_Z+sideZ], look:[0,.98,HOME_Z-.55], actors:ALL, pan:[-pan,pan] },
+    kyle:     { p:[-.28,1.55,HOME_Z+3.2*c], q:[-1.5,1.45,HOME_Z+3.0*c], look:[-.55,1.02,HOME_Z], actors:[0] },
+    rochelle: { p:[1.52,1.55,HOME_Z+3.2*c], q:[.4,1.45,HOME_Z+3.0*c], look:[.55,1.02,HOME_Z], actors:[1] },
+    duoLeads: { p:[0,1.65,HOME_Z+4.6*d],   q:[-.3,1.55,HOME_Z+4.3*d], look:[0,.95,HOME_Z], actors:[0,1] },
+    duoLeft:  { p:[-1.8,1.65,HOME_Z+4.6*d], q:[-1.55,1.55,HOME_Z+4.3*d], look:[-1.8,.95,HOME_Z-.7], actors:[0,2,3] },
+    duoRight: { p:[1.8,1.65,HOME_Z+4.6*d], q:[1.55,1.55,HOME_Z+4.3*d], look:[1.8,.95,HOME_Z-.7], actors:[1,4,5] },
+    finale:   { p:[0,1.7,HOME_Z+8.6*k],    q:[0,2.9,HOME_Z+7.6*k],   look:[0,1.15,HOME_Z-.55], actors:ALL },
+    alive:    { p:[0,1.75,HOME_Z+7.8*k],   q:[0,2.15,HOME_Z+7.0*k],  look:[0,1.05,HOME_Z-.55], actors:ALL },
+  };
+}
+const CUT_PLAN = {
+  alive_intro:    [[0,'wide'],[8.127,'sideWide']],
+  thriller_idle:  [[0,'wide']],
+  thriller_part_1:[[0,'wideLow'],[16,'kyle'],[32,'wide'],[48,'rochelle']],
+  thriller_part_2:[[0,'duoLeads'],[18,'duoRight']],
+  thriller_part_3:[[0,'sideWide'],[18,'rochelle'],[34,'duoLeft']],
+  thriller_part_4:[[0,'wide'],[18,'duoRight'],[36,'kyle'],[54,'finale']],
+  alive_ending:   [[0,'alive']],
+};
+const NEXT_PART_SHOT = { alive_intro:'wideLow', thriller_idle:'wideLow', thriller_part_1:'duoLeads', thriller_part_2:'sideWide', thriller_part_3:'wide', thriller_part_4:'alive', alive_ending:'wide' };
+const director = { part:null, partStart:0, partDur:0, shot:'wide', prevShot:null, fade:0, endedOnce:false, cycle:0, cycleTime:0, frac:0, remain:0, partIndex:0, center:null, centerShot:null, centers:{}, cuts:[], cutLog:[], beat:0, nextCut:null, shotAge:0, transition:{active:false,from:null,to:null,k:1,veil:0} };
+const angleFadeEl = document.getElementById('angleFade');
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ANGLE_TRANSITION = REDUCED_MOTION ? .35 : 1.05;
+const ANGLE_VEIL = REDUCED_MOTION ? .08 : .22;
+function planCuts(name, dur) {
+  const plan = CUT_PLAN[name] || [[0,'wide']];
+  const offset = PART_OFFSETS[name] ?? 0;
+  const accents = music.accents || [];
+  const cuts = []; let prevT = -Infinity;
+  for (const [at, shot] of plan) {
+    let t = name === 'alive_intro' || name === 'alive_ending' ? at : at * 60 / TIMING.bpm;
+    let accent = null;
+    if (t > 0 && name !== 'alive_intro' && name !== 'alive_ending' && accents.length) {
+      let best = null, bestScore = 0;
+      for (const a of accents) {
+        const dt = a.t - (offset + t);
+        if (dt < -0.35 || dt > 0.85) continue;
+        const s = a.score - 120 * Math.abs(dt);
+        if (s > bestScore) { bestScore = s; best = a; }
+      }
+      if (best && best.t - offset > prevT + 6 && best.t - offset < dur - 1) { accent = best; t = best.t - offset; }
+    }
+    if (t <= prevT + 0.5) t = prevT + 0.5;
+    cuts.push({ t, shot, accent: accent ? { t: accent.t, score: accent.score } : null, beat: name === 'alive_intro' || name === 'alive_ending' ? null : at });
+    prevT = t;
+  }
+  return cuts;
+}
+function directorOnPart({ name, dur, last, index }) {
+  if (director.part) director.prevShot = director.shot;
+  director.part = name; director.partStart = performance.now() / 1000; director.partDur = dur;
+  director.last = last; director.partIndex = index;
+  director.cuts = planCuts(name, dur); director.cutIdx = -1;
+  if (name === 'alive_intro') director.cycle++;
+  if (last) confetti.timer = 0;
+}
+function updateDirector() {
+  if (!director.part || director.frozen) return;
+  const perfT = performance.now() / 1000 - director.partStart;
+  const musicT = music.playing ? music.position - (PART_OFFSETS[director.part] ?? 0) : NaN;
+  const t = (musicT > -1 && musicT < director.partDur + 2) ? musicT : perfT;
+  const frac = director.partDur > 0 ? t / director.partDur : 0;
+  director.frac = frac; director.remain = Math.max(0, director.partDur - t);
+  director.cycleTime = (PART_OFFSETS[director.part] ?? 0) + Math.min(Math.max(t, 0), director.partDur);
+  director.beat = director.cycleTime * TIMING.bpm / 60;
+  if (!director.cuts.length || (!director.cuts.some(c => c.accent) && (music.accents || []).length && director.part !== 'alive_intro' && director.part !== 'alive_ending'))
+    director.cuts = planCuts(director.part, director.partDur);
+  const plan = director.cuts.length ? director.cuts : [{ t:0, shot:'wide' }];
+  let idx = 0; for (let i = 0; i < plan.length; i++) if (t >= plan[i].t) idx = i;
+  if (idx !== director.cutIdx) {
+    if (idx > 0) director.prevShot = plan[idx - 1].shot;
+    director.cutIdx = idx;
+    director.cutLog.push({ part: director.part, shot: plan[idx].shot, at: +t.toFixed(3), planned: +plan[idx].t.toFixed(3), accent: plan[idx].accent, musicPos: +music.position.toFixed(3) });
+    if (director.cutLog.length > 60) director.cutLog.shift();
+  }
+  director.nextCut = idx + 1 < plan.length ? plan[idx + 1] : null;
+  const shotName = plan[idx].shot; director.shot = shotName;
+  const shotStart = plan[idx].t;
+  const shotEnd = idx + 1 < plan.length ? plan[idx + 1].t : director.partDur;
+  director.shotAge = Math.max(0, t - shotStart);
+  const presets = shotPresets();
+  const pos = thriller.positions();
+  director.travel = thriller.travelOffset();
+  const dancing = director.part && director.part.startsWith('thriller_part');
+  const cutPunch = dancing ? 0.018 * Math.exp(-director.shotAge * 4) : 0;
+  const beatPhase = director.beat - Math.floor(director.beat);
+  const beatPush = dancing && music.playing ? 0.008 * Math.exp(-beatPhase * 5) : 0;
+  director.punch = cutPunch + beatPush;
+  const distK = 1 - director.punch;
+  function shotState(name, u) {
+    const s = presets[name] || presets.wide;
+    let cx = s.look[0], cz = s.look[2];
+    if (pos.length && s.actors && s.actors.length) {
+      let sx = 0, sz = 0, n = 0;
+      for (const i of s.actors) if (pos[i]) { sx += pos[i].hipsX; sz += pos[i].hipsZ; n++; }
+      if (n) { cx = sx / n; cz = sz / n; }
+    }
+    const saved = director.centers[name];
+    const center = saved ? { x: saved.x + (cx - saved.x) * .35, z: saved.z + (cz - saved.z) * .35 } : { x: cx, z: cz };
+    director.centers[name] = center;
+    const panX = s.pan ? s.pan[0] + (s.pan[1] - s.pan[0]) * u : 0;
+    const ox = ((s.p[0] + (s.q[0] - s.p[0]) * u) - s.look[0]) * distK;
+    const oz = ((s.p[2] + (s.q[2] - s.p[2]) * u) - s.look[2]) * distK;
+    return {
+      center,
+      pos: { x: center.x + ox, y: s.p[1] + (s.q[1] - s.p[1]) * u + Math.sin(ambT * .9) * .015, z: center.z + oz },
+      look: { x: center.x + panX, y: s.look[1], z: center.z },
+      panX,
+    };
+  }
+  const u = smooth((t - shotStart) / Math.max(.001, shotEnd - shotStart));
+  let state = shotState(shotName, u);
+  director.center = state.center; director.centerShot = shotName; director.panX = state.panX;
+  const half = ANGLE_TRANSITION / 2;
+  let blend = null;
+  const upcoming = director.nextCut ? { shot: director.nextCut.shot, in: director.nextCut.t - t }
+    : (NEXT_PART_SHOT[director.part] ? { shot: NEXT_PART_SHOT[director.part], in: director.partDur - t } : null);
+  if (upcoming && upcoming.shot !== shotName && upcoming.in <= half && upcoming.in > 0) {
+    const k = smooth(.5 - upcoming.in / ANGLE_TRANSITION);
+    blend = { from: shotName, to: upcoming.shot, k, other: shotState(upcoming.shot, 0), incoming: true };
+  } else if (director.prevShot && director.prevShot !== shotName && director.shotAge < half) {
+    const k = smooth(.5 + director.shotAge / ANGLE_TRANSITION);
+    blend = { from: director.prevShot, to: shotName, k, other: shotState(director.prevShot, 1), incoming: false };
+  }
+  if (blend) {
+    const a = blend.incoming ? state : blend.other;
+    const b = blend.incoming ? blend.other : state;
+    const k = blend.k;
+    state = {
+      center: { x: a.center.x + (b.center.x - a.center.x) * k, z: a.center.z + (b.center.z - a.center.z) * k },
+      pos: { x: a.pos.x + (b.pos.x - a.pos.x) * k, y: a.pos.y + (b.pos.y - a.pos.y) * k, z: a.pos.z + (b.pos.z - a.pos.z) * k },
+      look: { x: a.look.x + (b.look.x - a.look.x) * k, y: a.look.y + (b.look.y - a.look.y) * k, z: a.look.z + (b.look.z - a.look.z) * k },
+      panX: a.panX + (b.panX - a.panX) * k,
+    };
+    director.transition = { active: true, from: blend.from, to: blend.to, k: +k.toFixed(3), veil: +(Math.sin(Math.PI * k) * ANGLE_VEIL).toFixed(3) };
+  } else {
+    director.transition = { active: false, from: shotName, to: shotName, k: 1, veil: 0 };
+  }
+  angleFadeEl.style.opacity = director.transition.veil;
+  // Stay inside the ballroom: the formation travels ~7.8 forward, so
+  // late wide shots would otherwise back through the south wall.
+  state.pos.x = Math.max(-16.5, Math.min(16.5, state.pos.x));
+  state.pos.y = Math.max(0.45, Math.min(5.6, state.pos.y));
+  state.pos.z = Math.max(-12.6, Math.min(12.85, state.pos.z));
+  director.cameraPos = state.pos; director.cameraLook = state.look;
+  camera.position.set(state.pos.x, state.pos.y, state.pos.z);
+  camera.lookAt(state.look.x, state.look.y, state.look.z);
+  const remain = director.partDur - t;
+  if (director.last) {
+    endingK = smooth((15 - remain) / 15);
+    if (remain < .25) director.endedOnce = true;
+  } else if (director.part === 'alive_ending') endingK = 1;
+  else if (director.part === 'alive_intro' && director.endedOnce) endingK = 1 - smooth(t / 4.5);
+  else endingK = 0;
+  music.setLevel(1);
+}
+// Transform mask: screen flash strobing with the curtain both ways —
+// cool into the groove, warm gold back into the alive ending.
+const transformFlashEl = document.getElementById('transformFlash');
+let transformFlash = null;
+function triggerTransformFlash(form) {
+  transformFlash = { start: performance.now(), dur: form === 'groove' ? 1500 : 1150, form };
+  transformFlashEl.style.background = form === 'groove'
+    ? 'radial-gradient(ellipse at 50% 46%,rgba(235,250,255,.96) 0%,rgba(168,216,238,.72) 42%,rgba(38,64,104,.55) 78%,rgba(10,18,38,.72) 100%)'
+    : 'radial-gradient(ellipse at 50% 46%,rgba(255,244,214,.95) 0%,rgba(246,205,140,.68) 42%,rgba(120,82,48,.5) 78%,rgba(24,16,10,.66) 100%)';
+}
+function updateTransformFlash() {
+  if (!transformFlash) { if (transformFlashEl.style.opacity !== '0') transformFlashEl.style.opacity = '0'; return; }
+  const u = (performance.now() - transformFlash.start) / transformFlash.dur;
+  if (u >= 1) { transformFlash = null; transformFlashEl.style.opacity = '0'; return; }
+  const env = Math.min(1, u * 5) * (1 - Math.max(0, (u - .65) / .35));
+  const strobe = .68 + .32 * Math.sin(u * u * 46);
+  const peak = transformFlash.form === 'groove' ? .9 : .76;
+  transformFlashEl.style.opacity = (peak * env * strobe).toFixed(3);
+}
+const curtainEl = document.getElementById('curtain');
+let curtainForm = null, curtainAt = 0;
+function curtainTransform(form) {
+  curtainForm = form; curtainAt = performance.now();
+  curtainEl.dataset.form = form === 'groove' ? 'groove' : 'alive';
+  curtainEl.classList.remove('run'); void curtainEl.offsetWidth;
+  curtainEl.classList.add('run');
+}
+curtainEl.addEventListener('animationend', e => { if (e.target.id === 'curtainFlash') curtainEl.classList.remove('run'); });
+
+const soundBtn = document.getElementById('sound');
+const playBtn = document.getElementById('play');
+let aliveEnding = false;
+function reflectSound() { soundBtn.classList.toggle('on', music.audible); }
+// Same gate as Wildberry: the dance only ever plays with the music
+// loaded and verified audible — never before it, never muted.
+let begun = false, beginning = false, userMuted = false, paused = false, resuming = false, danceGen = 0, currentPart = null, partStartedAt = null;
+let readyResolve; const ready = new Promise(r => readyResolve = r);
+const TIMING = { bpm: 120, grooveAt: 16.248, idleLoops: 4, beatCounts: [null, 60, 38, 51, 74.5] };
+const ALIVE_SECONDS = 14;
+async function danceLoop(gen, firstIdleSeconds) {
+  let idleSeconds = firstIdleSeconds;
+  while (gen === danceGen) {
+    await thriller.play({ idleSeconds, idleLoops: TIMING.idleLoops, bpm: TIMING.bpm, beatCounts: TIMING.beatCounts, endingSeconds: ALIVE_SECONDS,
+      syncNow: () => music.position,
+      onEnding: () => { aliveEnding = true; music.stop(); music.setLevel(1); reflectSound(); },
+      onTransform: form => { curtainTransform(form); triggerTransformFlash(form); },
+      onPart: info => { currentPart = info.name; partStartedAt = music.position; if (info.name === 'alive_intro') aliveEnding = false; directorOnPart(info); } });
+    if (gen !== danceGen) break;
+    aliveEnding = false;
+    const ok = !userMuted && await music.start().then(() => music.audible).catch(() => false);
+    reflectSound();
+    if (gen !== danceGen) break;
+    if (!ok) { paused = true; music.setSfxEnabled(false); playBtn.style.display = 'flex'; return; }
+    idleSeconds = Math.max(0.5, TIMING.grooveAt - music.position);
+  }
+}
+function startDance() {
+  const gen = ++danceGen;
+  const idleSeconds = Math.max(0.5, TIMING.grooveAt - music.position);
+  danceLoop(gen, idleSeconds);
+}
+function markBegun() {
+  if (begun || !music.audible) return; begun = true;
+  music.setSfxEnabled(true);
+  playBtn.style.display = 'none'; reflectSound();
+  startDance();
+}
+async function begin(fromGesture) {
+  if (begun || beginning) return; beginning = true;
+  await ready;
+  playBtn.style.display = 'flex';
+  await music.ready().catch(() => {});
+  const ok = await Promise.race([
+    music.start().then(() => music.audible).catch(() => false),
+    new Promise(r => setTimeout(() => r(false), fromGesture ? 4000 : 1200)),
+  ]);
+  beginning = false;
+  if (ok) markBegun();
+  else if (!begun) { playBtn.style.display = 'flex'; reflectSound(); }
+}
+function pauseShow() {
+  userMuted = true; paused = true; music.stop(); music.setSfxEnabled(false); reflectSound();
+  playBtn.style.display = 'flex';
+}
+async function resumeShow() {
+  if (resuming) return; resuming = true;
+  await music.ready().catch(() => {});
+  const ok = await music.start().then(() => music.audible).catch(() => false);
+  resuming = false; reflectSound();
+  if (!ok) { paused = true; playBtn.style.display = 'flex'; return; }
+  userMuted = false; paused = false; aliveEnding = false; music.setSfxEnabled(true);
+  playBtn.style.display = 'none';
+  thriller.skip(); startDance();
+}
+soundBtn.addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  if (!begun) { begin(true); return; }
+  if (paused || aliveEnding || !music.audible) resumeShow();
+  else pauseShow();
+});
+addEventListener('pointerdown', e => {
+  if (e.target.closest && e.target.closest('#menuLink')) return;
+  if (!begun) begin(true); else if (paused) resumeShow();
+});
+addEventListener('keydown', () => { if (!begun) begin(true); else if (paused) resumeShow(); });
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  // Portrait phones get a wider lens so the whole formation fits
+  // without the camera leaving the room.
+  camera.fov = camera.aspect < 0.6 ? 72 : camera.aspect < 0.75 ? 62 : camera.aspect < 1.1 ? 48 : 42;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+camera.position.set(0, 1.9, HOME_Z + 9);
+camera.lookAt(0, 1, HOME_Z);
+const clock = new THREE.Clock();
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), .05);
+  if (!begun && music.audible) markBegun();
+  if (begun && !paused && music.playing && !music.audible) pauseShow();
+  if (!paused) { thriller.update(dt); updateDirector(); updateAmbience(dt); updateTransformFlash(); }
+  renderer.render(scene, camera);
+}
+// Deterministic staging for screenshot verification.
+async function debugStage(part, partTime, clipTime) {
+  begun = true; paused = false; music.stop(); music.setSfxEnabled(false); director.frozen = false;
+  playBtn.style.display = 'none';
+  document.getElementById('loading').style.display = 'none';
+  const dur = part === 'alive_intro' ? TIMING.grooveAt
+    : part === 'alive_ending' ? ALIVE_SECONDS
+    : TIMING.beatCounts[['thriller_idle','thriller_part_1','thriller_part_2','thriller_part_3','thriller_part_4'].indexOf(part)] * 60 / TIMING.bpm;
+  await thriller.debugPose(part.startsWith('thriller_') ? part : (part === 'alive_ending' ? 'laugh' : 'argue'), clipTime ?? partTime);
+  directorOnPart({ name: part, dur, last: part === 'thriller_part_4', index: 0 });
+  director.partStart = performance.now() / 1000 - partTime;
+  director.centers = {};
+  for (let i = 0; i < 30; i++) updateDirector();
+  director.frozen = true;
+  updateAmbience(0.016);
+  renderer.render(scene, camera);
+  return { part, shot: director.shot, transition: director.transition, cameraPos: director.cameraPos, positions: thriller.positions() };
+}
+window.__ballroomThriller = { thriller, music, director, updateDirector, camera, timing: TIMING, debugStage, burstConfetti,
+  get confetti() { return { alive: confetti.alive, bursts: confetti.bursts }; },
+  get begun() { return begun; }, get started() { return begun; }, get paused() { return paused; },
+  get musicLoaded() { return music.loaded; }, get musicAudible() { return music.audible; },
+  get endingK() { return endingK; }, get dimK() { return dimK; }, get danceGen() { return danceGen; },
+  get currentPart() { return currentPart; }, get partStartedAt() { return partStartedAt; },
+  get aliveEnding() { return aliveEnding; }, triggerTransformFlash, curtainTransform,
+  get curtain() { return { form: curtainForm, running: curtainEl.classList.contains('run'), ageMs: curtainAt ? Math.round(performance.now() - curtainAt) : null }; },
+  get transformFlash() { return transformFlash ? { form: transformFlash.form, opacity: +transformFlashEl.style.opacity || 0 } : null; } };
+thriller.preload().then(async () => {
+  document.getElementById('loading').style.display = 'none';
+  if (!begun) await thriller.pose().catch(() => {});
+  directorOnPart({ name: 'alive_intro', dur: TIMING.grooveAt, last: false, index: 0 });
+  frame();
+  readyResolve();
+  if (!begun) begin(false);
+}).catch(e => { console.error(e); document.getElementById('loading').style.display = 'none'; readyResolve(); frame(); });
+</script></body></html>
