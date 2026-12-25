@@ -329,6 +329,11 @@ addWindow(19.96, -7, -Math.PI / 2); addWindow(19.96, 0, -Math.PI / 2); addWindow
 // interior (room) side of the south wall.
 const balcGlass = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), new THREE.MeshStandardMaterial({ map: NIGHT_SKY, emissive: 0x8a9ac0, emissiveMap: NIGHT_SKY, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.2 }));
 balcGlass.position.set(0, 8.25, 14.7); balcGlass.rotation.y = Math.PI; scene.add(balcGlass);
+// Fill the wall opening above the balcony glass (2026-12-24 cleanup): the
+// south upper wall leaves x -2..2 open full height, so a black void showed
+// above the 2.5 m pane. Damask panel from the glass top to the ceiling.
+const balcFill = box(0, 10.72, 14.5, 4, 2.45, 1, 0x5a2f22);
+applyTex(balcFill, 'assets/textures/ballroom/ballroom_wall_damask_burgundy_gold_1024.webp', 1, 1);
 {
   const brass = new THREE.MeshStandardMaterial({ color: 0x8a6b2f, metalness: 0.85, roughness: 0.35 });
   const brod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 5, 12), brass);
@@ -373,7 +378,7 @@ function addPainting(x, z, rotY, w, h, tex) {
   inner.position.z = 0.004; g.add(inner);
   const canvas = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
   canvas.position.z = 0.032; g.add(canvas);
-  g.position.set(x, 1.6, z); g.rotation.y = rotY; scene.add(g);
+  g.position.set(x, 2.55, z); g.rotation.y = rotY; scene.add(g); // hung clear of the wainscoting/buffet (was 1.6, bottoms hidden)
   return g;
 }
 // North (between the velvet drapes) / south (between door and windows).
@@ -556,7 +561,7 @@ CHANDELIERS.forEach(([x, z]) => {
   canopy.position.set(x, 11.9, z); scene.add(canopy);
   const l = new THREE.PointLight(0xffc94d, 55, 27); l.position.set(x, 7.1, z); scene.add(l);
 });
-window.__ballroomLighting = { version: 'chandeliers-12-filigree-removed', chandeliers: CHANDELIERS.length, rods: true };
+window.__ballroomLighting = { version: 'cleanup-tiny-table-removed', chandeliers: CHANDELIERS.length, rods: true };
 gltfLoader.load('assets/props/ballroom_chandelier.glb', (gltf)=>{
   CHANDELIERS.forEach(([x, z])=>{
     const g = fitPropGroup(gltf.scene.clone(), 1.65, 2.1, 1.65); if (!g) return;
@@ -565,12 +570,12 @@ gltfLoader.load('assets/props/ballroom_chandelier.glb', (gltf)=>{
   chandelierProc.forEach((m)=>{ m.visible = false; });
 }, undefined, ()=>{});
 // Bar (east wall) — real bar + bar top GLBs replace the boxes when loaded.
-const barProc = [box(17.5, 0.6, 6, 4, 1.2, 1.5, 0x4a2c14), box(17.5, 1.4, 6, 4, 0.15, 1.8, 0x7a4a22)];
-loadProp('assets/props/ballroom_bar.glb', 17.5, 0.55, 6, 4, 1.1, 0.7, 0, [barProc[0]]);
-loadProp('assets/props/ballroom_bar_top.glb', 17.5, 1.15, 6, 4, 0.1, 0.9, 0, [barProc[1]]);
+const barProc = [box(17.5, 0.6, 6, 1.5, 1.2, 4, 0x4a2c14), box(17.5, 1.4, 6, 1.8, 0.15, 4, 0x7a4a22)];
+loadProp('assets/props/ballroom_bar.glb', 17.5, 0.55, 6, 0.7, 1.1, 4, 0, [barProc[0]]);
+loadProp('assets/props/ballroom_bar_top.glb', 17.5, 1.15, 6, 0.9, 0.1, 4, 0, [barProc[1]]);
 // Bar counter texture as a thin top surface over the GLB bar top. If the
 // GLB fails, this plane sits inside the procedural bar top box and is hidden.
-flatPlane(17.5, 1.21, 6, 4, 0.9, 0x6a4a2a, 'assets/textures/ballroom/ballroom_bar_counter_wood_marble_1024.webp', 1, 1);
+flatPlane(17.5, 1.21, 6, 0.9, 4, 0x6a4a2a, 'assets/textures/ballroom/ballroom_bar_counter_wood_marble_1024.webp', 1, 1);
 // Round tables + chairs (colliders)
 // Real table/chair GLBs replace the procedural ones when loaded; colliders
 // are unchanged, so movement and talk radii do not change. Chairs move in
@@ -746,6 +751,11 @@ function adjustBallroomPackFurniture(g) {
   // Piano: 1.30 x 1.11 x 1.12 m -> 2.73 x 1.11 x 1.51 m, NE corner.
   // (Bistro tables + chairs are hidden in the pack hide list — see above.)
   packPieceGroup(g, ['0000__Mesh'], [2.46, 0.56, 0.51], [13.5, 0.56, -12.0], [2.1, 1.0, 1.35], 0);
+  // Sideboard/display cabinet (0004__Mesh, 3.24 x 1.79 x 2.91 m): the pack
+  // left it at (-0.28, -10.26), blocking the north exit door and jutting
+  // 2.9 m into the room. Move it flat against the north wall west of the
+  // door (clear of the x=-8 window), depth squashed to a believable 1.2 m.
+  packPieceGroup(g, ['0004__Mesh'], [-0.28, 0.89, -10.26], [-5.5, 0.89, -12.95], [1, 1, 0.42], 0);
 }
 function loadEnvPack(path, opts) {
   gltfLoader.load(path, (gltf) => {
@@ -782,6 +792,7 @@ roomAssetStart(); loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.0
   'blue evening', // pack windows (the room has its own)
   'turned crystal column', 'crystal drops', 'bronze candle cups', 'eight lit candles', 'canopy and hanging rod', // pack chandeliers (hang at ~2 m, head height; the room has its own, raised)
   '0005', '0006', // floating half-height pack pieces (y 2-4.7 m, reach neither floor nor ceiling)
+  '0001', // tiny cloth table on the dance floor (0.96 m across, 0.33 m tall at (1.08, 2.39), knee-height and doll-sized; Kyle 2026-12-24: it has to go)
   'Table Pedestal', 'Pleated Brocade Drape', // bistro tables — doll-sized; the room's own round tables are the seating
   'Padded Velvet Seat', 'Carved Seat Frame', 'Tuft Buttons', 'Sweep Taper Leg', 'Shield Back', // bistro chairs — doll-sized
 ] });
@@ -844,7 +855,8 @@ roomAssetStart(); loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.0
   // z=3.5 hangs above the buffet like a sideboard picture.
   box(-19.0, 0.45, 3, 0.9, 0.9, 6, 0x4a2c14);
   box(-19.0, 0.92, 3, 1.0, 0.06, 6.1, 0xf5ead0); // cloth top, slight overhang
-  box(-18.52, 0.48, 3, 0.04, 0.9, 6.05, 0xf5ead0); // cloth front drape
+  // (Full-height cream front drape removed 2026-12-24 cleanup — it made
+  // the buffet read as a plain cream block; dark wood front shows now.)
   [1, 3, 5].forEach((z)=>{
     cyl(-19.0, 0.98, z, 0.26, 0.26, 0.06, 0xc0c0c0); // silver platter
     const dome = vMesh(new THREE.SphereGeometry(0.13, 14, 10), VSILVER, -19.0, 1.02, z);
@@ -867,8 +879,8 @@ roomAssetStart(); loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.0
   // 3. Balcony tables (2026-12-06 redesign: the procedural balcony-guest
   // mannequins are gone — they read as fake people. The balconies are
   // clean, empty galleries now). Small round tables with a candle each.
-  vBalconyTable(15.6, -13.5); // north strip pocket, clear of the walkway step
-  vBalconyTable(2, 12.8); // south balcony
+  // Balcony side tables removed (2026-12-24 cleanup): the little cream
+  // discs read as tiny floating tables from the dance floor.
 
   // 5. Gold arch over the north exit door (x=0 is the door, so a mirror
   // there would cover the exit — the arch frames it instead): gold
@@ -877,7 +889,8 @@ roomAssetStart(); loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.0
   vMesh(new THREE.BoxGeometry(0.3, 3.2, 0.12), VGOLD, 1.65, 1.6, -13.88);
   vMesh(new THREE.BoxGeometry(3.9, 0.3, 0.12), VGOLD, 0, 3.35, -13.88);
   vMesh(new THREE.TorusGeometry(1.8, 0.1, 8, 32, Math.PI), VGOLD, 0, 3.5, -13.88);
-  vMesh(new THREE.BoxGeometry(0.32, 0.55, 0.16), VGOLD, 0, 5.32, -13.88);
+  // (Arch keystone block removed 2026-12-24 cleanup — read as a detached
+  // yellow block floating over the arch.)
 }
 
 
