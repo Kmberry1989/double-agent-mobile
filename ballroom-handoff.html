@@ -154,8 +154,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
-scene.add(new THREE.AmbientLight(0xffe6b0, 0.85));
-scene.add(new THREE.HemisphereLight(0xffe6b0, 0x3a2410, 0.6));
+scene.add(new THREE.AmbientLight(0xffe6b0, 1.0));
+scene.add(new THREE.HemisphereLight(0xffe6b0, 0x3a2410, 0.75));
 addSoftKeyLight(THREE, scene, { color:0xffdca8, intensity:0.65, position:[-18,22,12], bounds:36, far:140 });
 // Ballroom textures (user uploads, assets/textures/): flat colour stays
 // until the texture arrives, and stays forever if it fails to load.
@@ -557,16 +557,27 @@ applyTex(westDoor, 'assets/textures/ballroom/ballroom_door_double_mahogany_1024.
 const eastDoor = box(19.9, 1.5, 3.5, 3, 3, 0.3, 0x3a2a18); eastDoor.rotation.y = -Math.PI / 2;
 applyTex(eastDoor, 'assets/textures/ballroom/ballroom_door_double_mahogany_1024.webp', 1, 1);
 // Double doors are built in the exterior block below (auto-open on approach).
-// Chandeliers: 6 now (3 north + 3 south, so the entrance side is no longer
-// dark), brighter — point lights 30 -> 80, distance 22 -> 30. Real
-// chandelier GLBs replace the spheres when loaded; lights stay.
-const CHANDELIERS = [[-10, -4], [0, -1], [10, -4], [-10, 8], [0, 10], [10, 8]];
+// Chandeliers: 12 in a 3 x 4 grid (2026-12-24, Kyle: more chandeliers,
+// better lighting) covering the whole 40 x 28 m room and the dance
+// floor's travel, each hung from the y=11.95 ceiling on a bronze rod
+// (the GLB top sits at y=8.55 — without rods they floated). Point
+// lights are softer per fixture (80 -> 55) so the extra fixtures even
+// the light out instead of hot-spotting the dancers. Real chandelier
+// GLBs replace the spheres when loaded; rods and lights stay.
+const CHANDELIERS = [];
+for (const cz of [-9, -3, 3, 9]) for (const cx of [-12, 0, 12]) CHANDELIERS.push([cx, cz]);
 const chandelierProc = [];
+const chandelierRodMat = new THREE.MeshStandardMaterial({ color: 0x4a3418, metalness: 0.65, roughness: 0.45 });
 CHANDELIERS.forEach(([x, z]) => {
   const s = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffd97a, emissive: 0xffc94d, emissiveIntensity: 1.2 }));
   s.position.set(x, 7.5, z); scene.add(s); chandelierProc.push(s);
-  const l = new THREE.PointLight(0xffc94d, 80, 30); l.position.set(x, 7.1, z); scene.add(l);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3.4, 8), chandelierRodMat);
+  rod.position.set(x, 10.25, z); scene.add(rod); // chandelier top (8.55) to ceiling (11.95)
+  const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.1, 12), chandelierRodMat);
+  canopy.position.set(x, 11.9, z); scene.add(canopy);
+  const l = new THREE.PointLight(0xffc94d, 55, 27); l.position.set(x, 7.1, z); scene.add(l);
 });
+window.__ballroomLighting = { version: 'chandeliers-12-filigree-removed', chandeliers: CHANDELIERS.length, rods: true };
 gltfLoader.load('assets/props/ballroom_chandelier.glb', (gltf)=>{
   CHANDELIERS.forEach(([x, z])=>{
     const g = fitPropGroup(gltf.scene.clone(), 1.65, 2.1, 1.65); if (!g) return;
@@ -786,12 +797,12 @@ function loadEnvPack(path, opts) {
 }
 // Ballroom pack (ground floor). Pack floor at local y=0, so the group sits
 // 0.01 m up to put the parquet just above the room floor (no z-fighting).
-// Auto-colliders: piano, sideboard, wrought filigree (the bistro tables
+// Auto-colliders: piano, sideboard (the wrought filigree is hidden now; the bistro tables
 // + chairs are hidden in the redesign — see the hide list).
 roomAssetStart(); loadEnvPack('assets/env/ballroom/ballroom.glb', { x: 0, y: 0.01, z: 0, colliderFloorY: 0, adjust: adjustBallroomPackFurniture, onSettle: roomAssetSettle, hide: [
   'burgundy damask', 'walnut moulding', 'walnut joinery', 'ochre cornice', // main wall shell (17.1 x 12.7 m)
   'aisle damask', 'walnut trim', 'raised walnut', 'gilt capital', 'aisle tin', 'column plaster', 'fluted aisle column', 'moulded capital', // west aisle + colonnade + ceiling slabs
-  'dark iron', 'gilt tin relief', 'gallery iron', // railed walkway framework
+  'dark iron', 'gilt tin relief', 'gallery iron', 'wrought filigree', // railed walkway framework + spiral-stair ironwork (the floating black rods Kyle flagged 2026-12-24; the stair itself was omitted, its filigree was not)
   'blue evening', // pack windows (the room has its own)
   'turned crystal column', 'crystal drops', 'bronze candle cups', 'eight lit candles', 'canopy and hanging rod', // pack chandeliers (hang at ~2 m, head height; the room has its own, raised)
   '0005', '0006', // floating half-height pack pieces (y 2-4.7 m, reach neither floor nor ceiling)
