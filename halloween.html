@@ -51,7 +51,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html" class="cur" aria-current="page">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
+<nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html" class="cur" aria-current="page">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
 <div id="mission"><b>Terrorists stopped:</b> <span id="stopCount">0 / 5</span><div id="tagStatus"></div></div>
 <button id="fireBtn">FIRE</button>
 <button id="scopeBtn">SCOPE</button>
@@ -71,12 +71,14 @@ import { createGamepad, GP } from './assets/js/gamepad.js';
 import { createSkybox } from './assets/js/skybox.js';
 import { createImpactEffects } from './assets/js/impact-effects.js';
 import { enableSoftShadows } from './assets/js/visual-lighting.js';
-const gltfLoader = new GLTFLoader();
-const dracoLoader = new DRACOLoader();
+const missionLoadManager = new THREE.LoadingManager();
+window.__missionLoadManager = missionLoadManager;
+const gltfLoader = new GLTFLoader(missionLoadManager);
+const dracoLoader = new DRACOLoader(missionLoadManager);
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
 gltfLoader.setDRACOLoader(dracoLoader);
-const fbxLoader = new FBXLoader();
-const texLoader = new THREE.TextureLoader();
+const fbxLoader = new FBXLoader(missionLoadManager);
+const texLoader = new THREE.TextureLoader(missionLoadManager);
 
 // ---- Layout ----
 // Residential street, Halloween night. The street runs north-south along
@@ -1361,6 +1363,7 @@ animate();
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); updateScopeBars(); });
 addEventListener('contextmenu', e => e.preventDefault());
 </script>
+<script type="module" src="assets/js/mission-preload.js"></script>
 <script type="module" src="assets/js/mission-drawer.js"></script>
 </body>
 </html>

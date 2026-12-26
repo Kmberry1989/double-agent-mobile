@@ -57,7 +57,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html" class="cur" aria-current="page">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
+<nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html" class="cur" aria-current="page">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
 <div id="mission"><b>Enemies:</b> <span id="enemyCount">0 / 8</span><div id="chainStatus" aria-live="polite">Attack · chain the Mixamo cuts</div><div id="meterWrap"><div id="meterFill"></div></div></div>
 <div id="duelHud"><b>Katana Duel</b> · first to 3 hits<div class="pips"><span id="duelPips">○○○ — ○○○</span></div><div id="duelStatus"></div></div>
 <div id="dmgFlash"></div>
@@ -96,12 +96,14 @@ function duelCharPath(file){ return file.indexOf('masquerade_') === 0 ? 'assets/
 function isTripoFile(file){ return file.indexOf('shopper') === 0 || file.indexOf('masquerade_') === 0; }
 function duelCharacter(){ return duelAnyMode && DUEL_CHARACTER_ROSTER.has(duelParams.get('character')||'') ? duelParams.get('character') : 'Rochelle_combat.fbx'; }
 const duelBotDifficulty = cleanDifficulty(duelParams.get('difficulty'));
-const gltfLoader = new GLTFLoader();
-const dracoLoader = new DRACOLoader();
+const missionLoadManager = new THREE.LoadingManager();
+window.__missionLoadManager = missionLoadManager;
+const gltfLoader = new GLTFLoader(missionLoadManager);
+const dracoLoader = new DRACOLoader(missionLoadManager);
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
 gltfLoader.setDRACOLoader(dracoLoader);
-const fbxLoader = new FBXLoader();
-const texLoader = new THREE.TextureLoader();
+const fbxLoader = new FBXLoader(missionLoadManager);
+const texLoader = new THREE.TextureLoader(missionLoadManager);
 
 // ---- Layout ----
 // Stage: x -12..12, z -6..6, top y=0.9. Backstage behind the curtain
@@ -3240,6 +3242,7 @@ animate();
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 addEventListener('contextmenu', e => e.preventDefault());
 </script>
+<script type="module" src="assets/js/mission-preload.js"></script>
 <script type="module" src="assets/js/mission-drawer.js"></script>
 </body>
 </html>

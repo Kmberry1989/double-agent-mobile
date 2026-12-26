@@ -206,8 +206,8 @@
   <button id="startBtn">Face the doppelganger</button>
   <p class="padControls">KAI — your double, built from your own training files and data breaches — is waiting on the helipad. One on one. No squad. No backup. Three phases: he opens at range with dual gold Lugers; when he is half beaten, he draws his saber and comes for you; beat him down to a quarter and he drops the saber and fights you bare-handed. Takedowns do not work on him — he knows every move you know.</p>
   <p class="padControls">PS4 controller — Left stick move · Right stick look · X Use · Square Melee · Circle Roll · Triangle Loadout · L2 Aim (hold) · R2 Fire (hold) · L1 Melee · R1 Sneak · R3 Reload · L3 Sprint · D-pad Wave / Kick / Lean</p>
-  <p class="padControls">Keyboard — WASD move · mouse look · E use · click fire · 1 Glock / 2 MP5K · Shift sprint · C stance · R reload. Touch — joystick move/look · action buttons.</p>
-  <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html" class="cur" aria-current="page">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
+  <p class="padControls">Keyboard — WASD move · mouse look · hold right mouse to aim · left click fire · E use · 1 Glock / 2 MP5K · Shift sprint · C stance · R reload. Touch — joystick move/look · action buttons.</p>
+  <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html" class="cur" aria-current="page">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
 </div></div>
 <script>
 if(new URLSearchParams(location.search).get('mode')==='deathmatch'&&(!new URLSearchParams(location.search).get('code')||!new URLSearchParams(location.search).get('token')))location.replace('deathmatch.html');
@@ -273,7 +273,7 @@ const ANIM_MAP = {
   crouchIdle:'Crouch_Idle.fbx', crouchWalk:'Crouched_Walking.fbx', aimIdle:'Rifle_Aiming_Idle.fbx',
   aimWalk:'Walking_While_Aiming_Rifle.fbx', aimPistol:'Pistol_Aim.fbx', fireRifle:'Firing_Rifle.fbx',
   fireRifleCrouch:'Firing_Rifle_Crouch_Walking.fbx', reloadRifle:'Reloading_Rifle.fbx',
-  firePistol:'Pistol_Fire_Recoil.fbx', reloadPistol:'Reloading_Walking.fbx', sneak:'Sneaking_Forward.fbx',
+  firePistol:'Shooting_Pistol.fbx', reloadPistol:'Reloading_Walking.fbx', sneak:'Sneaking_Forward.fbx',
   crawl:'Low_Crawl.fbx', crawlBack:'Moving_Backward_In_Crawl_Position.fbx', crawlIdle:'Prone_Firing_Rifle.fbx',
   roll:'Run_To_Rolling.fbx',
   cover:'Taking_Cover_Idle.fbx', punch:'Punching.fbx', kick:'Side_Kick.fbx',
@@ -342,7 +342,9 @@ const ANIM_MAP = {
 // Y bob is kept. If the rig does not match, clips are rejected and the
 // procedural capsule fallback is restored — the game never breaks.
 let riggedModel = null;
-const fbxAssetManager = new THREE.LoadingManager();
+const missionLoadManager = new THREE.LoadingManager();
+window.__missionLoadManager = missionLoadManager;
+const fbxAssetManager = missionLoadManager;
 fbxAssetManager.setURLModifier((url)=>{
   if(url.includes('tuxedo_model_3d_basecolor.JPEG')) return new URL('assets/characters/textures/Eric_basecolor.png',location.href).href;
   if(url.includes('tactical_clothing_3d_model_basecolor.JPEG')) return new URL('assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',location.href).href;
@@ -764,10 +766,10 @@ window.__doubleAgentFBX = { ANIM_MAP, tryLoadFBXAnimations, fbxClips, playPlayer
 //   procedural capsule / box gun, so a missing or bad file never breaks
 //   the game. The ONLY file that may legitimately be missing is
 //   assets/characters/Agent_Kyle.fbx (present in assets/, 1.6 MB).
-const gltfLoader = new GLTFLoader();
+const gltfLoader = new GLTFLoader(missionLoadManager);
 // Draco decoder: most GLBs in this repo are Draco-compressed (white_lambo, weapons, ballroom props, cats).
 // Without this, GLTFLoader throws 'No DRACOLoader instance provided' and the model silently fails to load.
-const dracoLoader = new DRACOLoader();
+const dracoLoader = new DRACOLoader(missionLoadManager);
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
 gltfLoader.setDRACOLoader(dracoLoader);
 // Preload the Draco decoder now, so its WASM is fetched before any GLB
@@ -874,7 +876,7 @@ function mat(c){ return new THREE.MeshStandardMaterial({ color:c, roughness:0.9 
 // breaks on a missing texture. On load the material colour goes white so
 // the texture shows true colours; any damage darkening already applied is
 // re-applied via material.userData.darkFrac.
-const texLoader = new THREE.TextureLoader();
+const texLoader = new THREE.TextureLoader(missionLoadManager);
 function applyTexture(material, path, rx, ry){
   texLoader.load(path, function(tex){
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry);
@@ -6400,5 +6402,7 @@ addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.up
 initKaiWatchMode(); // no-op unless ?watch=cinematics
 animate();
 </script>
+<script type="module" src="assets/js/mission-preload.js"></script>
+<script type="module" src="assets/js/mission-drawer.js"></script>
 </body>
 </html>

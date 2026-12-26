@@ -98,13 +98,54 @@ const heroCamera=new THREE.PerspectiveCamera(34,1,.1,40);
 const heroOffset=3.2;
 heroCamera.position.set(heroOffset,2.35,9.3);heroCamera.lookAt(heroOffset,2.0,0);
 heroScene.add(new THREE.HemisphereLight(0x9fb8d8,0x10131a,1.45));
-const heroKey=new THREE.DirectionalLight(0xe5d4b3,3.2);heroKey.position.set(heroOffset-1.2,7,5);heroScene.add(heroKey);
+function makeHeroSpot(color, x, z, targetX, targetY, targetZ, intensity){
+  const target=new THREE.Object3D();target.position.set(targetX,targetY,targetZ);heroScene.add(target);
+  const spot=new THREE.SpotLight(color,intensity,15,.48,.72,1.2);
+  spot.position.set(x,7.4,z);spot.target=target;spot.castShadow=true;
+  spot.shadow.mapSize.set(512,512);spot.shadow.camera.near=.35;spot.shadow.camera.far=16;
+  spot.shadow.bias=-.00035;spot.shadow.normalBias=.035;spot.shadow.radius=5;
+  heroScene.add(spot);
+  // A faint cone makes the focused pool legible in the dark set without
+  // washing the title or the models out.
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.07,1.45,6.3,32,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.045,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
+  const source=new THREE.Vector3(x,7.4,z),destination=new THREE.Vector3(targetX,targetY,targetZ),axis=destination.clone().sub(source);
+  beam.position.copy(source).add(destination).multiplyScalar(.5);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());heroScene.add(beam);
+  return {spot,beam};
+}
+const heroWarmSpot=makeHeroSpot(0xffd29a,heroOffset-1.55,2.1,heroOffset-.85,1.55,0,24);
+const heroCoolSpot=makeHeroSpot(0x9ab9f1,heroOffset+1.8,-1.1,heroOffset+.95,1.65,-.1,18);
+const heroKey=new THREE.DirectionalLight(0xe5d4b3,2.2);heroKey.position.set(heroOffset-1.2,7,5);heroScene.add(heroKey);
 const heroRim=new THREE.DirectionalLight(0x5679ac,4.2);heroRim.position.set(heroOffset+1.3,4,-4);heroScene.add(heroRim);
 const heroWarm=new THREE.PointLight(0xd39155,38,11,2);heroWarm.position.set(heroOffset-2.1,2.4,2);heroScene.add(heroWarm);
 const heroCold=new THREE.PointLight(0x385b8e,42,13,2);heroCold.position.set(heroOffset+1.1,3,-2);heroScene.add(heroCold);
 const heroStage=new THREE.Mesh(new THREE.CylinderGeometry(3.4,4.3,.24,48),new THREE.MeshStandardMaterial({color:0x10151d,roughness:.52,metalness:.25}));heroStage.position.y=-.13;heroStage.receiveShadow=true;heroScene.add(heroStage);
 heroStage.position.x=heroOffset;
 const heroRing=new THREE.Mesh(new THREE.TorusGeometry(3.12,.018,8,80),new THREE.MeshBasicMaterial({color:0x976b37,transparent:true,opacity:.48}));heroRing.rotation.x=Math.PI/2;heroRing.position.set(heroOffset,.005,0);heroScene.add(heroRing);
+// WorldGen ballroom set (user supplied scene.blend): the room is a menu
+// backdrop only. Its low ceiling and short stair do not match the playable
+// ballroom's two-storey geometry, but they create depth behind the close
+// character tableau without changing mission paths or collisions.
+loader.load('assets/env/menu/ballroom-stage.glb',(gltf)=>{
+  const room=gltf.scene;room.scale.setScalar(1.2);
+  // The source parquet sits 1.52 m below its authored origin; lift the room
+  // so its floor meets the tableau floor while retaining the low ceiling.
+  room.position.set(heroOffset,1.84,0);
+  room.traverse((object)=>{
+    if(!object.isMesh)return;
+    object.castShadow=true;object.receiveShadow=true;
+    const tint=(material)=>{
+      const m=material.clone();
+      if(m.color)m.color.multiplyScalar(.32);
+      if(m.emissive)m.emissive.multiplyScalar(.32);
+      if(m.emissiveIntensity!==undefined)m.emissiveIntensity=Math.min(m.emissiveIntensity,.28);
+      return m;
+    };
+    object.material=Array.isArray(object.material)?object.material.map(tint):tint(object.material);
+  });
+  heroStage.visible=false;
+  heroRing.position.y=.03;
+  heroScene.add(room);
+},undefined,(error)=>console.warn('Could not load WorldGen menu environment:',error));
 for(let i=0;i<5;i++){
   const w=1.25+(i%2)*.75,h=3.4+(i%3)*.7,d=.24;
   const panel=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:i%2?0x101722:0x0c111a,roughness:.9,metalness:.12}));
@@ -200,6 +241,10 @@ function render(time){
     }
     heroWarm.intensity=30+Math.sin(heroTime*.55)*3;
     heroCold.intensity=36+Math.sin(heroTime*.4+1.2)*4;
+    heroWarmSpot.spot.intensity=23+Math.sin(heroTime*.43)*1.5;
+    heroCoolSpot.spot.intensity=17+Math.sin(heroTime*.37+1.1)*1.2;
+    heroWarmSpot.beam.material.opacity=.043+Math.sin(heroTime*.43)*.006;
+    heroCoolSpot.beam.material.opacity=.041+Math.sin(heroTime*.37+1.1)*.005;
     heroStage.rotation.y=Math.sin(heroTime*.12)*.035;
     heroRing.rotation.z=Math.sin(heroTime*.12)*.08;
   }

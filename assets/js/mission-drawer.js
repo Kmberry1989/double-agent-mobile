@@ -18,12 +18,17 @@ if (nav && getComputedStyle(nav).position === 'fixed' && !nav.hidden) {
       display:grid;place-items:center;border:1px solid rgba(255,255,255,.35);border-radius:12px;
       background:rgba(7,12,21,.82);color:#fff;font:700 22px/1 system-ui,sans-serif;cursor:pointer;
       -webkit-tap-highlight-color:transparent;box-shadow:0 2px 12px rgba(0,0,0,.35);}
-    #missionDrawerToggle:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+    #missionDrawerToggle:focus-visible,#missionDrawerHome:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+    #mission,#duelHud,#hud{top:68px!important}
+    #missionDrawerHome{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:100;width:48px;height:48px;
+      display:grid;place-items:center;border:1px solid rgba(255,210,122,.65);border-radius:12px;background:rgba(7,12,21,.9);color:#ffd27a;
+      box-shadow:0 2px 12px rgba(0,0,0,.35);text-decoration:none;-webkit-tap-highlight-color:transparent}
+    #missionDrawerHome svg{width:23px;height:23px;display:block}
     #missionDrawerBackdrop{position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.35);opacity:0;
       pointer-events:none;transition:opacity .24s ease}
     #missionDrawerBackdrop.is-open{opacity:1;pointer-events:auto}
     @media (max-width:760px){
-      #mission,#duelHud,#hud{max-width:calc(100vw - 84px)!important;box-sizing:border-box}
+      #mission,#duelHud,#hud{top:calc(68px + env(safe-area-inset-top))!important;max-width:calc(100vw - 84px)!important;box-sizing:border-box}
       #joy{left:max(18px,env(safe-area-inset-left))!important;bottom:max(18px,env(safe-area-inset-bottom))!important}
       #joyBase{left:max(20px,env(safe-area-inset-left))!important;bottom:max(20px,env(safe-area-inset-bottom))!important}
       #fireBtn,#scopeBtn,#aimBtn{bottom:calc(24px + env(safe-area-inset-bottom))!important}
@@ -38,6 +43,10 @@ if (nav && getComputedStyle(nav).position === 'fixed' && !nav.hidden) {
   nav.classList.add('mission-drawer');
   nav.id ||= 'missionDrawer';
   nav.setAttribute('aria-label', 'Mission shortcuts');
+  const home = document.createElement('a');
+  home.id = 'missionDrawerHome'; home.href = new URL('menu.html', location.href).href;
+  home.setAttribute('aria-label', 'Return to main menu'); home.title = 'Main menu';
+  home.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   const backdrop = document.createElement('div');
   backdrop.id = 'missionDrawerBackdrop';
   backdrop.setAttribute('aria-hidden', 'true');
@@ -62,5 +71,5 @@ if (nav && getComputedStyle(nav).position === 'fixed' && !nav.hidden) {
   backdrop.addEventListener('click', close);
   nav.addEventListener('click', (event) => { if (event.target.closest('a')) close(); });
   addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
-  document.body.append(backdrop, toggle);
+  document.body.append(home, backdrop, toggle);
 }

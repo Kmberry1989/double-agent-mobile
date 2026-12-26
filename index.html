@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%230b1321%27/%3E%3Cpath d=%27M16 15h32v8H24v7h19v8H24v11h-8z%27 fill=%27%23ffd27a%27/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script>if(location.pathname.endsWith('/')&&!location.search&&!location.hash)location.replace(new URL('menu.html',location.href).href);</script>
 <title>Double Agent — Stealth Prototype</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0b0f0d;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8ecea;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -104,6 +105,8 @@
   #overlay h2{margin:18px 0 6px;font-size:18px}
   #overlay p,#overlay li{font-size:15px;line-height:1.5;text-align:left}
   #overlay .padControls{font-size:13px;line-height:1.6;text-align:center;opacity:.8;margin:14px 0 0}
+  body.courtyard-intro #mission,body.courtyard-intro #hud,body.courtyard-intro #duelHud,
+  body.courtyard-intro #missionDrawerHome,body.courtyard-intro #missionDrawerToggle{opacity:0!important;pointer-events:none!important}
   #overlay button{font-size:19px;padding:12px 26px;cursor:pointer;margin-top:14px}
   #overlay .levels{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
   #overlay .levels a{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);color:#e8ecea;border-radius:8px;padding:8px 12px;font-size:14px;text-decoration:none}
@@ -165,8 +168,8 @@
 <div id="overlay"><div class="box">
   <h1>DOUBLE AGENT</h1>
   <button id="startBtn">Click to infiltrate</button>
-  <p class="padControls">Move and look. Context prompts show the next action.</p>
-  <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html" class="cur" aria-current="page">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
+  <p class="padControls">WASD move · Mouse look · Hold right mouse to aim · Left click to fire</p>
+  <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html" class="cur" aria-current="page">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
 </div></div>
 <script>
 if(new URLSearchParams(location.search).get('mode')==='deathmatch'&&(!new URLSearchParams(location.search).get('code')||!new URLSearchParams(location.search).get('token')))location.replace('deathmatch.html');
@@ -234,7 +237,7 @@ const ANIM_MAP = {
   crouchIdle:'Crouch_Idle.fbx', crouchWalk:'Crouched_Walking.fbx', aimIdle:'Rifle_Aiming_Idle.fbx',
   aimWalk:'Walking_While_Aiming_Rifle.fbx', aimPistol:'Pistol_Aim.fbx', fireRifle:'Firing_Rifle.fbx',
   fireRifleCrouch:'Firing_Rifle_Crouch_Walking.fbx', reloadRifle:'Reloading_Rifle.fbx',
-  firePistol:'Pistol_Fire_Recoil.fbx', reloadPistol:'Reloading_Walking.fbx', sneak:'Sneaking_Forward.fbx',
+  firePistol:'Shooting_Pistol.fbx', reloadPistol:'Reloading_Walking.fbx', sneak:'Sneaking_Forward.fbx',
   crawl:'Low_Crawl.fbx', crawlBack:'Moving_Backward_In_Crawl_Position.fbx', crawlIdle:'Prone_Firing_Rifle.fbx',
   roll:'Run_To_Rolling.fbx',
   cover:'Taking_Cover_Idle.fbx', punch:'Punching.fbx', kick:'Side_Kick.fbx',
@@ -302,7 +305,9 @@ const ANIM_MAP = {
 // Y bob is kept. If the rig does not match, clips are rejected and the
 // procedural capsule fallback is restored — the game never breaks.
 let riggedModel = null;
-const fbxAssetManager = new THREE.LoadingManager();
+const missionLoadManager = new THREE.LoadingManager();
+window.__missionLoadManager = missionLoadManager;
+const fbxAssetManager = missionLoadManager;
 fbxAssetManager.setURLModifier((url)=>{
   if(url.includes('tuxedo_model_3d_basecolor.JPEG')) return new URL('assets/characters/textures/Eric_basecolor.png',location.href).href;
   if(url.includes('tactical_clothing_3d_model_basecolor.JPEG')) return new URL('assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',location.href).href;
@@ -665,10 +670,10 @@ window.__doubleAgentFBX = { ANIM_MAP, tryLoadFBXAnimations, fbxClips, playPlayer
 //   procedural capsule / box gun, so a missing or bad file never breaks
 //   the game. The ONLY file that may legitimately be missing is
 //   assets/characters/Agent_Kyle.fbx (present in assets/, 1.6 MB).
-const gltfLoader = new GLTFLoader();
+const gltfLoader = new GLTFLoader(missionLoadManager);
 // Draco decoder: most GLBs in this repo are Draco-compressed (white_lambo, weapons, ballroom props, cats).
 // Without this, GLTFLoader throws 'No DRACOLoader instance provided' and the model silently fails to load.
-const dracoLoader = new DRACOLoader();
+const dracoLoader = new DRACOLoader(missionLoadManager);
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
 gltfLoader.setDRACOLoader(dracoLoader);
 // Preload the Draco decoder now, so its WASM is fetched before any GLB
@@ -775,7 +780,7 @@ function mat(c){ return new THREE.MeshStandardMaterial({ color:c, roughness:0.9 
 // breaks on a missing texture. On load the material colour goes white so
 // the texture shows true colours; any damage darkening already applied is
 // re-applied via material.userData.darkFrac.
-const texLoader = new THREE.TextureLoader();
+const texLoader = new THREE.TextureLoader(missionLoadManager);
 // Full PBR sets for the two combat characters (same mapping as
 // viewer.html / mall.html — the FBX files carry no texture references,
 // so the maps are applied by hand after load). Kyle_combat.fbx and
@@ -2462,7 +2467,8 @@ const EXEC_CONTACT_FRAC = 0.35;  // fraction of the window when the finisher lan
 const EXEC_SLOWMO_SCALE = 0.25;  // bullet-time scale, like the takedown killshot
 const EXEC_CAM_RETURN_T = 0.35;  // s at the end blending camera back to gameplay
 let execution = null;            // { guard, kind, dmg, t, dur, contactAt, contactDone }
-function cinematicControlsLocked(){ return !!(execution || takedownCine || chokeholdTakedown || sandmanCine); }
+let openingCine = null; // first reveal pan across the completed courtyard scene
+function cinematicControlsLocked(){ return !!(openingCine || execution || takedownCine || chokeholdTakedown || sandmanCine); }
 
 // ---------- Real player models (with capsule / box-gun fallbacks) ----------
 // WEAPON SPLIT (user-corrected, standing): unprefixed GLBs are ENEMY
@@ -3759,6 +3765,24 @@ addEventListener('wheel', e=>{ if (!execution && !sandmanCine && dmAnyMode && we
 document.getElementById('startBtn').addEventListener('click', ()=>{
   ensureAudio(); // unlock audio on the same gesture that starts the game
   document.getElementById('overlay').style.display='none';
+  if (!dmAnyMode) {
+    const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+    const fromPos = camera.position.clone();
+    const fromLook = fromPos.clone().addScaledVector(dir, 12);
+    const back = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const endPos = player.position.clone().addScaledVector(back, CAM_HIP_BACK).addScaledVector(right, CAM_HIP_RIGHT);
+    endPos.y = player.position.y + 2.1 + Math.sin(pitch) * 1.2;
+    const endLook = new THREE.Vector3(player.position.x - Math.sin(yaw) * 8,
+      player.position.y + 1.5 + Math.sin(pitch) * 8, player.position.z - Math.cos(yaw) * 8);
+    openingCine = { t: 0, dur: 5.4, keys: [
+      { p: fromPos, l: fromLook },
+      { p: new THREE.Vector3(-22, 13, 20), l: new THREE.Vector3(0, 1, -2) },
+      { p: new THREE.Vector3(21, 9, -11), l: new THREE.Vector3(14, 1, -29) },
+      { p: endPos, l: endLook },
+    ] };
+    document.body.classList.add('courtyard-intro');
+  }
   // Mobile: start directly with touch controls — do NOT require pointer lock,
   // which phones do not support. Desktop keeps the existing pointer-lock flow.
   if (isTouchDevice || touchForced){
@@ -3768,7 +3792,7 @@ document.getElementById('startBtn').addEventListener('click', ()=>{
     canvas.requestPointerLock();
   }
 });
-document.addEventListener('pointerlockchange', ()=>{ locked = document.pointerLockElement===canvas; if (!touchMode && !gp.seen && !locked && !gameOver && !won) document.getElementById('overlay').style.display='flex'; });
+document.addEventListener('pointerlockchange', ()=>{ locked = document.pointerLockElement===canvas; if (!touchMode && !gp.seen && !locked && !openingCine && !gameOver && !won) document.getElementById('overlay').style.display='flex'; });
 
 // ---------- Gamepad (PS4 DualShock 4, Bluetooth) ----------
 // Same actions as the keyboard / touch buttons — left stick moves,
@@ -6316,6 +6340,16 @@ function orbitCamPos(out) {
   );
   return out;
 }
+function openingCameraPose(cine, progress) {
+  const scaled = Math.max(0, Math.min(0.999999, progress)) * (cine.keys.length - 1);
+  const segment = Math.floor(scaled), local = scaled - segment;
+  const eased = local * local * (3 - 2 * local);
+  const a = cine.keys[segment], b = cine.keys[segment + 1];
+  return {
+    position: new THREE.Vector3().lerpVectors(a.p, b.p, eased),
+    look: new THREE.Vector3().lerpVectors(a.l, b.l, eased),
+  };
+}
 
 function animate(){
   requestAnimationFrame(animate);
@@ -6323,6 +6357,7 @@ function animate(){
   document.body.classList.toggle('kill-cam', !!(takedownCine || execution));
   const realDt = Math.max(0, clock.getDelta());
   const rawDt = Math.min(0.05, realDt); const now = performance.now();
+  if (openingCine) openingCine.t = Math.min(openingCine.dur, openingCine.t + realDt);
   pollGamepad(rawDt); // PS4 controller: sticks, look, buttons (no-op with no gamepad)
   // Gun-battle / headshot slow motion: ramp the time scale smoothly
   // toward its target (real-time ramp, ~0.5 s each way). The headshot
@@ -6581,10 +6616,10 @@ function animate(){
   skybox.position.copy(camera.position);
   const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const overlayHidden = document.getElementById('overlay').style.display === 'none';
-  const orbiting = idleOrbitActive(rawDt, !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden && !execution && !sandmanCine);
+  const orbiting = idleOrbitActive(rawDt, !dmAnyMode && (locked || touchMode) && !gameOver && !won && overlayHidden && !openingCine && !execution && !sandmanCine);
   // Crosshair fades out while the idle cinematic orbits (the CSS
   // transition makes it a slow ~0.5 s fade), and back in for normal play.
-  document.getElementById('cross').style.opacity = (orbiting || sandmanCine) ? '0' : '.85';
+  document.getElementById('cross').style.opacity = (orbiting || openingCine || sandmanCine) ? '0' : '.85';
   let camPos;
   let camLerp = 0.35, camLook = null;
   if (sandmanCine){
@@ -6658,6 +6693,10 @@ function animate(){
     camPos.addScaledVector(right, leanAmt * LEAN_CAM_SHIFT); // lean shifts the view sideways to peek
     camPos.y = player.position.y + (crawling?0.9:(crouching?1.6:2.1)) + Math.sin(pitch)*1.2;
   }
+  if (openingCine) {
+    const pose = openingCameraPose(openingCine, openingCine.t / openingCine.dur);
+    camPos = pose.position; camLook = pose.look; camLerp = 0.22;
+  }
   camera.position.lerp(camPos, camLerp);
   if (camLook) camera.lookAt(camLook);
   else if (orbiting) camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
@@ -6671,7 +6710,12 @@ function animate(){
   document.getElementById('cross').classList.toggle('hit', performance.now() < hitConfirmUntil);
   // No wall between the camera and the player: hide any large obstacle
   // the camera-to-chest ray hits (over-shoulder and orbit alike).
-  updateWallOcclusion();
+  if (!openingCine) updateWallOcclusion();
+  if (openingCine && openingCine.t >= openingCine.dur) {
+    openingCine = null;
+    document.body.classList.remove('courtyard-intro');
+    if (!touchMode && !gp.seen && !locked) document.getElementById('overlay').style.display = 'flex';
+  }
   updateAutoLock(rawDt);
   updateLaserDot();
   // HUD.
@@ -6871,5 +6915,7 @@ if (dmParams.get('test') === 'stealth') {
 addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
 animate();
 </script>
+<script type="module" src="assets/js/mission-preload.js"></script>
+<script type="module" src="assets/js/mission-drawer.js"></script>
 </body>
 </html>

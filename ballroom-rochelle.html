@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%230b1321%27/%3E%3Cpath d=%27M16 15h32v8H24v7h19v8H24v11h-8z%27 fill=%27%23ffd27a%27/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
-<title>Double Agent — Rochelle's Photo Mission</title>
+<title>Double Agent — Rochelle Ballroom Test</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#1a120b;font-family:system-ui,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   canvas{display:block}
@@ -58,11 +58,11 @@
 </head>
 <body>
 <div id="dialog"><div class="name" id="dlgName"></div><div class="line" id="dlgLine"></div></div>
-<nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html" class="cur" aria-current="page">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
+<nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
 <div id="mission"><b>Photos:</b> <span id="photoSlots">— — —</span></div>
 <div id="prompt" role="status" aria-live="polite"></div>
 <div id="barTop"></div><div id="barBottom"></div>
-<div id="overlay"><h1>Rochelle</h1><button id="startBtn">Enter</button><p class="padControls">Move · look · follow prompts</p></div>
+<div id="overlay"><h1>Rochelle Test</h1><button id="startBtn">Enter</button><p class="padControls">Move · look · follow prompts</p></div>
 <div id="win"><h1>Mission complete</h1><p id="winText"></p><button onclick="location.reload()">Play again</button></div>
 <div id="joy"><div id="knob"></div></div>
 <button id="useBtn">USE</button>
@@ -79,10 +79,12 @@ import { enableSoftShadows, addSoftKeyLight } from './assets/js/visual-lighting.
 // player spawn, guest spawn, guest idle bob (cats are NOT lifted —
 // they sit/lie on the floor).
 const CHAR_LIFT = 0.05;
-const gltfLoader = new GLTFLoader();
+const missionLoadManager = new THREE.LoadingManager();
+window.__missionLoadManager = missionLoadManager;
+const gltfLoader = new GLTFLoader(missionLoadManager);
 // Draco decoder: most GLBs in this repo are Draco-compressed (white_lambo, weapons, ballroom props, cats).
 // Without this, GLTFLoader throws 'No DRACOLoader instance provided' and the model silently fails to load.
-const dracoLoader = new DRACOLoader();
+const dracoLoader = new DRACOLoader(missionLoadManager);
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
 gltfLoader.setDRACOLoader(dracoLoader);
 // Room loading gate (2026-12-06): the ballroom pack GLB (9.8 MB) loads async
@@ -139,7 +141,7 @@ scene.add(new THREE.HemisphereLight(0xffe6b0, 0x3a2410, 0.75));
 addSoftKeyLight(THREE, scene, { color:0xffdca8, intensity:0.65, position:[-18,22,12], bounds:36, far:140 });
 // Ballroom textures (user uploads, assets/textures/): flat colour stays
 // until the texture arrives, and stays forever if it fails to load.
-const texLoader = new THREE.TextureLoader();
+const texLoader = new THREE.TextureLoader(missionLoadManager);
 function applyTex(mesh, path, rx, ry, rot){
   texLoader.load(path, (tex)=>{
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry); tex.colorSpace = THREE.SRGBColorSpace;
@@ -977,7 +979,7 @@ function playCharClip(char, key) {
 // ---- Player (Rochelle_undercover, Mixamo — no weapon is ever attached) ----
 const player = new THREE.Group(); player.position.set(0, CHAR_LIFT, 8); scene.add(player);
 let playerModel = null, mixer = null;
-const fbxLoader = new FBXLoader();
+const fbxLoader = new FBXLoader(missionLoadManager);
 // Player Rochelle is now Mixamo (Rochelle_undercover_textured.glb), so
 // she runs on the ORIGINAL Mixamo clips, not the baked *_af clips.
 // Guests stay ActionForge and keep playCharClip/afClips below.
@@ -1912,8 +1914,15 @@ function animate() {
     camera.position.lerp(op, Math.min(1, dt * 3));
     camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
   } else {
-    camera.position.set(player.position.x + back.x * 5, 2.6, player.position.z + back.z * 5);
-    camera.lookAt(player.position.x - back.x * 3, 1.6, player.position.z - back.z * 3);
+    // Close reverse-shoulder follow: keep Rochelle large in frame while
+    // leaving enough lead room to read guests and the photo targets.
+    const shoulder = new THREE.Vector3(back.z, 0, -back.x);
+    const followPos = player.position.clone().addScaledVector(back, 2.85).addScaledVector(shoulder, 0.34);
+    followPos.y = player.position.y + 1.72;
+    const followLook = player.position.clone().addScaledVector(back, -1.05);
+    followLook.y = player.position.y + 1.25;
+    camera.position.lerp(followPos, Math.min(1, dt * 10));
+    camera.lookAt(followLook);
   }
   // No wall between the camera and the player (orbit and follow alike).
   // Never during a scripted cinematic — the cinematic camera is
@@ -1934,12 +1943,13 @@ function animate() {
   renderer.render(scene, camera);
 }
 if (new URLSearchParams(location.search).has('test')) {
-  window.__mission = { player, NPCS, CATS, PHOTOS, get photos() { return [...photos]; }, get photoIdx() { return photoIdx; }, get windowOpen() { return windowOpen; }, get missionStage() { return missionStage; }, get cinematic() { return cinematic; }, missionTarget, nearestTalk, startCinematic, updateMissionHUD, get won() { return won; } };
+  window.__mission = { camera, player, NPCS, CATS, PHOTOS, get photos() { return [...photos]; }, get photoIdx() { return photoIdx; }, get windowOpen() { return windowOpen; }, get missionStage() { return missionStage; }, get cinematic() { return cinematic; }, missionTarget, nearestTalk, startCinematic, updateMissionHUD, get won() { return won; } };
 }
 animate();
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 addEventListener('contextmenu', e=>e.preventDefault());
 </script>
+<script type="module" src="assets/js/mission-preload.js"></script>
 <script type="module" src="assets/js/mission-drawer.js"></script>
 </body>
 </html>
