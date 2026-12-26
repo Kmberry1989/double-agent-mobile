@@ -75,14 +75,29 @@
   #btnZoom{display:none}
   #leanGrid{position:absolute;right:16px;bottom:260px;display:grid;grid-template-columns:repeat(3,52px);gap:8px;pointer-events:auto}
   #dmStatus{font-size:12px;color:#ffd27a;margin-top:2px}
+  #sandmanMissionHud{display:none;position:fixed;top:16px;left:16px;z-index:6;max-width:min(280px,58vw);padding:9px 12px;background:rgba(8,13,18,.82);border:1px solid #776b4e;border-radius:9px;font-size:13px;line-height:1.35;text-shadow:0 1px 3px #000;pointer-events:none}
+  body.sandman-mission #sandmanMissionHud{display:block}
+  #sandmanMissionHud strong{display:block;color:#e6c788;letter-spacing:.08em;font-size:11px;margin-bottom:3px}
+  #btnCallSandman{display:none;border-color:#b89b61;background:rgba(50,43,30,.88);color:#f2d9a0;font-size:11px;letter-spacing:.04em}
+  body.sandman-mission #btnCallSandman{display:grid;place-items:center}
+  body.sandman-mission #objectives{display:none}
   body.deathmatch #moveGrid .tbtn:not(#btnSprint),body.deathmatch #btnMelee,body.deathmatch #btnInteract,body.deathmatch #btnCarry{display:none}
   body.deathmatch #actionGrid{grid-template-columns:60px;grid-template-rows:repeat(3,60px)}
   #objectives{position:fixed;left:16px;top:16px;z-index:5;background:rgba(0,0,0,.55);padding:10px 12px;border:1px solid #445;max-width:320px}
   #objectives p{margin:4px 0;font-size:14px}
   #objectives .done{color:#7dff9a;text-decoration:line-through}
   #minimap{position:fixed;right:16px;top:16px;z-index:5;background:rgba(0,0,0,.6);border:1px solid #445}
-  #msg{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.7);padding:10px 16px;border:1px solid #667;font-size:17px;display:none}
-  #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;font-size:22px;pointer-events:none;opacity:.85;text-shadow:0 0 4px #000;transition:opacity .5s}
+  #msg{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.82);padding:10px 16px;border:1px solid #667;border-radius:8px;font-size:17px;line-height:1.35;text-align:center;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;display:none}
+  #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;font-size:22px;pointer-events:none;opacity:.85;text-shadow:0 0 4px #000;transition:opacity .5s,color .08s,text-shadow .08s}
+  #cross.hit{color:#ffd27a;text-shadow:0 0 7px #ffb347,0 0 2px #000}
+  #contextCue{display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;max-width:min(440px,calc(100vw - 32px));padding:9px 13px;border:1px solid rgba(219,201,155,.65);border-radius:9px;background:rgba(8,13,18,.86);color:#f3ead2;font-size:13px;line-height:1.3;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}
+  #contextCue.visible{display:block}
+  body.touch-on #contextCue{bottom:266px;max-width:min(360px,calc(100vw - 28px));font-size:12px}
+  #killCamBars{display:none;position:fixed;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.22) 100%)}
+  #killCamBars:before,#killCamBars:after{content:"";position:absolute;left:0;right:0;height:max(30px,6vh);background:#030405;box-shadow:0 0 20px #000;transition:height .16s ease}
+  #killCamBars:before{top:0}#killCamBars:after{bottom:0}
+  body.kill-cam #killCamBars{display:block}body.kill-cam #contextCue{bottom:max(58px,8vh)}body.touch-on.kill-cam #contextCue{bottom:266px}
+  @media (orientation:landscape) and (max-height:600px) and (min-width:761px){body.touch-on #contextCue,body.touch-on.kill-cam #contextCue{top:12px;bottom:auto;max-width:46vw}}
   #overlay{position:fixed;inset:0;z-index:10;background:rgba(5,10,8,.88);display:flex;align-items:center;justify-content:center;text-align:center}
   #overlay .box{max-width:720px;padding:24px}
   #overlay h1{margin:0 0 8px;font-size:38px;letter-spacing:1px}
@@ -114,11 +129,14 @@
 <canvas id="game"></canvas>
 <canvas id="minimap" width="190" height="190"></canvas>
 <div id="cross">+</div>
+<div id="contextCue" role="status" aria-live="polite"></div>
+<div id="killCamBars" aria-hidden="true"></div>
 <div id="hud">
   <div class="bar"><i id="healthBar" style="width:100%"></i></div>
   <div class="bar" id="detectBar"><i id="detectFill" style="width:0%"></i></div>
 </div>
 <div id="dmHud"><strong id="dmScore">Deathmatch · connecting</strong><div id="dmStatus">Waiting for relay</div><div id="dmAmmo">Glock · 12 / 12</div></div>
+<div id="sandmanMissionHud"><strong>SANDMAN</strong><span id="sandmanMissionText">Recover server intel · Exfil</span></div>
 <div id="scopeUI"><div id="scopeWrap"><div id="scopeRing"></div><img id="crosshairImg" src="assets/ui/crosshair-sniper.png" alt=""></div><div id="zoomLabel">2x</div></div>
 <div id="touchUI" aria-label="Touch controls">
   <div id="joyBase"><div id="joyKnob"></div></div>
@@ -141,13 +159,13 @@
     <button class="tbtn" id="btnCarry" type="button" aria-label="Carry"><img src="assets/ui/icon-carry.png" alt=""></button>
     <button class="tbtn" id="btnReload" type="button" aria-label="Reload"><img src="assets/ui/icon-reload.png" alt=""></button>
     <button class="tbtn" id="btnWeapon" type="button" aria-label="Switch weapon">WEAPON</button>
+    <button class="tbtn" id="btnCallSandman" type="button" aria-label="Call Sandman">CALL</button>
   </div>
 </div>
 <div id="overlay"><div class="box">
   <h1>DOUBLE AGENT</h1>
   <button id="startBtn">Click to infiltrate</button>
-  <p class="padControls">PS4 controller — Left stick move · Right stick look · X Use · Square Melee · Circle Roll · Triangle Loadout · L2 Aim (hold) · R2 Fire (hold) · L1 Melee · R1 Sneak · R3 Reload · L3 Sprint · Options Stance · Share Carry · Touchpad Jump · D-pad Weapon / Kick / Lean</p>
-  <p class="padControls">Keyboard — WASD move · mouse look · E use/cover · Q/E lean while aiming · click fire · right-click aim · 1 Glock / 2 MP5K / 3 Revolver / 4 Shotgun / 5 Pen / 6 Grenade · Shift sprint · C stance · Z sneak · X roll · H melee · K kick · F grab · G carry · R reload. Touch — joystick move/look · action + lean buttons.</p>
+  <p class="padControls">Move and look. Context prompts show the next action.</p>
   <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html" class="cur" aria-current="page">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
 </div></div>
 <script>
@@ -160,6 +178,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createGamepad, GP } from './assets/js/gamepad.js';
 import { createSkybox } from './assets/js/skybox.js';
+import { createImpactEffects } from './assets/js/impact-effects.js';
 import { enableSoftShadows } from './assets/js/visual-lighting.js';
 import { DeathmatchClient } from './assets/js/deathmatch-client.js';
 import { DEATHMATCH_RELAY_URL } from './assets/js/deathmatch-config.js';
@@ -173,8 +192,17 @@ const deathmatchMode = dmParams.get('mode') === 'deathmatch';
 const soloAiMode = dmParams.get('mode') === 'solo-ai';
 const coopMode = deathmatchMode && dmParams.get('coop') === '1';
 const dmAnyMode = deathmatchMode || soloAiMode;
+const sandmanMissionMode = !dmAnyMode && dmParams.get('mission') === 'sandman';
 const dmBotCount = (soloAiMode || coopMode) ? cleanBotCount(dmParams.get('bots')) : 0;
 const dmBotDifficulty = cleanDifficulty(dmParams.get('difficulty'));
+if (sandmanMissionMode) {
+  document.body.classList.add('sandman-mission');
+  document.title = 'Sandman — Equalizer | Undercover: Double Agent';
+  document.querySelector('#overlay h1').textContent = 'SANDMAN';
+  document.getElementById('startBtn').textContent = 'Infiltrate';
+  const startHint = document.querySelector('#overlay .padControls');
+  if (startHint) startHint.textContent = 'Recover the server records. When three guards are alerted, call Overwatch with △, N, or CALL.';
+}
 let dmClient = null, dmSlot = -1, dmPlayers = [null,null], dmLastSent = 0, dmStarted = false, dmPaused = false, dmFinished = false, dmLastSentX = null, dmLastSentZ = null, dmLastSentYaw = null;
 // Deathmatch character roster — every playable character file in
 // assets/characters/. The lobby passes ?character=<file>; only a file on
@@ -299,6 +327,21 @@ const ANIM_HELD = new Set(['maleCrouchPose','femaleCrouchPose','carryHold']);
 // if no guard mixer/clip can play, the caller falls back to tip-over.
 const DEATH_POOL = ['death','deathRifle','deathFallBack','deathForward','deathHeadshot','deathBack','deathCrouch'];
 function pickRandomDeath(){ return DEATH_POOL[Math.floor(Math.random()*DEATH_POOL.length)]; }
+function pickGunshotDeath(g, shotDir, isHeadshot){
+  if (isHeadshot && Math.random() < 0.68) return 'deathHeadshot';
+  const forward = new THREE.Vector3(Math.sin(g.yaw || 0), 0, Math.cos(g.yaw || 0));
+  const incoming = shotDir.clone(); incoming.y = 0; if (incoming.lengthSq() < 1e-5) return pickRandomDeath(); incoming.normalize();
+  const alignment = forward.dot(incoming);
+  const pool = alignment > 0.35 ? ['deathForward','deathRifle','death'] : alignment < -0.35 ? ['deathBack','deathFallBack','deathRifle'] : ['deathRifle','death','deathForward','deathBack','deathFallBack','deathCrouch'];
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function applyGunshotKnockback(g, shotDir, lethal){
+  if (!g || g.isKai || !shotDir) return;
+  const impulse = shotDir.clone(); impulse.y = 0; if (impulse.lengthSq() < 1e-5) return;
+  const ammoKick = weaponVariant === 'RPG7' ? 1.7 : weaponVariant === 'Shotgun' ? 1.45 : weaponVariant === 'SniperRifle' ? 1.25 : 1;
+  impulse.normalize().multiplyScalar((lethal ? 5.2 : 2.8) * ammoKick);
+  g.kbX = (g.kbX || 0) + impulse.x; g.kbZ = (g.kbZ || 0) + impulse.z;
+}
 function tipGuardOver(g){ g.group.rotation.x = -Math.PI/2; g.group.position.y = 0.4 + CHAR_LIFT; }
 function playGuardDeath(g, action){
   // Returns true = death clip playing now, 'pending' = clip loading (the
@@ -1627,6 +1670,52 @@ function updateSplashes(dt){
     m.material.map = tex; m.material.needsUpdate = true;
   }, undefined, function(){ m.visible = false; });
 })();
+// Architectural polish: wall-mounted service lights, conduit runs, and
+// weathered wayfinding give the courtyard a lived-in scale. These meshes
+// are presentation-only; all movement, vision, and shot collision remains
+// governed by the existing gameplay geometry.
+(function courtyardServiceDress(){
+  const housingMat=new THREE.MeshStandardMaterial({color:0x27313a,metalness:.72,roughness:.42});
+  const lensMat=new THREE.MeshStandardMaterial({color:0xc6d9dc,emissive:0x7694a0,emissiveIntensity:.65,roughness:.3});
+  const pipeMat=new THREE.MeshStandardMaterial({color:0x303a3d,metalness:.62,roughness:.72});
+  const fixtures=[[-30,12,Math.PI],[-30,-10,Math.PI],[30,22,-Math.PI/2],[30,-24,-Math.PI/2],[-3,-42,0],[25,42,Math.PI]];
+  for(const [x,z,rot] of fixtures){
+    const fixture=new THREE.Group();fixture.position.set(x,3.48,z);fixture.rotation.y=rot;
+    const mount=new THREE.Mesh(new THREE.BoxGeometry(.62,.18,.28),housingMat);mount.position.z=-.12;fixture.add(mount);
+    const lens=new THREE.Mesh(new THREE.BoxGeometry(.43,.055,.14),lensMat);lens.position.set(0,-.09,.02);fixture.add(lens);
+    const hood=new THREE.Mesh(new THREE.BoxGeometry(.52,.07,.2),housingMat);hood.position.set(0,-.025,.11);fixture.add(hood);
+    scene.add(fixture);
+    const light=new THREE.PointLight(0xb9d6d4,8,10,2);light.position.set(x,3.1,z);scene.add(light);
+  }
+  // Exposed drain/conduit lines hug the facility faces and stay above the
+  // playable lanes, adding a readable industrial edge to the buildings.
+  const conduit=(a,b,r=.045)=>{
+    const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),delta=bv.clone().sub(av);
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),8),pipeMat);
+    mesh.position.copy(av).add(bv).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());scene.add(mesh);
+  };
+  conduit([-27.8,3.2,8],[-27.8,.35,8]);conduit([-27.8,.35,8],[-27.8,.35,12]);
+  conduit([5.2,3.2,-30],[5.2,.35,-30]);conduit([5.2,.35,-30],[5.2,.35,-34]);
+  conduit([29.7,3.2,24],[29.7,.35,24]);conduit([29.7,.35,24],[29.7,.35,29]);
+  const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=256;
+  const g=signCanvas.getContext('2d');g.fillStyle='#111b20';g.fillRect(0,0,512,256);g.strokeStyle='#99b9a4';g.lineWidth=10;g.strokeRect(12,12,488,232);
+  g.fillStyle='#d8e7da';g.font='bold 68px system-ui';g.textAlign='center';g.fillText('EXFIL',256,116);
+  g.fillStyle='#91d59e';g.font='bold 30px system-ui';g.fillText('EAST SERVICE GATE',256,178);
+  const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.4),new THREE.MeshBasicMaterial({map:signTex,transparent:true,side:THREE.DoubleSide}));
+  sign.position.set(38.9,2.4,-37.8);sign.rotation.y=-Math.PI/2;scene.add(sign);
+  // Low curb-side bollards and drain covers break up the broad concrete
+  // without encroaching on the objective routes.
+  for(const [x,z] of [[-39,15],[-39,25],[39,-15],[39,-25]]){
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,.82,10),housingMat);post.position.set(x,.41,z);post.castShadow=true;scene.add(post);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(.145,.19,.12,10),new THREE.MeshStandardMaterial({color:0xb8873d,metalness:.4,roughness:.6}));band.position.set(x,.63,z);scene.add(band);
+  }
+  const drainMat=new THREE.MeshStandardMaterial({color:0x20292d,metalness:.65,roughness:.8});
+  for(const [x,z] of [[-7,18],[18,-4],[31,8],[-19,-30]]){
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(1.15,.045,.78),housingMat);frame.position.set(x,.035,z);scene.add(frame);
+    for(let i=0;i<5;i++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.9,.025,.035),drainMat);bar.position.set(x,.064,z-.28+i*.14);scene.add(bar);}
+  }
+})();
 // ---------- New environment objects (2026-11-07) ----------
 // 1. WHITE LAMBO — replaces the procedural two-box car that was here.
 // The GLB is a real repo model (assets/vehicles/white_lambo.glb, 0.60 x
@@ -2373,6 +2462,7 @@ const EXEC_CONTACT_FRAC = 0.35;  // fraction of the window when the finisher lan
 const EXEC_SLOWMO_SCALE = 0.25;  // bullet-time scale, like the takedown killshot
 const EXEC_CAM_RETURN_T = 0.35;  // s at the end blending camera back to gameplay
 let execution = null;            // { guard, kind, dmg, t, dur, contactAt, contactDone }
+function cinematicControlsLocked(){ return !!(execution || takedownCine || chokeholdTakedown || sandmanCine); }
 
 // ---------- Real player models (with capsule / box-gun fallbacks) ----------
 // WEAPON SPLIT (user-corrected, standing): unprefixed GLBs are ENEMY
@@ -2666,16 +2756,29 @@ updateWeaponVisibility();
 
 // ---------- Intel, exfil ----------
 const intelObjs = [];
-[[-32,0,8],[0,-34,0],[34,28,0]].forEach(([x,z],i)=>{
+const intelSpawns = sandmanMissionMode ? [[14.2,-25.8]] : [[-32,0],[0,-34],[34,28]];
+intelSpawns.forEach(([x,z],i)=>{
   const m = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.1,0.5), new THREE.MeshStandardMaterial({color:0xffe066, emissive:0xaa8800}));
   m.position.set(x,1.1,z); scene.add(m); intelObjs.push({mesh:m, taken:false, x, z, i});
 });
+updateSandmanMissionHud();
 const exfil = new THREE.Mesh(new THREE.CylinderGeometry(4,4,0.2,24), new THREE.MeshStandardMaterial({color:0x22cc66, emissive:0x116633}));
 exfil.position.set(38,0.1,-38); scene.add(exfil);
 if(dmAnyMode){intelObjs.forEach(o=>o.mesh.visible=false);exfil.visible=false;}
 
 // ---------- Guards ----------
+let nextGuardId = 0;
+const GUARD_PERSONALITIES = [
+  { name:'methodical', patrolSpeed:1.8, pauseMin:0.8, pauseMax:1.5, scanAngle:0.48, scanRate:0.8, callDelay:0.95, callRadius:22 },
+  { name:'restless', patrolSpeed:2.2, pauseMin:0.35, pauseMax:0.8, scanAngle:0.32, scanRate:1.35, callDelay:0.7, callRadius:19 },
+  { name:'watchful', patrolSpeed:1.7, pauseMin:1.0, pauseMax:1.8, scanAngle:0.72, scanRate:0.7, callDelay:0.6, callRadius:25 },
+  { name:'steady', patrolSpeed:2.0, pauseMin:0.55, pauseMax:1.15, scanAngle:0.4, scanRate:1.0, callDelay:0.85, callRadius:21 },
+  { name:'curious', patrolSpeed:1.9, pauseMin:0.65, pauseMax:1.35, scanAngle:0.58, scanRate:0.95, callDelay:0.8, callRadius:23 },
+  { name:'sentinel', patrolSpeed:1.75, pauseMin:1.1, pauseMax:1.7, scanAngle:0.66, scanRate:0.75, callDelay:0.55, callRadius:26 },
+];
 function makeGuard(x,z,waypoints){
+  const personality = GUARD_PERSONALITIES[nextGuardId % GUARD_PERSONALITIES.length];
+  const id = nextGuardId++;
   const g = new THREE.Group();
   const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.42,0.9,4,12), mat(0x772222)); b.position.y = 1.25; g.add(b);
   const h = new THREE.Mesh(new THREE.SphereGeometry(0.3,14,10), mat(0xd8b08a)); h.position.y = 2.1; g.add(h);
@@ -2683,7 +2786,7 @@ function makeGuard(x,z,waypoints){
   const coneMat = new THREE.MeshBasicMaterial({color:0xffff00, transparent:true, opacity:0.13, side:THREE.DoubleSide, depthWrite:false});
   const cone = new THREE.Mesh(coneGeo, coneMat); cone.rotation.x = -Math.PI/2; cone.rotation.z = Math.PI/2; cone.position.set(0,1.2,5); g.add(cone);
   g.position.set(x, CHAR_LIFT, z); scene.add(g);
-  return { group:g, mesh:b, capsuleBody:b, capsuleHead:h, cone, coneMat, waypoints, wp:0, yaw:0, hp:100, state:'PATROL', meter:0, lastKnown:null, searchT:0, alertT:0, shotT:0, ammo:30, reloadUntil:0, staggerT:0, kbX:0, kbZ:0, dead:false, realModel:null, enemyWeapon:null,
+  return { id, personality, group:g, mesh:b, capsuleBody:b, capsuleHead:h, cone, coneMat, waypoints, wp:0, yaw:0, hp:100, state:'PATROL', meter:0, lastKnown:null, searchT:0, searchPhase:Math.random()*Math.PI*2, pauseT:0, idleBaseYaw:0, calloutSent:false, calloutT:0, alertT:0, shotT:0, ammo:30, reloadUntil:0, staggerT:0, kbX:0, kbZ:0, dead:false, realModel:null, enemyWeapon:null,
     // Body-hiding (stealth): hidden = dropped where no live guard could see
     // the spot and the spot is a stash zone or near cover (see
     // isHiddenDropSpot); carried = the player is carrying this body now;
@@ -2830,7 +2933,17 @@ function hasLOS(from,to){
   const hits = ray.intersectObjects(losMeshes, false);
   return hits.length===0;
 }
-function showMsg(t,ms){ /* HUD text removed: message banners are a visual no-op */ }
+let msgTimer = 0;
+function showMsg(t,ms=1200){
+  let el = document.getElementById('msg');
+  if (!el){
+    el = document.createElement('div'); el.id = 'msg'; el.setAttribute('role','status');
+    el.setAttribute('aria-live','polite'); document.body.append(el);
+  }
+  el.textContent = t; el.style.display = 'block';
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(()=>{ el.style.display = 'none'; }, Math.max(650, ms || 1200));
+}
 
 // ---------- Bullet holes, blood, debris, casings, sparks (no external assets) ----------
 // Decals: small canvas-textured circles laid on the hit surface, offset
@@ -2867,6 +2980,7 @@ const bulletHoleTexs = [
   'assets/textures/effects/bullet_hole_2.webp',
   'assets/textures/effects/bullet_hole_3.webp',
 ].map((u) => { const t = texLoader.load(u); t.colorSpace = THREE.SRGBColorSpace; return t; });
+const impactFx = createImpactEffects(THREE, scene, bulletHoleTexs);
 function pickTex(list) { return list[Math.floor(Math.random() * list.length)]; }
 const decals = []; const MAX_DECALS = 200;
 function addDecal(point, normal, kind){
@@ -2904,9 +3018,8 @@ function spawnParticles(point, color, count, speed, size, life, grav){
 }
 // Blood mist: dark-red, slow, expanding cloud that hangs briefly and
 // fades over ~0.5 s. One helper for BOTH guard hits and Kyle being hit.
-function spawnBloodMist(point){
-  spawnParticles(point, 0x5a0a0a, 14, 2.0, 0.06, 0.5, 2.0);
-  spawnParticles(point, 0x8a1010, 6, 1.2, 0.05, 0.5, 2.0);
+function spawnBloodMist(point, direction, strength=1){
+  impactFx.spawnMist(point, direction, strength);
 }
 // Blood-spatter sprite (real blood_spatter.webp): a billboard sprite at
 // the hit point that stretches upward over ~0.25 s, like the spatter is
@@ -2946,23 +3059,11 @@ function spawnBulletHole(point, normal){
 // group.attach() keeps the world transform while reparenting, so the
 // hole lands exactly on the model. Capped at 8 per character, cleared
 // on respawn / character change (clearModelHoles).
-const modelHoles = new Map(); const MAX_MODEL_HOLES = 8;
-function spawnModelBulletHole(group, point, normal){
-  if (!group || !point || !normal) return;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.15),
-    new THREE.MeshBasicMaterial({ map: pickTex(bulletHoleTexs), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-  m.position.copy(point).addScaledVector(normal, 0.01);
-  m.lookAt(point.x + normal.x, point.y + normal.y, point.z + normal.z);
-  m.rotateZ(Math.random() * Math.PI * 2);
-  scene.add(m); group.attach(m);
-  let list = modelHoles.get(group); if (!list){ list = []; modelHoles.set(group, list); }
-  list.push(m);
-  while (list.length > MAX_MODEL_HOLES){ const old = list.shift(); old.removeFromParent(); old.geometry.dispose(); old.material.dispose(); }
+function spawnModelBulletHole(group, point, normal, hitObject){
+  return impactFx.spawnModelHole(group, point, normal, hitObject);
 }
 function clearModelHoles(group){
-  const list = modelHoles.get(group); if (!list) return;
-  for (const m of list){ m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); }
-  modelHoles.delete(group);
+  impactFx.clearModelHoles(group);
 }
 // Blood on the wall behind a hit: the spatter flies past the victim
 // along the shot direction and lands on the first surface within 4 m.
@@ -3027,9 +3128,17 @@ const flashMesh = new THREE.Group();
   flashMesh.visible = false; scene.add(flashMesh);
 }
 let flashT = 0;
-function showMuzzleFlash(at, dir){
+function showMuzzleFlash(at, dir, variant){
+  const profile = variant === 'Shotgun' ? { scale: 1.45, color: 0xffe7a8 }
+    : variant === 'Revolver' ? { scale: 1.18, color: 0xffd58a }
+    : variant === 'SniperRifle' || variant === 'RPG7' ? { scale: 1.3, color: 0xffedc2 }
+    : variant && /Suppressed/.test(variant) ? { scale: 0.58, color: 0xffdca0 }
+    : variant ? { scale: 0.88, color: 0xffdfaa } : { scale: 1, color: 0xffdd88 };
   flashMesh.position.copy(at);
   flashMesh.lookAt(at.x + dir.x, at.y + dir.y, at.z + dir.z);
+  flashMesh.scale.setScalar(profile.scale);
+  flashMat.color.setHex(profile.color);
+  flashGlowMat.color.setHex(profile.color);
   flashMesh.visible = true; flashT = FLASH_T;
   flashMat.opacity = 1; flashGlowMat.opacity = 1;
 }
@@ -3220,6 +3329,7 @@ function updateTracers(dt){
   }
 }
 function updateEffects(dt){
+  impactFx.update(dt);
   for (let i = particles.length - 1; i >= 0; i--){
     const p = particles[i];
     p.vel.y -= p.grav * dt;
@@ -3590,7 +3700,7 @@ let touchFx = 0, touchFz = 0, touchSprint = false, touchSprintToggle = false; //
 const isTouchDevice = (typeof window !== 'undefined') && (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0);
 addEventListener('keydown', e=>{
   keys[e.code]=true;
-  if (execution || sandmanCine) return; // cinematic: no player input (held keys still tracked)
+  if (cinematicControlsLocked()) return; // cinematic: no player input (held keys still tracked)
   if (e.code==='KeyC') cycleStance();
   if (e.code==='KeyY') cycleWeather();
   if (e.code==='Digit1'){ setWeaponVariant('Glock'); }
@@ -3629,15 +3739,15 @@ addEventListener('keydown', e=>{
   if (e.code==='KeyK') doKick(); // heavy kick (slow, strong, heavy — see doKick)
   if (e.code==='KeyJ') playPlayerOneShot('wave');
   if (e.code==='KeyT') playPlayerOneShot('talk');
-  if (e.code==='KeyN') playPlayerOneShot('talkPhone');
+  if (e.code==='KeyN') sandmanMissionMode ? callSandmanMission() : playPlayerOneShot('talkPhone');
   if (e.code==='KeyV') playPlayerPose('maleCrouchPose');
   if (e.code==='KeyB') playPlayerPose('femaleCrouchPose');
   if (e.code==='Space'){ e.preventDefault(); if (grounded && !crawling && !rolling){ vy=7.5; grounded=false; playPlayerOneShot('jump'); } }
 });
 addEventListener('keyup', e=>{ keys[e.code]=false; });
-addEventListener('mousemove', e=>{ if (!locked || execution || sandmanCine) return; noteLookInput(Math.hypot(e.movementX, e.movementY)); const sens = MOUSE_LOOK_SENS * (aiming ? AIM_SENS_SCALE : 1); yaw -= e.movementX*sens; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*sens)); });
+addEventListener('mousemove', e=>{ if (!locked || cinematicControlsLocked()) return; noteLookInput(Math.hypot(e.movementX, e.movementY)); const sens = MOUSE_LOOK_SENS * (aiming ? AIM_SENS_SCALE : 1); yaw -= e.movementX*sens; pitch = Math.max(-0.9, Math.min(0.9, pitch - e.movementY*sens)); });
 addEventListener('mousedown', e=>{
-  if (!locked || execution || sandmanCine) return;
+  if (!locked || cinematicControlsLocked()) return;
   if (e.button===2) aiming = true;
   if (e.button===0) tryShoot();
 });
@@ -3667,7 +3777,15 @@ document.addEventListener('pointerlockchange', ()=>{ locked = document.pointerLo
 // counts as the active input (gp.seen) so losing pointer lock does not
 // pop the start overlay back up for a controller-only player.
 const gp = createGamepad();
-let gpSprintToggle = false, gpLean = 0, gpFireTimer = null;
+let gpSprintToggle = false, gpLean = 0, gpFireHeld = false, gpFireRepeatT = 0;
+let shotRecoilPitch = 0, shotRecoilYaw = 0;
+function addShotRecoil(){
+  const amount = weaponVariant === 'Shotgun' ? 0.027
+    : weaponVariant === 'Revolver' ? 0.018
+    : weaponVariant === 'SniperRifle' || weaponVariant === 'RPG7' ? 0.024 : 0.009;
+  shotRecoilPitch = Math.min(0.052, shotRecoilPitch + amount);
+  shotRecoilYaw = Math.max(-0.014, Math.min(0.014, shotRecoilYaw + (Math.random() - 0.5) * amount * 0.45));
+}
 function pollGamepad(dt) {
   gp.update();
   // Cross on the start overlay = Enter (controller-only start).
@@ -3677,7 +3795,7 @@ function pollGamepad(dt) {
   }
   if (gameOver || won) return;
   if (document.getElementById('overlay').style.display !== 'none') return;
-  if (execution || sandmanCine) { aiming = false; return; } // cinematic: controller input locked
+  if (cinematicControlsLocked()) { aiming = false; gpFireHeld = false; return; } // cinematic: controller input locked
   // Right stick: camera look (same as pointer-lock mouse look).
   if (gp.rx || gp.ry) {
     noteLookInput(Math.hypot(gp.rx, gp.ry) * 40);
@@ -3686,15 +3804,18 @@ function pollGamepad(dt) {
     pitch = Math.max(-0.9, Math.min(0.9, pitch - gp.ry * lookSpeed * dt));
     noteActivity();
   }
-  // R2 held = fire (aim + shoot, auto-fire every 180 ms, like FIRE).
-  if (gp.held(GP.R2) && !gpFireTimer) {
+  // R2 fires on the render clock. tryShoot owns weapon cadence, so
+  // revolver, shotgun, and automatic weapons all repeat at their own rate.
+  gpFireHeld = gp.held(GP.R2);
+  const fireButton = document.getElementById('btnFire');
+  if (gpFireHeld){
     aiming = true;
-    const fb = document.getElementById('btnFire'); if (fb) fb.classList.add('on');
-    tryShoot();
-    gpFireTimer = setInterval(() => { if (!gameOver && !won) tryShoot(); }, 180);
-  } else if (!gp.held(GP.R2) && gpFireTimer) {
-    clearInterval(gpFireTimer); gpFireTimer = null;
-    const fb = document.getElementById('btnFire'); if (fb) fb.classList.remove('on');
+    if (fireButton) fireButton.classList.add('on');
+    gpFireRepeatT -= dt;
+    if (gpFireRepeatT <= 0){ tryShoot(); gpFireRepeatT = 0.06; }
+  } else {
+    gpFireRepeatT = 0;
+    if (fireButton) fireButton.classList.remove('on');
     if (!gp.held(GP.L2)) aiming = false;
   }
   // L2: aim while held.
@@ -3703,7 +3824,7 @@ function pollGamepad(dt) {
   if (gp.pressed(GP.CROSS)) tryInteract();
   if (gp.pressed(GP.SQUARE) || gp.pressed(GP.L1)) doMelee();
   if (gp.pressed(GP.CIRCLE)) tryRoll();
-  if (gp.pressed(GP.TRIANGLE)) { playerLoadout = playerLoadout === 'white' ? 'black' : 'white'; updateWeaponVisibility(); showMsg('Loadout: ' + playerLoadout + ' set', 1400); }
+  if (gp.pressed(GP.TRIANGLE)) { if (sandmanMissionMode) callSandmanMission(); else { playerLoadout = playerLoadout === 'white' ? 'black' : 'white'; updateWeaponVisibility(); showMsg('Loadout: ' + playerLoadout + ' set', 1400); } }
   if (gp.pressed(GP.L3)) { gpSprintToggle = !gpSprintToggle; noteActivity(); }
   if (gp.pressed(GP.R1)) { sneaking = !sneaking; noteActivity(); }
   if (gp.pressed(GP.R3)) { startReload(); noteActivity(); } // R3 (right-stick press) = reload — the free shoulder button after the L2/R2 trigger swap
@@ -3806,12 +3927,15 @@ function resolveMeleeHit(sw){
   const g = meleeHit(MELEE_COMBO_DMG[sw.step], undefined, 'fist'); // null in deathmatch (gated there)
   sw.connected = !!g;
   if (g && !execution){
+    showHitConfirm();
     // Impact freeze through the kick's hit-stop mechanism, lighter
     // tier. The swing clock is exempt (chainTimeScale), so a buffered
     // press still fires at its cancel point on schedule.
     hitStopT = Math.max(hitStopT, MELEE_HITSTOP_T); timeScale = HITSTOP_SCALE;
   }
 }
+let hitConfirmUntil = 0;
+function showHitConfirm(){ hitConfirmUntil = performance.now() + 140; }
 function updateMeleeStepIn(sw, dt){
   if (!sw.target || sw.t > sw.hitAt || crawling || rolling) return;
   const tp = sw.target.group.position;
@@ -3894,7 +4018,7 @@ function meleeHit(dmg, range, kind = 'fist'){
   const executing = best.hp - dmg <= 0 && best.state === 'ALERT' && !best.isKai &&
     startExecution(best, kind, dmg);
   if (!executing) best.hp -= dmg;
-  best.meter = 100; best.state = 'ALERT'; best.lastKnown = player.position.clone();
+  alertGuard(best);
   const chest = best.group.position.clone(); chest.y += 1.3;
   spawnBloodMist(chest); spawnBloodSpatter(chest);
   playSfx(pickSfx(SFX_FILES.hit));
@@ -3907,7 +4031,7 @@ function meleeHit(dmg, range, kind = 'fist'){
   return best;
 }
 function doMelee(fromBuffer){
-  if (execution || sandmanCine){ clearActionBuffer(); return; }
+  if (cinematicControlsLocked()){ clearActionBuffer(); return; }
   if (!fromBuffer && takedownAvailable()){ clearActionBuffer(); tryTakedown(); return; }
   if (gameOver || won){ clearActionBuffer(); return; }
   noteActivity();
@@ -3947,7 +4071,7 @@ const KICK_DMG = 60, KICK_RANGE = 2.5, KICK_RATE = 0.6, KICK_HIT_T = 0.65;
 const KICK_RECOVER = 2.0 / KICK_RATE + 0.2; // clip length at 0.6x + recovery
 let kickUntil = 0, kickHitDone = true;
 function doKick(fromBuffer){
-  if (execution || sandmanCine){ clearActionBuffer(); return; }
+  if (cinematicControlsLocked()){ clearActionBuffer(); return; }
   if (gameOver || won){ clearActionBuffer(); return; }
   const now = performance.now();
   if (now < reloadUntil) return; // cannot kick while reloading
@@ -4085,13 +4209,13 @@ function updateExecution(rawDt){
   let lastTouchBtn = 0;
   function bindBtn(id, onDown, onUp){
     const el = document.getElementById(id); if (!el) return;
-    el.addEventListener('touchstart', (e)=>{ e.preventDefault(); if (execution || sandmanCine) return; lastTouchBtn = Date.now(); onDown && onDown(); }, { passive: false });
+    el.addEventListener('touchstart', (e)=>{ e.preventDefault(); if (cinematicControlsLocked()) return; lastTouchBtn = Date.now(); onDown && onDown(); }, { passive: false });
     el.addEventListener('touchend', (e)=>{ e.preventDefault(); onUp && onUp(); }, { passive: false });
     el.addEventListener('touchcancel', ()=>{ onUp && onUp(); });
     // Desktop click fallback for the touch buttons (e.g. testing on desktop).
     // Ignored shortly after a real touch, so a synthetic click after a tap
     // cannot double-toggle Aim/Crouch or double-fire.
-    el.addEventListener('click', (e)=>{ e.preventDefault(); if (execution || sandmanCine || Date.now() - lastTouchBtn < 600) return; onDown && onDown(); onUp && onUp(); });
+    el.addEventListener('click', (e)=>{ e.preventDefault(); if (cinematicControlsLocked() || Date.now() - lastTouchBtn < 600) return; onDown && onDown(); onUp && onUp(); });
   }
   // FIRE (2026-11-14): aim is a precursor to shooting, so there is no
   // separate AIM button — holding FIRE aims (camera + spread tighten)
@@ -4112,6 +4236,7 @@ function updateExecution(rawDt){
   bindBtn('btnCarry', toggleCarryDrop);
   bindBtn('btnReload', startReload); // RELOAD (2026-11-22): reload had no touch button — R / auto-reload only
   bindBtn('btnWeapon', cycleWeapon);
+  bindBtn('btnCallSandman', callSandmanMission);
   bindBtn('btnZoom', cycleDmZoom); // Sniper zoom (deathmatch, 2026-11-27): the button only shows while scoped
   bindBtn('btnCrouch', ()=>{ cycleStance(); document.getElementById('btnCrouch').classList.toggle('on', crouching); });
   bindBtn('btnSneak', ()=>{ sneaking = !sneaking; noteActivity(); document.getElementById('btnSneak').classList.toggle('on', sneaking); });
@@ -4133,11 +4258,29 @@ function updateExecution(rawDt){
   }
 })();
 
+function alertGuard(g, known=player.position){
+  if (g.state !== 'ALERT'){ g.alertT = 0; g.calloutSent = false; g.calloutT = 0; }
+  g.state = 'ALERT'; g.meter = 100; g.lastKnown = known.clone();
+}
+function guardCallout(g){
+  if (g.calloutSent || g.calloutT < g.personality.callDelay) return;
+  g.calloutSent = true;
+  let heard = 0;
+  for (const ally of guards){
+    if (ally === g || ally.dead || ally.state === 'ALERT') continue;
+    const d = ally.group.position.distanceTo(g.group.position);
+    if (d > g.personality.callRadius) continue;
+    ally.state = 'SEARCH'; ally.meter = Math.max(ally.meter, 38);
+    ally.lastKnown = (g.lastKnown || g.group.position).clone(); ally.searchT = 0;
+    ally.searchPhase = Math.random() * Math.PI * 2; heard++;
+  }
+  if (heard) showMsg('A guard radios in — nearby patrols are checking the last sighting.', 1900);
+}
 function noiseAlert(radius, isGun){
   guards.forEach(g=>{
     if (g.dead) return;
     const d = g.group.position.distanceTo(player.position);
-    if (d<radius){ g.state='SEARCH'; g.lastKnown = player.position.clone(); g.searchT=0; if (isGun) g.meter=100; }
+    if (d<radius){ g.state='SEARCH'; g.lastKnown = player.position.clone(); g.searchT=0; g.searchPhase=Math.random()*Math.PI*2; if (isGun) g.meter=100; }
   });
 }
 // ---------- Gunshot / slash sounds (Web Audio, mono AAC) ----------
@@ -4851,7 +4994,7 @@ function deathmatchShoot(){
 // the run (2 pens, 1 grenade) and never reload.
 function campaignGuardDamage(g, dmg, point){
   if (!g || g.dead) return;
-  g.hp -= dmg; g.meter = 100; g.state = 'ALERT'; g.lastKnown = player.position.clone();
+  g.hp -= dmg; alertGuard(g);
   spawnBloodMist(point.clone()); spawnBloodSpatter(point.clone());
   playSfx(pickSfx(SFX_FILES.hit)); playSfx(pickSfx(SFX_FILES.enemyHitVocal));
   if (g.hp <= 0){ g.dead = true; if (g.cone) g.cone.visible = false; if (playGuardDeath(g, pickRandomDeath()) === false) tipGuardOver(g); }
@@ -4944,6 +5087,7 @@ function tryShoot(){
     }
   }
   lastShot = now; ammoInMag--; lastGunfireT = now; // any shot feeds the battle slow-mo
+  addShotRecoil();
   if (ammoInMag<=0) startReload(); // the last round fires, then the reload starts on its own
   ejectCasing();
   playShotSound();
@@ -4958,7 +5102,7 @@ function tryShoot(){
     // weapon is nested several levels below the guard group.
     let node = hits[0].object; let g = null;
     while (node){ g = guards.find(x=>x.group===node); if (g) break; node = node.parent; }
-    if (g){ guardHit = true; endPoint = hits[0].point.clone();
+    if (g){ guardHit = true; endPoint = hits[0].point.clone(); showHitConfirm();
       // HEADSHOT: the hit struck the guard's head — the top ~15% of the
       // guard's height (local y >= 2.04 of a 2.4 m guard), or the head
       // sphere itself (capsuleHead). For a real FBX guard model the head
@@ -4972,14 +5116,20 @@ function tryShoot(){
       // kill holds ~1.5 s; a headshot that does not kill dips briefly
       // (~0.4 s) for the tracer flight and the hit, then ramps back out.
       if (isHeadshot) headshotSlowT = (g.hp - w.dmg <= 0) ? HEADSHOT_HOLD : 0.4;
-      g.hp -= w.dmg; g.meter = 100; g.state='ALERT'; g.lastKnown = player.position.clone();
+      g.hp -= w.dmg; alertGuard(g);
       playSfx(pickSfx(SFX_FILES.hit));
       playSfx(pickSfx(SFX_FILES.enemyHitVocal)); // the guard grunts when hit
       if (weaponVariant === 'RPG7') playSfx(SFX_FILES.explosion); // RPG impact
-      spawnBloodMist(hits[0].point.clone());
-      spawnBloodSpatter(hits[0].point.clone());
+      const hit = hits[0];
+      const hitNormal = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : dir.clone().negate();
+      if (hitNormal.dot(dir) > 0) hitNormal.negate();
+      const lethal = g.hp <= 0;
+      spawnBloodMist(hit.point.clone(), dir, weaponVariant === 'RPG7' ? 1.35 : weaponVariant === 'Shotgun' ? 1.25 : 1);
+      spawnBloodSpatter(hit.point.clone());
+      spawnModelBulletHole(g.group, hit.point.clone(), hitNormal, hit.object);
       addDecal(new THREE.Vector3(g.group.position.x, 0.02, g.group.position.z), new THREE.Vector3(0, 1, 0), 'blood');
-      if (g.hp<=0){ g.dead=true; if (g.cone) g.cone.visible=false; if (playGuardDeath(g, pickRandomDeath()) === false) tipGuardOver(g); showMsg('Guard down',1400); }
+      applyGunshotKnockback(g, dir, lethal);
+      if (lethal){ g.dead=true; if (g.cone) g.cone.visible=false; if (playGuardDeath(g, pickGunshotDeath(g, dir, isHeadshot)) === false) tipGuardOver(g); showMsg('Guard down',1400); }
       else showMsg('Hit!',700);
     }
   }
@@ -5008,7 +5158,7 @@ function tryShoot(){
   // (misses fly to max range). The flash sits at the gun's muzzle.
   if (!endPoint) endPoint = camera.position.clone().addScaledVector(dir, 60);
   const muzzle = getPlayerMuzzle(_muzzleV);
-  showMuzzleFlash(muzzle, dir);
+  showMuzzleFlash(muzzle, dir, weaponVariant);
   spawnMuzzleSmoke(muzzle, dir);
   spawnTracer(muzzle, endPoint);
   noiseAlert(26, true);
@@ -5064,11 +5214,13 @@ function fireTakedownShot(g){
   spawnMuzzleSmoke(muzzle, dir);
   spawnTracer(muzzle, headPos);
   playShotSound();
-  spawnBloodMist(headPos);
+  spawnBloodMist(headPos, dir);
   spawnBloodSpatter(headPos);
+  spawnModelBulletHole(g.group, headPos, dir.clone().negate());
   addDecal(new THREE.Vector3(g.group.position.x, 0.02, g.group.position.z), new THREE.Vector3(0, 1, 0), 'blood');
+  applyGunshotKnockback(g, dir, true);
   g.dead = true; g.hp = 0; if (g.cone) g.cone.visible = false;
-  if (playGuardDeath(g, pickRandomDeath()) === false) tipGuardOver(g);
+  if (playGuardDeath(g, pickGunshotDeath(g, dir, true)) === false) tipGuardOver(g);
   ammoInMag = Math.max(0, ammoInMag - 1); // the killshot spends one round
   lastGunfireT = performance.now();
   showMsg('Silent takedown — no alarm', 1800);
@@ -5121,7 +5273,7 @@ function startChokeholdTakedown(g){
 }
 let rollCooldownUntil = 0;
 function tryRoll(){
-  if (execution || sandmanCine) return;
+  if (cinematicControlsLocked() || carriedBody) return;
   // Dodge roll (movement stream 2026-11-14): X on keyboard, ROLL on touch.
   // Rolls in the current move direction, else straight ahead (camera
   // forward). One-shot clip is Run To Rolling (1.9 s); the movement burst
@@ -5159,10 +5311,15 @@ function isBehindGuard(g){
   return fwd.dot(toPlayer) < -0.6;
 }
 function takedownAvailable(){
-  if (gameOver || won || carriedBody || sandmanCine) return null;
+  if (gameOver || won || carriedBody || sandmanCine || chokeholdTakedown || takedownCine || execution) return null;
   for (const g of guards){
     if (g.dead) continue;
     if (g.group.position.distanceTo(player.position) > 2.8) continue;
+    const eye = new THREE.Vector3(player.position.x, player.position.y + 1.45, player.position.z);
+    const chest = new THREE.Vector3(g.group.position.x, g.group.position.y + 1.35, g.group.position.z);
+    if (!hasLOS(eye, chest)) continue;
+    const fwdX = Math.sin(g.yaw), fwdZ = Math.cos(g.yaw);
+    if (collides(g.group.position.x - fwdX * 0.30, g.group.position.z - fwdZ * 0.30, false, player.position.x, player.position.z)) continue;
     if (isBehindGuard(g) && g.state !== 'ALERT' && g.meter < 80) return g;
   }
   return null;
@@ -5178,7 +5335,7 @@ function nearestDeadGuard(maxD){
   return best;
 }
 function toggleCarryDrop(){
-  if (execution || sandmanCine) return;
+  if (cinematicControlsLocked()) return;
   noteActivity(); // picking up / dropping a body ends any idle orbit
   if (gameOver || won) return;
   if (carriedBody){ dropCarriedBody(); return; }
@@ -5208,6 +5365,7 @@ function dropCarriedBody(){
   g.group.position.set(dx, 0.4 + CHAR_LIFT, dz);
   g.group.rotation.x = -Math.PI/2;
   g.hidden = isHiddenDropSpot(new THREE.Vector3(dx, 0, dz));
+  showMsg(g.hidden ? 'Body hidden from patrols' : 'Body exposed — move it into cover', 1800);
   if (playerHeldPose === 'carryHold') playPlayerPose('carryHold'); // toggle off
 }
 function updateCarriedBody(){
@@ -5271,19 +5429,56 @@ function checkBodyDiscovery(g, eye, fwd){
     toB.normalize();
     if (fwd.dot(toB) < Math.cos(0.65)) continue;
     if (!hasLOS(eye, new THREE.Vector3(bp.x, 0.6, bp.z))) continue;
-    b.discovered = true; g.state = 'ALERT'; g.meter = 100; g.alertT = 0; g.lastKnown = new THREE.Vector3(bp.x, 0, bp.z);
+    b.discovered = true; alertGuard(g, new THREE.Vector3(bp.x, 0, bp.z));
+    showMsg('A guard found a body', 1800);
     return;
   }
 }
 function updateStealthButtons(){
   // MELEE lights up when a takedown is available (behind an unaware guard).
   const td = document.getElementById('btnMelee');
-  if (td) td.classList.toggle('on', !!takedownAvailable());
+  const takedown = takedownAvailable();
+  if (td){
+    td.classList.toggle('on', !!takedown);
+    td.title = takedown ? 'Silent choke takedown available' : 'Melee / takedown';
+    td.setAttribute('aria-label', takedown ? 'Silent choke takedown' : 'Melee');
+  }
   const cb = document.getElementById('btnCarry');
   if (!cb) return;
   // CARRY lights up while a body is carried (the icon stays; the
   // highlight is the state, since the button no longer has a text label).
   cb.classList.toggle('on', !!carriedBody);
+  cb.title = carriedBody ? 'Drop carried body' : nearestDeadGuard(2.0) ? 'Carry nearby body' : 'Carry or drop body';
+  cb.setAttribute('aria-label', carriedBody ? 'Drop carried body' : nearestDeadGuard(2.0) ? 'Carry nearby body' : 'Carry or drop body');
+  updateContextCue(takedown);
+}
+function updateContextCue(takedown){
+  const el = document.getElementById('contextCue'); if (!el) return;
+  const meleeInput = touchMode ? 'MELEE' : (gp.connected ? 'F / H / □' : 'F / H');
+  const carryInput = touchMode ? 'CARRY' : (gp.connected ? 'G / SHARE' : 'G');
+  let text = '';
+  if (chokeholdTakedown){
+    const left = Math.max(0, Math.ceil(CHOKEHOLD_T - chokeholdTakedown.t));
+    text = 'Chokehold · '+left+'s';
+  } else if (execution){
+    text = 'FINISHER · slow motion';
+  } else if (takedownCine){
+    text = 'BULLET TIME · silent kill';
+  } else if (carriedBody){
+    text = carryInput+' · drop body in cover';
+  } else if (nearestDeadGuard(2.0)){
+    text = carryInput+' · move body to cover';
+  } else if (takedown){
+    text = meleeInput+' · silent chokehold';
+  } else {
+    for (const g of guards){
+      if (g.dead || g.group.position.distanceTo(player.position) > 2.8 || !isBehindGuard(g)) continue;
+      if (g.state === 'ALERT' || g.meter >= 80) text = 'Guard alert · takedown unavailable';
+      break;
+    }
+  }
+  if (el.textContent !== text) el.textContent = text;
+  el.classList.toggle('visible', !!text);
 }
 // ---------- Take cover (back against the wall, 2026-11-22) ----------
 // Cover works against any tall obstacle (building walls, broken brick
@@ -5348,20 +5543,29 @@ function tryInteract(){
   if (inCover){ exitCover(); return; }
   for (const o of intelObjs){
     if (!o.taken && player.position.distanceTo(new THREE.Vector3(o.x,0,o.z))<2.5){
-      o.taken=true; intel++; o.mesh.visible=false; showMsg('Intel collected: '+intel+' / 3',1800); playPlayerOneShot('pickingUp'); updateObjectives(); return;
+      o.taken=true; intel++; o.mesh.visible=false; showMsg(sandmanMissionMode && intel === 1 ? 'Server records secured' : 'Intel collected: '+intel+' / 3',1800); playPlayerOneShot('pickingUp'); updateObjectives(); updateSandmanMissionHud(); return;
     }
   }
   if (player.position.distanceTo(new THREE.Vector3(38,0,-38))<5){
-    if (intel>=3){ won=true; endScreen('MISSION COMPLETE — you exfiltrated with all 3 intel.'); }
-    else showMsg('Exfil locked — collect all 3 intel first ('+intel+'/3)',2000);
+    const intelTarget = sandmanMissionMode ? 1 : 3;
+    if (intel>=intelTarget){ won=true; endScreen(sandmanMissionMode ? 'MISSION COMPLETE — server intel extracted.' : 'MISSION COMPLETE — you exfiltrated with all 3 intel.'); }
+    else showMsg('Exfil locked — collect intel first ('+intel+'/'+intelTarget+')',2000);
     return;
   }
   // Nothing to pick up or exfil — near a wall, USE takes cover (back
   // against the wall, facing out). tryEnterCover is a no-op away from a wall.
   tryEnterCover();
 }
+function updateSandmanMissionHud(){
+  if (!sandmanMissionMode) return;
+  const el = document.getElementById('sandmanMissionText');
+  if (!el) return;
+  if (sandmanMissionMode){ el.textContent = intel >= 1 ? 'Server records secured · Reach exfil' : 'Recover server records'; return; }
+  if (intel >= 3) el.textContent = 'Intel secured · Reach exfil';
+  else el.textContent = (intel ? 'Intel '+intel+'/3 secured' : 'Recover server intel')+' · Exfil';
+}
 function updateObjectives(){
-  for (let i=0;i<3;i++){ const el=document.getElementById('obj'+(i+1)); if(!el) continue; el.textContent = (intelObjs[i].taken?'✓ ':'○ ')+'Collect intel '+(i+1)+' / 3'; if (intelObjs[i].taken) el.className='done'; }
+  for (let i=0;i<intelObjs.length;i++){ const el=document.getElementById('obj'+(i+1)); if(!el) continue; el.textContent = (intelObjs[i].taken?'✓ ':'○ ')+'Collect intel '+(i+1)+' / '+intelObjs.length; if (intelObjs[i].taken) el.className='done'; }
 }
 function endScreen(text){
   gameOver=true; document.exitPointerLock && document.exitPointerLock();
@@ -5383,24 +5587,19 @@ function playerStealthFactor(){
   return 1.0;
 }
 function updateGuard(g, dt, now){
+  const gp = g.group.position;
+  if (g.kbX || g.kbZ){ const k = Math.exp(-5 * dt); const nx = gp.x + g.kbX * dt, nz = gp.z + g.kbZ * dt; if (!collides(nx, nz, false, gp.x, gp.z)){ gp.x = nx; gp.z = nz; } g.kbX *= k; g.kbZ *= k; if (Math.hypot(g.kbX, g.kbZ) < 0.1){ g.kbX = 0; g.kbZ = 0; } }
   if (g.dead){ if (g.deathPlaying && g.mixer){ try { g.mixer.update(dt); } catch (e) {} return; } if (g.mixer && !g.mixerStopped){ try { g.mixer.stopAllAction(); } catch (e) {} g.mixerStopped = true; } return; }
   // Chokehold takedown: the guard is frozen (AI off, victim clip playing)
   // for the 10.9 s chokehold — no patrol, no detection, no movement. The
   // victim clip's own mixer update runs in updateGuardAnimation's
   // chokehold branch; here we only stop the AI from moving/seeing him.
   if (g.inChokehold) return;
-  const p = player.position, gp = g.group.position;
+  const p = player.position;
   // Heavy kick knockback: the guard slides away from the player,
   // decaying (8 m/s at 5/s ≈ 1.6 m total), with collision so it cannot
   // slide through a wall. Applied even while staggered — the slide is
   // the stagger's visible half.
-  if (g.kbX || g.kbZ){
-    const k = Math.exp(-5 * dt);
-    const nx = gp.x + g.kbX * dt, nz = gp.z + g.kbZ * dt;
-    if (!collides(nx, nz, false, gp.x, gp.z)){ gp.x = nx; gp.z = nz; }
-    g.kbX *= k; g.kbZ *= k;
-    if (Math.hypot(g.kbX, g.kbZ) < 0.1){ g.kbX = 0; g.kbZ = 0; }
-  }
   // Heavy kick stagger: frozen ~0.8 s — no patrol, no detection, no
   // movement, no shooting. The knockback above still applies.
   if (g.staggerT > 0){ g.staggerT -= dt; return; }
@@ -5413,13 +5612,13 @@ function updateGuard(g, dt, now){
   const sandmanDist = sandmanAggro ? Math.hypot(sandman.group.position.x - gp.x, sandman.group.position.z - gp.z) : Infinity;
   const sandmanSeen = sandmanAggro && sandmanDist < 24 && hasLOS(eye, new THREE.Vector3(sandman.group.position.x, sandman.group.position.y + 1.4, sandman.group.position.z));
   const crouchFactor = playerStealthFactor();
-  const sprinting = (keys['ShiftLeft'] || keys['ShiftRight'] || touchSprint || touchSprintToggle) && !sneaking && !crouching;
+  const sprinting = !carriedBody && (keys['ShiftLeft'] || keys['ShiftRight'] || touchSprint || touchSprintToggle || gpSprintToggle) && !sneaking && !crouching;
   if (seen){
     const gain = (dist<8?55:30) * crouchFactor * dt;
     g.meter = Math.min(100, g.meter + gain);
     g.lastKnown = p.clone();
-    if (g.meter>=100) g.state='ALERT';
-    else if (g.meter>25) g.state='SUSPICIOUS';
+    if (g.meter>=100){ if (g.state!=='ALERT') alertGuard(g, p); }
+    else if (g.state!=='ALERT' && g.meter>25) g.state='SUSPICIOUS';
   } else {
     g.meter = Math.max(0, g.meter - 12*dt);
     if (g.state==='ALERT'){ g.alertT += dt; if (g.alertT>4){ g.state='SEARCH'; g.alertT=0; g.searchT=0; } }
@@ -5430,14 +5629,30 @@ function updateGuard(g, dt, now){
   // are already chasing the player and are not diverted.
   if (!seen && g.state !== 'ALERT') checkBodyDiscovery(g, eye, fwd);
   // Hearing: sprinting nearby, or gunfire already handled by noiseAlert.
-  if (sprinting && dist<12 && !seen){ g.meter = Math.min(100, g.meter + 20*dt); if (g.meter>=60){ g.state='SEARCH'; g.lastKnown=p.clone(); } }
+  const bodyNoise = carriedBody && dist < 10;
+  if ((sprinting && dist<12 || bodyNoise) && !seen){
+    g.meter = Math.min(100, g.meter + (bodyNoise ? 28 : 20)*dt);
+    if (g.meter>=60 && g.state!=='ALERT' && g.state!=='SEARCH'){
+      g.state='SEARCH'; g.lastKnown=p.clone(); g.searchT=0; g.searchPhase=Math.random()*Math.PI*2;
+      if (bodyNoise) showMsg('Patrol heard the body being moved', 1500);
+    }
+  }
   let speed = 0, desiredYaw = g.yaw;
   if (g.state==='PATROL'){
     const wp = g.waypoints[g.wp]; const dx=wp[0]-gp.x, dz=wp[1]-gp.z; const d=Math.hypot(dx,dz);
-    if (d<1){ g.wp=(g.wp+1)%g.waypoints.length; } else { desiredYaw=Math.atan2(dx,dz); speed=2; }
+    if (g.pauseT > 0){
+      g.pauseT = Math.max(0, g.pauseT - dt);
+      desiredYaw = g.idleBaseYaw + Math.sin(now / 1000 * g.personality.scanRate + g.id * 1.7) * g.personality.scanAngle;
+    } else if (d<1){
+      g.wp=(g.wp+1)%g.waypoints.length;
+      g.pauseT=g.personality.pauseMin + Math.random()*(g.personality.pauseMax-g.personality.pauseMin);
+      g.idleBaseYaw=g.yaw;
+      desiredYaw=g.yaw + (Math.random()-0.5)*g.personality.scanAngle;
+    } else { desiredYaw=Math.atan2(dx,dz); speed=g.personality.patrolSpeed; }
   } else if (g.state==='SUSPICIOUS'){
     desiredYaw = Math.atan2(toP.x,toP.z); speed=0.5;
   } else if (g.state==='ALERT'){
+    g.calloutT += dt; guardCallout(g);
     // Guard ammo: MP5K, 30-round mag like the player's rifle. No
     // infinite fire — when the mag runs dry the guard reloads for ~2 s
     // (no shots) and then resumes with a full mag.
@@ -5481,8 +5696,13 @@ function updateGuard(g, dt, now){
     }
   } else if (g.state==='SEARCH'){
     g.searchT += dt;
-    if (g.lastKnown){ const dx=g.lastKnown.x-gp.x, dz=g.lastKnown.z-gp.z; const d=Math.hypot(dx,dz); desiredYaw=Math.atan2(dx,dz); speed = d>1?3:0; }
-    if (g.searchT>6){ g.state='PATROL'; g.meter=0; }
+    if (g.lastKnown){
+      const phase = g.searchPhase + g.searchT * 0.9;
+      const tx = g.lastKnown.x + Math.cos(phase) * 1.8, tz = g.lastKnown.z + Math.sin(phase) * 1.8;
+      const dx=tx-gp.x, dz=tz-gp.z, d=Math.hypot(dx,dz);
+      desiredYaw=Math.atan2(dx,dz); speed = d>0.7?Math.min(1.6,d*1.25):0;
+    }
+    if (g.searchT>8){ g.state='PATROL'; g.meter=0; g.pauseT=0.4+Math.random()*0.8; g.idleBaseYaw=g.yaw; g.calloutSent=false; }
   }
   // Smooth turn, then move with collision.
   let dy = desiredYaw - g.yaw; while (dy>Math.PI) dy-=Math.PI*2; while (dy<-Math.PI) dy+=Math.PI*2;
@@ -5494,8 +5714,8 @@ function updateGuard(g, dt, now){
   g.lastSpeed = speed;
   g.group.rotation.y = g.yaw;
   const detecting = seen || g.state==='ALERT';
-  g.coneMat.color.set(detecting?0xff2222:(g.state==='SUSPICIOUS'?0xffcc00:0xffff00));
-  g.coneMat.opacity = detecting?0.22:0.13;
+  g.coneMat.color.set(detecting?0xff2222:(g.state==='SEARCH'?0xff9c38:(g.state==='SUSPICIOUS'?0xffcc00:0xffff00)));
+  g.coneMat.opacity = detecting?0.22:(g.state==='SEARCH'?0.18:0.13);
 }
 function updateCameras(dt){
   cameras.forEach((c,i)=>{
@@ -5508,7 +5728,7 @@ function updateCameras(dt){
     const seen = dist<16 && angle<0.6 && hasLOS(new THREE.Vector3(c.x,4,c.z), new THREE.Vector3(player.position.x,1.4,player.position.z)) && !inDuct;
     if (seen && !gameOver && !won){
       detection = Math.min(100, detection + 40*dt*playerStealthFactor()); // cameras respect crawl/sneak too (2026-11-14)
-      if (detection>=100){ guards.forEach(g=>{ if(!g.dead){ g.state='ALERT'; g.lastKnown=player.position.clone(); g.meter=100; } }); }
+      if (detection>=100){ guards.forEach(g=>{ if(!g.dead) alertGuard(g); }); }
     }
   });
 }
@@ -5725,7 +5945,7 @@ function startSandmanEntrance(){
   ].sort((a, b)=>a.d - b.d);
   const wall = walls[0];
   const back = Math.min(13, wall.d + 3);
-  const start = new THREE.Vector3(land.x + wall.x * back, 8.5, land.z + wall.z * back);
+  const start = new THREE.Vector3(land.x + wall.x * back, sandmanMissionMode ? CHAR_LIFT : 8.5, land.z + wall.z * back);
   sandman.triggered = true;
   sandman.pending = false;
   sandman.state = 'entering';
@@ -5736,13 +5956,13 @@ function startSandmanEntrance(){
   sandman.group.rotation.y = sandman.yaw;
   sandman.group.visible = true;
   if (sandman.gun) sandman.gun.visible = true;
-  sandmanCine = { t: 0, dur: SANDMAN_ENTRANCE_T, start, land, landed: false };
+  sandmanCine = { t: 0, dur: SANDMAN_ENTRANCE_T, start, land, landed: false, overwatch: sandmanMissionMode };
   aiming = false;
   rolling = false;
   clearActionBuffer();
   guards.forEach((g)=>{ g.lastSpeed = 0; }); // guards hold during the beat
-  sandmanPlay('fall', 1, true);
-  console.info('[double-agent] Sandman entrance: first full alarm');
+  sandmanPlay(sandmanMissionMode ? 'rifleWalk' : 'fall', 1, true);
+  console.info('[double-agent] Sandman entrance:', sandmanMissionMode ? 'Overwatch' : 'first full alarm');
   return true;
 }
 function updateSandmanEntrance(rawDt){
@@ -5751,7 +5971,15 @@ function updateSandmanEntrance(rawDt){
   cine.t += rawDt; // real time, unskippable, plays to completion
   updateSandmanMixer(rawDt);
   const pos = sandman.group.position;
-  if (cine.t < SANDMAN_FALL_T){
+  if (cine.overwatch){
+    const k = Math.min(1, cine.t / (cine.dur - 0.6));
+    const smooth = k * k * (3 - 2 * k);
+    pos.x = cine.start.x + (cine.land.x - cine.start.x) * smooth;
+    pos.z = cine.start.z + (cine.land.z - cine.start.z) * smooth;
+    pos.y = CHAR_LIFT;
+    sandmanFaceToward(cine.land.x, cine.land.z, rawDt, 12);
+    if (cine.t > cine.dur - 0.6) sandmanPlay('aimIdle', 1, true);
+  } else if (cine.t < SANDMAN_FALL_T){
     const k = cine.t / SANDMAN_FALL_T;
     const horiz = k * k * (3 - 2 * k); // smoothstep across, accelerating down
     pos.x = cine.start.x + (cine.land.x - cine.start.x) * horiz;
@@ -5759,7 +5987,7 @@ function updateSandmanEntrance(rawDt){
     pos.y = cine.start.y + (CHAR_LIFT - cine.start.y) * k * k;
     sandmanFaceToward(cine.land.x, cine.land.z, rawDt, 12);
   } else {
-    if (!cine.landed){
+    if (!cine.landed && !cine.overwatch){
       cine.landed = true;
       pos.copy(cine.land);
       sandmanPlay('land', 1, true);
@@ -5793,7 +6021,7 @@ function damageSandman(dmg, point){
 function damageGuardBySandman(g, dmg, point){
   if (!g || g.dead || g.execHeld || g.inChokehold) return;
   g.hp -= dmg;
-  g.meter = 100; g.state = 'ALERT'; g.alertT = 0;
+  alertGuard(g);
   g.lastKnown = sandman.group.position.clone();
   if (point){ spawnBloodMist(point.clone()); spawnBloodSpatter(point.clone()); }
   playSfx(pickSfx(SFX_FILES.hit));
@@ -5851,7 +6079,7 @@ function sandmanShoot(g){
     if (d > 20) continue;
     const eye = new THREE.Vector3(other.group.position.x, 1.6, other.group.position.z);
     if (d < 19 && hasLOS(eye, new THREE.Vector3(pos.x, pos.y + 1.4, pos.z))){
-      other.state = 'ALERT'; other.meter = 100; other.alertT = 0;
+      alertGuard(other, g.lastKnown || g.group.position);
     } else {
       other.state = 'SEARCH'; other.meter = Math.max(other.meter, 70); other.searchT = 0;
     }
@@ -5954,8 +6182,12 @@ function updateSandmanActive(dt){
 }
 function maybeTriggerSandman(){
   if (dmAnyMode || gameOver || won || sandman.triggered || sandman.state !== 'waiting') return;
-  if (!sandman.pending && sandmanFullAlarm()) sandman.pending = true;
+  if (!sandman.pending && (sandmanMissionMode ? sandmanAlertedGuards().length >= 3 : sandmanFullAlarm())) {
+    sandman.pending = true;
+    if (sandmanMissionMode) showMsg('Overwatch ready · press N / △ / CALL', 2600);
+  }
   if (!sandman.pending) return;
+  if (sandmanMissionMode) return;
   if (!guards.some((g)=>!g.dead && g.state === 'ALERT')){
     sandman.pending = false; // alarm ended before he could arrive — next full alarm
     return;
@@ -5967,6 +6199,14 @@ function maybeTriggerSandman(){
   if (!running || execution || takedownCine || chokeholdTakedown || rolling || !grounded ||
       inDuct || Math.abs(player.position.x) > 41 || Math.abs(player.position.z) > 41 ||
       !sandman.ready) return;
+  startSandmanEntrance();
+}
+function callSandmanMission(){
+  if (!sandmanMissionMode || gameOver || won) return;
+  if (sandman.triggered || sandman.state !== 'waiting') { showMsg('Overwatch is already committed', 1500); return; }
+  if (!sandman.pending || sandmanAlertedGuards().length < 3) { showMsg('Sandman is holding position · draw three guards into the fight', 2200); return; }
+  if (!sandman.ready) { showMsg('Overwatch team still setting up', 1600); return; }
+  if (execution || takedownCine || chokeholdTakedown || rolling || !grounded || inDuct || Math.abs(player.position.x) > 41 || Math.abs(player.position.z) > 41) { showMsg('Move clear to call Overwatch', 1500); return; }
   startSandmanEntrance();
 }
 function updateSandmanCinematic(rawDt){
@@ -5993,7 +6233,7 @@ function drawMinimap(){
   intelObjs.forEach(o=>{ if(!o.taken){ mini.fillStyle='#ffe066'; mini.beginPath(); mini.arc(s(o.x),s(o.z),4,0,7); mini.fill(); } });
   mini.fillStyle='#22cc66'; mini.beginPath(); mini.arc(s(38),s(-38),6,0,7); mini.fill();
   cameras.forEach(c=>{ mini.fillStyle='#ff8800'; mini.fillRect(s(c.x)-3,s(c.z)-3,6,6); });
-  guards.forEach(g=>{ if(!g.dead){ mini.fillStyle = g.state==='ALERT'?'#ff2222':'#ffcc00'; mini.beginPath(); mini.arc(s(g.group.position.x),s(g.group.position.z),4,0,7); mini.fill(); } });
+  guards.forEach(g=>{ if(!g.dead){ mini.fillStyle = g.state==='ALERT'?'#ff2222':(g.state==='SEARCH'?'#ff9c38':'#ffcc00'); mini.beginPath(); mini.arc(s(g.group.position.x),s(g.group.position.z),4,0,7); mini.fill(); } });
   if (sandman.group.visible){ mini.fillStyle='#ffd27a'; mini.beginPath(); mini.arc(s(sandman.group.position.x),s(sandman.group.position.z),4,0,7); mini.fill(); }
   mini.fillStyle='#57d977'; mini.save(); mini.translate(s(player.position.x),s(player.position.z)); mini.rotate(-yaw+Math.PI); mini.beginPath(); mini.moveTo(0,-7); mini.lineTo(5,5); mini.lineTo(-5,5); mini.closePath(); mini.fill(); mini.restore();
 }
@@ -6079,7 +6319,10 @@ function orbitCamPos(out) {
 
 function animate(){
   requestAnimationFrame(animate);
-  const rawDt = Math.min(0.05, clock.getDelta()); const now = performance.now();
+  if (window.__doubleAgentStealthTest) window.__doubleAgentStealthTest.frames = (window.__doubleAgentStealthTest.frames || 0) + 1;
+  document.body.classList.toggle('kill-cam', !!(takedownCine || execution));
+  const realDt = Math.max(0, clock.getDelta());
+  const rawDt = Math.min(0.05, realDt); const now = performance.now();
   pollGamepad(rawDt); // PS4 controller: sticks, look, buttons (no-op with no gamepad)
   // Gun-battle / headshot slow motion: ramp the time scale smoothly
   // toward its target (real-time ramp, ~0.5 s each way). The headshot
@@ -6087,16 +6330,16 @@ function animate(){
   // a shot fired in the last 3 s) holds 0.4x; anything else returns to
   // 1.0x. Only the gameplay dt is scaled — weather/sky and the idle
   // orbit keep real-time timing.
-  updateExecution(rawDt);
-  updateSandmanCinematic(rawDt); // entrance / withdraw run on real time
-  if (headshotSlowT > 0) headshotSlowT -= rawDt;
-  if (takedownSlowT > 0) takedownSlowT -= rawDt;
-  if (hitStopT > 0) hitStopT -= rawDt;
+  updateExecution(realDt);
+  updateSandmanCinematic(realDt); // entrance / withdraw run on real time
+  if (headshotSlowT > 0) headshotSlowT -= realDt;
+  if (takedownSlowT > 0) takedownSlowT -= realDt;
+  if (hitStopT > 0) hitStopT -= realDt;
   // Bullet-time takedown cinematic: the timer runs on real time (the
   // gameplay dt is slowed). The shot fires once the pistol is up, then
   // the cinematic holds until the guard has dropped in slow motion.
   if (takedownCine){
-    takedownCine.t += rawDt;
+    takedownCine.t += realDt;
     if (!takedownCine.shotFired && takedownCine.t >= TAKEDOWN_SHOT_T){
       takedownCine.shotFired = true;
       fireTakedownShot(takedownCine.guard);
@@ -6109,7 +6352,7 @@ function animate(){
   // freeze flag so the body can be carried / discovered normally.
   if (chokeholdTakedown){
     const ch = chokeholdTakedown;
-    ch.t += rawDt;
+    ch.t += realDt;
     if (ch.t >= CHOKEHOLD_T){
       const g = ch.guard;
       chokeholdTakedown = null;
@@ -6129,7 +6372,7 @@ function animate(){
   // The takedown cinematic uses the deeper bullet-time scale (0.25x);
   // it wins over the headshot/battle slow-mo while it runs.
   timeScaleTarget = execution ? EXEC_SLOWMO_SCALE : (takedownSlowT > 0 ? TAKEDOWN_SLOWMO : (hitStopT > 0 ? HITSTOP_SCALE : ((headshotSlowT > 0 || nearBattle) ? SLOWMO_SCALE : 1)));
-  timeScale += (timeScaleTarget - timeScale) * Math.min(1, rawDt * SLOWMO_RAMP);
+  timeScale += (timeScaleTarget - timeScale) * Math.min(1, realDt * SLOWMO_RAMP);
   if (Math.abs(timeScaleTarget - timeScale) < 0.002) timeScale = timeScaleTarget;
   const dt = rawDt * timeScale;
   // Chain clock for fist combat: the same slow-mo as the world, exempt
@@ -6137,11 +6380,11 @@ function animate(){
   // schedule (theater sword-flow treatment). Buffer staleness ages on
   // dt instead, so the freeze cannot eat a press either.
   const chainTarget = execution ? EXEC_SLOWMO_SCALE : (takedownSlowT > 0 ? TAKEDOWN_SLOWMO : ((headshotSlowT > 0 || nearBattle) ? SLOWMO_SCALE : 1));
-  chainTimeScale += (chainTarget - chainTimeScale) * Math.min(1, rawDt * SLOWMO_RAMP);
+  chainTimeScale += (chainTarget - chainTimeScale) * Math.min(1, realDt * SLOWMO_RAMP);
   if (Math.abs(chainTarget - chainTimeScale) < 0.002) chainTimeScale = chainTarget;
   const chainDt = rawDt * chainTimeScale;
   if (!gameOver && !won && !(deathmatchMode&&(!dmStarted||dmPaused||health<=0)) && (locked || touchMode || gp.seen)){
-    const sprinting = ((keys['ShiftLeft']||keys['ShiftRight']) || touchSprint || touchSprintToggle || gpSprintToggle) && !crouching && !sneaking && !rolling;
+    const sprinting = !carriedBody && ((keys['ShiftLeft']||keys['ShiftRight']) || touchSprint || touchSprintToggle || gpSprintToggle) && !crouching && !sneaking && !rolling;
     let fx=0, fz=0;
     if (keys['KeyW']) fz+=1; if (keys['KeyS']) fz-=1; if (keys['KeyA']) fx-=1; if (keys['KeyD']) fx+=1;
     // Touch joystick overrides/adds to keys when active (analog vector).
@@ -6154,9 +6397,10 @@ function animate(){
     const running = !sprinting && !aiming && !crouching && !sneaking && !crawling && moveMag > 0.55;
     // In cover the player slides along the wall slowly (1.5 m/s, sneak pace).
     let speed = inCover?1.5:(crawling?1.2:(sneaking?1.5:(crouching?2:(sprinting?7:(aiming?2.5:(running?4.2:2.4))))));
+    if (carriedBody) speed = sneaking ? 1.0 : 1.45;
     // Chokehold takedown: Kyle is planted for the 10.9 s choke — no walking
     // away mid-choke (the clip is positional; moving would break the hold).
-    if (chokeholdTakedown || execution || sandmanCine){ fx = 0; fz = 0; } // planted during cinematics
+    if (takedownCine || chokeholdTakedown || execution || sandmanCine){ fx = 0; fz = 0; } // planted during cinematics
     const moving = fx!==0 || fz!==0;
     if (rolling){
       // Dodge roll: fixed-direction burst, steering locked, collision kept.
@@ -6419,9 +6663,12 @@ function animate(){
   else if (orbiting) camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
   else {
     const sw = scopeSway(dmScoped);
-    const aimYaw = yaw + (sw ? sw.yaw : 0), aimPitch = pitch + (sw ? sw.pitch : 0);
+    shotRecoilPitch *= Math.exp(-rawDt * 10);
+    shotRecoilYaw *= Math.exp(-rawDt * 13);
+    const aimYaw = yaw + shotRecoilYaw + (sw ? sw.yaw : 0), aimPitch = pitch + shotRecoilPitch + (sw ? sw.pitch : 0);
     camera.lookAt(player.position.x - Math.sin(aimYaw)*8, player.position.y+1.5+Math.sin(aimPitch)*8, player.position.z - Math.cos(aimYaw)*8);
   }
+  document.getElementById('cross').classList.toggle('hit', performance.now() < hitConfirmUntil);
   // No wall between the camera and the player: hide any large obstacle
   // the camera-to-chest ray hits (over-shoulder and orbit alike).
   updateWallOcclusion();
@@ -6432,7 +6679,8 @@ function animate(){
   document.getElementById('detectFill').style.width = Math.round(detection)+'%';
   document.getElementById('detectFill').style.background = detection>=100?'#ff2222':(detection>=30?'#ffcc00':'#57d977');
   const anyAlert = guards.some(g=>g.state==='ALERT');
-  const _st=document.getElementById('stateText'); if(_st) _st.textContent = anyAlert?'ALERT':(detection>=30?'CAUTION':(detection>0?'SUSPICIOUS':'UNDETECTED'));
+  const anySearching = guards.some(g=>g.state==='SEARCH');
+  const _st=document.getElementById('stateText'); if(_st) _st.textContent = anyAlert?'ALERT':(anySearching?'SEARCHING':(detection>=30?'CAUTION':(detection>0?'SUSPICIOUS':'UNDETECTED')));
   const _wt=document.getElementById('weaponText'); if(_wt) _wt.textContent = weaponVariant + ' (' + weapon + ') · ' + playerLoadout + ' set';
   const _at=document.getElementById('ammoText'); if(_at) _at.textContent = 'Ammo: '+ammoInMag+' / '+weapons[weapon].max + (now<reloadUntil?' (reloading)':'');
   if(dmAnyMode){const _dmAmmo=document.getElementById('dmAmmo');if(_dmAmmo)_dmAmmo.textContent=weaponVariant==='Knife'?'Knife · melee':weaponVariant+' · '+ammoInMag+' / '+weaponStats().max+(now<reloadUntil?' · reloading':'');}
@@ -6596,6 +6844,30 @@ if(soloAiMode)spawnDmBots();
 // Deathmatch: preload the thrown / placed models once, so a throw or
 // a placement never waits on a network load (see dmThrownModels).
 { loadDmThrownModel('throwingKnife', (playerLoadout === 'white' ? 'white_pen.glb' : 'black_pen.glb')); loadDmThrownModel('grenade', (playerLoadout === 'white' ? 'white_grenade.glb' : 'black_grenade.glb')); loadDmThrownModel('claymore', (playerLoadout === 'white' ? 'white_claymore.glb' : 'black_claymore.glb')); }
+if (dmParams.get('test') === 'stealth') {
+  // Opt-in playtest seam for repeatable takedown/body checks. It is absent
+  // from normal mission routes unless the explicit test query is present.
+  window.__doubleAgentStealthTest = {
+    THREE,
+    player,
+    guards,
+    impactFx,
+    spawnGunshotTestEffect(index, direction=new THREE.Vector3(0,0,1)){ const g=guards[index]; if(!g)return false; const point=g.group.position.clone().add(new THREE.Vector3(0,1.4,0)); impactFx.spawnMist(point,direction); const host=g.realModel||g.group; const before=[]; host.traverse(o=>{if(o.isMesh)before.push(o);}); const object=before[0]||host; impactFx.spawnModelHole(g.group,point,direction.clone().negate(),object); return true; },
+    get state(){ return { choke: !!chokeholdTakedown, chokeElapsed: chokeholdTakedown?.t ?? 0, killCam: !!takedownCine, killCamElapsed: takedownCine?.t ?? 0, killCamShotFired: !!takedownCine?.shotFired, slowMotion: timeScale, execution: !!execution, carried: !!carriedBody, rolling, available: !!takedownAvailable(), cue: document.getElementById('contextCue')?.textContent || '' }; },
+    begin(){ touchMode=true; document.body.classList.add('touch-on'); document.getElementById('overlay').style.display='none'; },
+    setPlayer(x,z,heading=yaw){ player.position.set(x, CHAR_LIFT, z); yaw=heading; modelYaw=heading; },
+    setGuard(index,x,z,heading=0,opts={}){ const g=guards[index]; if(!g) return false; g.group.position.set(x,CHAR_LIFT,z); g.yaw=heading; g.group.rotation.y=heading; g.dead=!!opts.dead; g.hp=opts.hp??100; g.state=opts.state||'PATROL'; g.meter=opts.meter||0; g.pauseT=1000; g.idleBaseYaw=heading; g.waypoints=[[x,z]]; g.wp=0; g.inChokehold=false; g.carried=false; g.hidden=false; g.discovered=false; if(g.cone)g.cone.visible=!g.dead; return true; },
+    tryTakedown,
+    startTakedownCine(index){ const g=guards[index]; if(g) startTakedownCine(g); },
+    tryRoll,
+    carryOrDrop: toggleCarryDrop,
+    dropCarriedBody,
+    updateStealthButtons,
+    isHiddenDropSpot,
+    collides,
+    checkBodyDiscovery,
+  };
+}
 addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
 animate();
 </script>

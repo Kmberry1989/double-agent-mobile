@@ -2,10 +2,10 @@ const nav = document.querySelector('nav.levels');
 if (nav && getComputedStyle(nav).position === 'fixed' && !nav.hidden) {
   const style = document.createElement('style');
   style.textContent = `
-    nav.levels.mission-drawer{position:fixed!important;inset:0 0 0 auto!important;z-index:99!important;
+    nav.levels.mission-drawer{position:fixed!important;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) auto!important;z-index:99!important;
       width:min(320px,86vw)!important;max-width:none!important;box-sizing:border-box!important;
       display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;justify-content:flex-start!important;
-      align-items:stretch!important;gap:8px!important;padding:68px 14px 18px!important;overflow-y:auto!important;
+      align-items:stretch!important;gap:8px!important;padding:68px 14px calc(18px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;
       background:rgba(7,12,21,.97)!important;border-left:1px solid rgba(255,210,122,.3)!important;
       box-shadow:-20px 0 50px rgba(0,0,0,.48)!important;transform:translateX(calc(100% + 2px));
       transition:transform .24s ease!important;opacity:1!important;pointer-events:none!important;}
@@ -14,7 +14,7 @@ if (nav && getComputedStyle(nav).position === 'fixed' && !nav.hidden) {
       padding:10px 14px!important;border-radius:9px!important;background:rgba(255,255,255,.06)!important;
       font-size:15px!important;text-align:left!important;}
     nav.levels.mission-drawer a.cur{background:rgba(255,210,122,.14)!important;opacity:1!important}
-    #missionDrawerToggle{position:fixed;right:12px;top:12px;z-index:100;width:48px;height:48px;
+    #missionDrawerToggle{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:100;width:48px;height:48px;
       display:grid;place-items:center;border:1px solid rgba(255,255,255,.35);border-radius:12px;
       background:rgba(7,12,21,.82);color:#fff;font:700 22px/1 system-ui,sans-serif;cursor:pointer;
       -webkit-tap-highlight-color:transparent;box-shadow:0 2px 12px rgba(0,0,0,.35);}
@@ -22,6 +22,16 @@ if (nav && getComputedStyle(nav).position === 'fixed' && !nav.hidden) {
     #missionDrawerBackdrop{position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.35);opacity:0;
       pointer-events:none;transition:opacity .24s ease}
     #missionDrawerBackdrop.is-open{opacity:1;pointer-events:auto}
+    @media (max-width:760px){
+      #mission,#duelHud,#hud{max-width:calc(100vw - 84px)!important;box-sizing:border-box}
+      #joy{left:max(18px,env(safe-area-inset-left))!important;bottom:max(18px,env(safe-area-inset-bottom))!important}
+      #joyBase{left:max(20px,env(safe-area-inset-left))!important;bottom:max(20px,env(safe-area-inset-bottom))!important}
+      #fireBtn,#scopeBtn,#aimBtn{bottom:calc(24px + env(safe-area-inset-bottom))!important}
+      #zoomBtn,#defuseBtn{bottom:calc(132px + env(safe-area-inset-bottom))!important}
+      #useBtn{bottom:calc(90px + env(safe-area-inset-bottom))!important}
+      #dialog{bottom:calc(156px + env(safe-area-inset-bottom))!important}
+      #prompt{bottom:calc(164px + env(safe-area-inset-bottom))!important}
+    }
     @media (prefers-reduced-motion:reduce){nav.levels.mission-drawer,#missionDrawerBackdrop{transition:none!important}}
   `;
   document.head.append(style);

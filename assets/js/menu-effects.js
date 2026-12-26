@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 const panel = document.getElementById('effectsPanel');
 const toggle = document.getElementById('effectsToggle');
@@ -8,6 +10,7 @@ const modeSelect = document.getElementById('fxMode');
 const modelSelect = document.getElementById('modelSelect');
 const fxCanvas = document.getElementById('fxCanvas');
 const previewCanvas = document.getElementById('modelPreview');
+const heroCanvas = document.getElementById('heroScene');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function setPanel(open) {
@@ -75,6 +78,85 @@ const rimLight=new THREE.DirectionalLight(0x78aaff,2.0);rimLight.position.set(2,
 const previewFloor=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshStandardMaterial({color:0x111827,roughness:.8}));previewFloor.rotation.x=-Math.PI/2;previewFloor.position.y=-.72;previewFloor.receiveShadow=true;previewScene.add(previewFloor);
 const modelRoot=new THREE.Group();previewScene.add(modelRoot);
 const loader=new GLTFLoader();
+const dracoLoader=new DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
+loader.setDRACOLoader(dracoLoader);
+
+// Full-page character tableau. The menu uses the existing story models,
+// arranged as a quiet two-shot in a deep, shadowed 3D space. Model loading
+// is independent so a missing character never blocks mission navigation.
+const heroRenderer=new THREE.WebGLRenderer({canvas:heroCanvas,alpha:true,antialias:true,powerPreference:'low-power'});
+heroRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+heroRenderer.outputColorSpace=THREE.SRGBColorSpace;
+heroRenderer.toneMapping=THREE.ACESFilmicToneMapping;
+heroRenderer.toneMappingExposure=0.85;
+heroRenderer.shadowMap.enabled=true;heroRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const heroScene=new THREE.Scene();
+heroScene.background=null;
+heroScene.fog=new THREE.FogExp2(0x080b12,0.045);
+const heroCamera=new THREE.PerspectiveCamera(34,1,.1,40);
+const heroOffset=3.2;
+heroCamera.position.set(heroOffset,2.35,9.3);heroCamera.lookAt(heroOffset,2.0,0);
+heroScene.add(new THREE.HemisphereLight(0x9fb8d8,0x10131a,1.45));
+const heroKey=new THREE.DirectionalLight(0xe5d4b3,3.2);heroKey.position.set(heroOffset-1.2,7,5);heroScene.add(heroKey);
+const heroRim=new THREE.DirectionalLight(0x5679ac,4.2);heroRim.position.set(heroOffset+1.3,4,-4);heroScene.add(heroRim);
+const heroWarm=new THREE.PointLight(0xd39155,38,11,2);heroWarm.position.set(heroOffset-2.1,2.4,2);heroScene.add(heroWarm);
+const heroCold=new THREE.PointLight(0x385b8e,42,13,2);heroCold.position.set(heroOffset+1.1,3,-2);heroScene.add(heroCold);
+const heroStage=new THREE.Mesh(new THREE.CylinderGeometry(3.4,4.3,.24,48),new THREE.MeshStandardMaterial({color:0x10151d,roughness:.52,metalness:.25}));heroStage.position.y=-.13;heroStage.receiveShadow=true;heroScene.add(heroStage);
+heroStage.position.x=heroOffset;
+const heroRing=new THREE.Mesh(new THREE.TorusGeometry(3.12,.018,8,80),new THREE.MeshBasicMaterial({color:0x976b37,transparent:true,opacity:.48}));heroRing.rotation.x=Math.PI/2;heroRing.position.set(heroOffset,.005,0);heroScene.add(heroRing);
+for(let i=0;i<5;i++){
+  const w=1.25+(i%2)*.75,h=3.4+(i%3)*.7,d=.24;
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:i%2?0x101722:0x0c111a,roughness:.9,metalness:.12}));
+  panel.position.set(heroOffset+(i-2)*2.0,h*.5-.02,-3.2-(i%2)*.8);heroScene.add(panel);
+  const seam=new THREE.Mesh(new THREE.BoxGeometry(.025,h*.82,.03),new THREE.MeshBasicMaterial({color:i===1?0x8c6a43:0x33415a,transparent:true,opacity:i===1?.45:.3}));
+  seam.position.set(panel.position.x-w*.42,.12+h*.41,-3.02-(i%2)*.8);heroScene.add(seam);
+}
+const heroModels=[];
+const heroLoader=new FBXLoader();
+const heroTextureLoader=new THREE.TextureLoader();
+let heroIdleClip=null;
+function applyHeroIdle(hero){
+  if(!heroIdleClip||hero.mixer||!hero.model)return;
+  hero.mixer=new THREE.AnimationMixer(hero.model);
+  const tracks=heroIdleClip.tracks.filter((track)=>{
+    const nodeName=track.name.slice(0,track.name.lastIndexOf('.'));
+    return !!hero.model.getObjectByName(nodeName);
+  });
+  const clip=new THREE.AnimationClip(heroIdleClip.name,heroIdleClip.duration,tracks);
+  const action=hero.mixer.clipAction(clip);action.setLoop(THREE.LoopRepeat,Infinity);action.play();
+  hero.procedural=false;
+}
+const heroAnimLoader=new FBXLoader();
+heroAnimLoader.load('assets/animations/Standing_Idle.fbx',(fbx)=>{
+  heroIdleClip=fbx.animations?.[0]||null;
+  for(const hero of heroModels)applyHeroIdle(hero);
+},undefined,(error)=>console.warn('Could not load main menu idle animation:',error));
+function loadHero(path,texturePath,x,scale,turn){
+  heroLoader.load(path,(fbx)=>{
+    const root=new THREE.Group(), actor=new THREE.Group();
+    const model=fbx;model.traverse((o)=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    root.add(actor);actor.add(model);
+    const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+    model.position.sub(center);actor.scale.setScalar(scale/(size.y||1));
+    root.position.set(heroOffset+x,Math.max(0,scale*.5),0);root.rotation.y=turn;heroScene.add(root);
+    const hero={root,actor,model,mixer:null,phase:x*1.7,procedural:true};heroModels.push(hero);
+    if(heroIdleClip)applyHeroIdle(hero);
+    heroTextureLoader.load(texturePath,(texture)=>{
+      texture.colorSpace=THREE.SRGBColorSpace;
+      model.traverse((o)=>{if(!o.isMesh)return;o.material=new THREE.MeshStandardMaterial({map:texture,roughness:.76,metalness:.12});o.material.needsUpdate=true;});
+    },undefined,(error)=>console.warn('Could not load main menu character texture:',texturePath,error));
+  },undefined,(error)=>console.warn('Could not load main menu character:',path,error));
+}
+loadHero('assets/characters/Kyle_combat.fbx','assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',-.85,3.8,.20);
+loadHero('assets/characters/Rochelle_combat.fbx','assets/characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG',.85,3.8,-.20);
+let heroTime=0;
+function resizeHero(){
+  const w=innerWidth,h=innerHeight;
+  heroRenderer.setSize(w,h,false);heroCamera.aspect=w/h;
+  heroCamera.fov=w/h<.8?42:34;heroCamera.position.x=w/h<.8?heroOffset:0.35;heroCamera.position.z=w/h<.8?12.4:9.3;heroCamera.lookAt(heroCamera.position.x,2.0,0);heroCamera.updateProjectionMatrix();
+}
+resizeHero();
 let currentModel=null, modelRequest=0, dragX=null, spin=0;
 function loadModel(file){
   const request=++modelRequest;
@@ -96,11 +178,13 @@ function resizePreview(){
   previewRenderer.setSize(rect.width,rect.height,false);previewCamera.aspect=rect.width/rect.height;previewCamera.updateProjectionMatrix();
 }
 new ResizeObserver(resizePreview).observe(previewCanvas);
-addEventListener('resize',()=>{const dpr=Math.min(devicePixelRatio||1,2);fxCanvas.width=Math.round(innerWidth*dpr);fxCanvas.height=Math.round(innerHeight*dpr);if(gl)gl.viewport(0,0,fxCanvas.width,fxCanvas.height);resizePreview();});
+addEventListener('resize',()=>{const dpr=Math.min(devicePixelRatio||1,2);fxCanvas.width=Math.round(innerWidth*dpr);fxCanvas.height=Math.round(innerHeight*dpr);if(gl)gl.viewport(0,0,fxCanvas.width,fxCanvas.height);resizePreview();resizeHero();});
 previewCanvas.addEventListener('pointerdown',(event)=>{dragX=event.clientX;previewCanvas.setPointerCapture(event.pointerId);});
 previewCanvas.addEventListener('pointermove',(event)=>{if(dragX!==null){modelRoot.rotation.y+=(event.clientX-dragX)*.012;dragX=event.clientX;}});
 previewCanvas.addEventListener('pointerup',()=>{dragX=null;});
+let lastRender=0;
 function render(time){
+  const dt=Math.min(.05,Math.max(0,(time-lastRender)/1000));lastRender=time;heroTime+=dt;
   const dpr=Math.min(devicePixelRatio||1,2);
   if(fxCanvas.width!==Math.round(innerWidth*dpr)||fxCanvas.height!==Math.round(innerHeight*dpr)){
     fxCanvas.width=Math.round(innerWidth*dpr);fxCanvas.height=Math.round(innerHeight*dpr);if(gl)gl.viewport(0,0,fxCanvas.width,fxCanvas.height);
@@ -108,6 +192,18 @@ function render(time){
   if(gl&&shaderProgram){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(shaderProgram);gl.uniform2f(uResolution,fxCanvas.width,fxCanvas.height);gl.uniform1f(uTime,time*.001);gl.uniform1i(uMode,shaderMode);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
   if(!reducedMotion)modelRoot.rotation.y+=.003;
   previewRenderer.render(previewScene,previewCamera);
+  if(!reducedMotion){
+    for(const hero of heroModels){
+      if(hero.mixer)hero.mixer.update(dt);
+      else hero.actor.position.y=Math.sin(heroTime*.82+hero.phase)*.035;
+      hero.root.rotation.y+=(hero.phase<0?-.002:.002)+Math.sin(heroTime*.24+hero.phase)*.0008;
+    }
+    heroWarm.intensity=30+Math.sin(heroTime*.55)*3;
+    heroCold.intensity=36+Math.sin(heroTime*.4+1.2)*4;
+    heroStage.rotation.y=Math.sin(heroTime*.12)*.035;
+    heroRing.rotation.z=Math.sin(heroTime*.12)*.08;
+  }
+  heroRenderer.render(heroScene,heroCamera);
   requestAnimationFrame(render);
 }
 requestAnimationFrame(render);

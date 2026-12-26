@@ -48,3 +48,41 @@ No blocking app errors occurred in the final mission runs. Browser pointer-lock 
 - Add weapon-specific in-match models, reload/pump feedback, and distinct muzzle/tracer effects to Mall Deathmatch so the selected revolver/shotgun also affects moment-to-moment presentation.
 - Configure the Cloudflare Deathmatch relay and run a two-client match, reconnect, scoring, and mobile-device input checks.
 - Validate touch targets, frame rate, shadow cost, and screen-reader/focus behavior on real phones and gamepads; the current browser pass used simulated portrait layout.
+
+## Stealth interaction follow-up
+
+**Date:** 2026-12-25
+
+- Added a compact contextual cue for rear choke takedowns and body carry/drop, with accessible button labels that change when an action becomes available.
+- Carrying a body slows movement, disables sprint and roll, and can attract patrols within close range. Dropping a body reports whether it is concealed or exposed; a patrol that finds an exposed body now gives a clear alert message.
+- Locked mouse, keyboard, touch, and gamepad actions during takedown cinematics so movement and roll cannot break the choke or killshot camera. Cinematic durations now use elapsed real time while movement physics retain the frame cap.
+- Playwright checks used `?test=stealth` with synthetic guard positions. The actual Mixamo choke pair loaded at 10.9 seconds each with 53 tracks; the choke completed, and the player and guard animation assets loaded. Other checks verified takedown eligibility/prompt, carry/drop, exposed-body discovery, and a concealed alcove drop.
+- The bullet-time kill-cam check verified the shot fires, slow motion reaches 0.25× on a low frame cadence, the letterbox effect and “BULLET TIME” cue appear, the camera returns, and roll remains locked during the cinematic. No browser JavaScript errors occurred. Synthetic positioning checks state flow; real-device control feel and visual animation quality still need an interactive play session.
+
+## Controls and mission sweep
+
+**Date:** 2026-12-26
+
+- Smoke-loaded the menu, Courtyard, Kai, Mall, Halloween, Theater, all three ballroom missions, Ballroom Thriller, Sandman Lab, the deathmatch lobby, and Controller Test. Started the playable pages and captured page errors. The sweep found an undefined `gpFireHeld` reference in Kai’s controller poll; it now uses the same render-clock fire cadence as Courtyard. Kai was rerun with synthetic controller start, fire, movement, and action presses with no page errors.
+- Changed Theater’s 14-second curtain and stage entrance to advance on elapsed time while movement and combat keep their frame cap. A headless low-frame-rate run previously left the opening active past the expected time; after the change it ended and Space started a sword attack with no page errors.
+- Exercised the shared gamepad adapter across Cross press/hold/release, stick deadzone and full range, R2 trigger hysteresis, and disconnect reset: 9 assertions passed.
+- Checked portrait touch-control bounds at 390 × 844 for Courtyard, Kai, Mall, Halloween, Theater, Ballroom, Rochelle, and Handoff. Every rendered control stayed within the viewport; the controls remain available for each route’s intended interaction style.
+- Ran mission state checks: Mall intro start/end and all 4 bombs defused to victory; Halloween stopped all 5 terrorists while leaving all 11 civilians untouched and avoided a fail state; Ballroom Thriller staged `thriller_part_1` with its camera transition; Sandman’s standalone mission started with the mission HUD and Call control visible.
+- These are browser and synthetic-input checks. They do not replace an end-to-end human playthrough, a physical controller/phone pass, or a two-client deathmatch session.
+
+## Mission completion follow-through
+
+**Date:** 2026-12-26
+
+- Courtyard: used the actual E interaction path to collect all three intel items and extract. The mission completion overlay showed 3/3 intel and health 100; no page errors occurred. Test-only player repositioning was used to reach each objective directly.
+- Ballroom: ran the opening dialogue, all three photo windows, the treat-then-photo interaction for Moxie, Mabel, and Margo, and the white Lambo escape to the win screen. The car model loaded; test-only player repositioning put Rochelle beside each target. No page errors occurred.
+- The first low-frame-rate escape check remained active after 45 seconds. Ballroom’s opening and escape timers now advance from elapsed time independently of the gameplay frame cap; the 12-second escape then completed and showed the expected win text.
+
+## Gunshot reaction and impact follow-up
+
+**Date:** 2026-12-26
+
+- Courtyard and Kai now select gunshot death clips by shot direction, favor headshot reactions for high hits, and keep victim knockback active after lethal damage. Shotgun, sniper rifle, and RPG hits have stronger impulses than standard rounds.
+- Mall and Halloween use directional death pools for terrorists and civilians, with the same bounded soft blood mist and attached hit decal. Civilian hits do not increment the terrorist objective count.
+- Headless smoke checks loaded Courtyard, Kai, Mall, and Halloween without page errors or failed local asset requests. Direct effect checks confirmed mist creation and a model-attached character decal. All four module scripts pass syntax checks.
+- Remaining visual check: inspect close-range hit placement on each character model and confirm the different Mixamo reactions blend cleanly on the specific Mall/Halloween civilian rigs. Character marks are surface decals attached to the hit mesh, not geometry damage.

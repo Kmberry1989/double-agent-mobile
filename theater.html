@@ -58,12 +58,12 @@
 </head>
 <body>
 <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html" class="cur" aria-current="page">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
-<div id="mission"><b>Enemies:</b> <span id="enemyCount">0 / 8</span><div id="meterWrap"><div id="meterFill"></div></div></div>
+<div id="mission"><b>Enemies:</b> <span id="enemyCount">0 / 8</span><div id="chainStatus" aria-live="polite">Attack · chain the Mixamo cuts</div><div id="meterWrap"><div id="meterFill"></div></div></div>
 <div id="duelHud"><b>Katana Duel</b> · first to 3 hits<div class="pips"><span id="duelPips">○○○ — ○○○</span></div><div id="duelStatus"></div></div>
 <div id="dmgFlash"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="barTop"></div><div id="barBottom"></div>
-<div id="overlay"><h1>The Theater</h1><button id="startBtn">Enter the theater</button><p class="padControls">PS4 controller — Left stick move · Right stick look · X / Square / R1 / L1 Attack</p></div>
+<div id="overlay"><h1>The Theater</h1><button id="startBtn">Enter the theater</button><p class="padControls">PS4 controller — Left stick move · Right stick look · X / Square / R1 / L1 Attack</p><p class="padControls">Touch — left stick move · drag to look · tap the stage to attack</p></div>
 <div id="win"><h1>Mission complete</h1><p id="winText"></p><button onclick="location.reload()">Play again</button></div>
 <div id="fail"><h1>Defeat</h1><p id="failText"></p><button onclick="location.reload()">Play again</button></div>
 <script type="module">
@@ -876,8 +876,8 @@ function playMxCharClipOnce(char, key, timeScale = 1) {
   const act = char.mixer.clipAction(clip);
   // No same-action early return: a whiff can reset the combo to the clip
   // that just played, and that next swing still has to visibly restart.
-  if (char._cur && char._cur !== act) char._cur.fadeOut(0.15);
-  act.reset(); act.timeScale = timeScale; act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.fadeIn(0.15).play(); char._cur = act;
+  if (char._cur && char._cur !== act) char._cur.fadeOut(0.10);
+  act.reset(); act.timeScale = timeScale; act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.fadeIn(0.10).play(); char._cur = act;
 }
 [['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'], ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'], ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
@@ -2246,7 +2246,7 @@ let dash = null;
 // the dual-wield Sword_And_Sword_Attack lunge pair (also the dash
 // finisher), and the advancing combo as the chain finisher. A slash
 // that hits nothing breaks the combo back to atkQuick.
-const CLOSE_CYCLE = ['atkQuick', 'atkQuickL', 'atkRise', 'atkRiseL', 'atkSlashL', 'atkSlashR', 'atkChop', 'atkChopL', 'atkThrust', 'atkThrustL', 'atkLunge', 'atkLungeL', 'atkComboL'];
+const CLOSE_CYCLE = ['atkQuick', 'atkQuickL', 'atkRise', 'atkSlashL', 'atkSlashR', 'atkComboL'];
 // Dash finishers: after dashing in, the lunge or the thrust lands —
 // both are forward-driving attacks, so either reads as the dash's end.
 const DASH_CYCLE = ['atkLunge', 'atkLungeL', 'atkThrust', 'atkThrustL'];
@@ -2258,10 +2258,10 @@ let slashCooldown = 0, slashTimer = 0;
 // buffered, a connect opens the next swing much earlier than a whiff,
 // damage waits for the blade, and the longest clips are played a touch
 // faster so no single chain beat drags.
-const INPUT_BUFFER_T = 0.4;      // s a queued press stays valid
-const CANCEL_CONNECT = 0.55;     // fraction of clip before chaining after a hit
+const INPUT_BUFFER_T = 0.48;     // s a queued press stays valid
+const CANCEL_CONNECT = 0.48;     // fraction of clip before chaining after a hit
 const CANCEL_WHIFF = 0.80;       // fraction of clip before chaining after a miss
-const HIT_T_FRAC = 0.35;         // fraction of clip when the blade connects
+const HIT_T_FRAC = 0.32;         // fraction of clip when the blade connects
 const HIT_STOP_T = 0.060;        // s of impact freeze on a connect
 const HIT_STOP_SCALE = 0.05;     // world time scale during hit-stop
 const ATTACK_MAX_T = 1.25;       // s cap on a chain clip's effective length
@@ -2300,6 +2300,10 @@ function swingCancelAt(sw = swing) {
   return at;
 }
 function beginSwing(key, kind, range, dot, target = null) {
+  if (target) {
+    const targetYaw = Math.atan2(-(target.x - player.position.x), -(target.z - player.position.z));
+    yaw = targetYaw; modelYaw = targetYaw; player.rotation.y = targetYaw;
+  }
   const raw = mxClips[key] ? mxClips[key].duration : null;
   const dur = kind === 'special' ? (raw || 1.2) : attackClipDuration(key);
   if (raw) playMxCharClipOnce(player, key, raw / dur);
@@ -2437,6 +2441,10 @@ function updateLockOn(dt) {
 function updateMeter() {
   const fill = document.getElementById('meterFill');
   if (fill) fill.style.width = (meter / METER_HITS * 100) + '%';
+  const status = document.getElementById('chainStatus');
+  if (status) status.textContent = combo > 0
+    ? `COMBO × ${combo} · press Attack to keep the chain`
+    : 'Attack · chain the Mixamo cuts';
 }
 // ---- Hit stagger (2026-11-22) ----
 // A connecting slash now visibly staggers the enemy: it is pushed back
@@ -3054,7 +3062,8 @@ function orbitCamPos(out) {
 // ---- Loop ----
 function animate() {
   requestAnimationFrame(animate);
-  let dt = Math.min(clock.getDelta(), 0.05); const t = clock.elapsedTime;
+  const rawDt = clock.getDelta();
+  let dt = Math.min(rawDt, 0.05); const t = clock.elapsedTime;
   const frameDt = dt;
   pollGamepad(dt); // PS4 controller: sticks, look, attack (no-op with no gamepad)
   gameT += dt; // game time — drives the knockdown hit window (see gameT)
@@ -3075,7 +3084,10 @@ function animate() {
   if (slashTimer > 0) slashTimer -= dt;
   updateExecution(frameDt);
   updateChainCombat(chainDt, dt);
-  updateCinematic(dt);
+  // The opening is authored in wall-clock seconds. Keep its curtain,
+  // walk-on, and spotlight beats on elapsed time even when gameplay dt
+  // is capped to protect movement and combat from a slow frame.
+  updateCinematic(rawDt);
   if (bowPhase) updateBow(dt);
   // Duel: the mission enemies and props are hidden — they do not update
   // (updateEnemies' watchdog would otherwise spawn an enemy mid-duel).

@@ -123,11 +123,13 @@ line of sight — use them.
 | Cycle weapon variants | Tab (or the touch WEAPON button) |
 | Deathmatch quick select | 1–9 and 0; Tab cycles all weapons |
 | Interact / pick up intel / exfil | E |
-| Silent takedown | F, from behind an unaware guard, within ~2.8 m |
+| Silent choke takedown | F or H from behind an unaware guard, within 2.8 m; the MELEE button lights and shows a brief cue when it is available |
+| Body carry / drop | G; Share on gamepad; CARRY on touch |
+| Roll | X; Circle on gamepad; ROLL on touch |
+| Punch chain | H; Square / L1 on gamepad; MELEE on touch when no takedown is available |
+| Heavy kick | K; D-pad Down on gamepad; KICK on touch |
 | Toggle player loadout (white / black set) | L |
-| Punch (one-shot) | Q |
-| Kick (one-shot) | X |
-| Wave (one-shot) | G |
+| Wave (one-shot) | J |
 | Talk (one-shot) | T |
 | Talk on phone (one-shot) | N |
 | Male crouch pose — hold, press again to release | V |
@@ -138,9 +140,9 @@ alcove in the southwest corner, facing northeast. The nearest guard
 spawn is 42 m away, the nearest camera 33.5 m, the nearest patrol
 waypoint 38.8 m — nothing can see or hear you at the start.
 
-Control clash note: the original brief listed both "F aim" and
-"F takedown". Those cannot both be F. This build resolves it as
-right-mouse = aim, F = takedown only.
+Control clash note: aim is hold right-mouse. F is reserved for a
+takedown; H performs the punch chain and becomes a silent chokehold when
+a valid rear approach is available.
 
 ## How the stealth works
 
@@ -162,6 +164,22 @@ right-mouse = aim, F = takedown only.
 - **Takedown:** only from behind (guard facing away from you) while
   the guard is not alert and its meter is under 80. Alert guards
   cannot be taken down.
+- **Chokehold:** the rear takedown uses the paired Mixamo attacker and
+  victim clips. It takes about 11 seconds; a short cue counts down while
+  Kyle is committed to the hold.
+- **Bullet-time kill cam:** fire at close range from behind an unaware
+  guard for a pistol killshot. The camera cuts to a side view, letterbox
+  bars frame the shot, and slow motion peaks at 0.25× before controls
+  return. This does not raise the guard alarm.
+- **Bodies:** carry or drop a body with G / Share / CARRY. Carrying slows
+  Kyle, prevents sprinting and rolling, and can draw nearby patrols to
+  investigate. A dropped body hidden from every live guard and placed in
+  cover or a designated hiding area stays concealed; exposed bodies can
+  be found and trigger an alert.
+
+The Sandman route is a compact Courtyard variant: recover the server
+records, then reach exfil. Its Overwatch call becomes available after
+three guards are alerted. Ordinary Courtyard keeps its three intel goals.
 
 ## HUD and minimap
 

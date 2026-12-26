@@ -24,12 +24,13 @@
     z-index: 0;
     background: #05070d;
   }
-  #fxCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s}
+  #heroScene{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+  #fxCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
   body[data-effect]:not([data-effect="none"]) #fxCanvas{opacity:1}
   body[data-effect="night"] main{filter:saturate(.35) hue-rotate(75deg) contrast(1.12)}
   body[data-effect="thermal"] main{filter:saturate(1.35) sepia(.3) contrast(1.08)}
-  #effectsToggle{position:fixed;right:14px;bottom:14px;z-index:5;border:1px solid rgba(255,210,122,.55);border-radius:999px;padding:11px 16px;background:rgba(7,12,22,.9);color:#ffd27a;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 20px #0008}
-  #effectsPanel{position:fixed;right:14px;bottom:70px;z-index:6;width:min(370px,calc(100vw - 28px));max-height:min(78vh,680px);overflow:auto;padding:16px;border:1px solid rgba(255,210,122,.4);border-radius:16px;background:rgba(7,11,20,.96);box-shadow:0 18px 55px #000b;backdrop-filter:blur(16px)}
+  #effectsToggle{position:fixed;right:14px;bottom:14px;z-index:6;border:1px solid rgba(255,210,122,.55);border-radius:999px;padding:11px 16px;background:rgba(7,12,22,.9);color:#ffd27a;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 20px #0008}
+  #effectsPanel{position:fixed;right:14px;bottom:70px;z-index:7;width:min(370px,calc(100vw - 28px));max-height:min(78vh,680px);overflow:auto;padding:16px;border:1px solid rgba(255,210,122,.4);border-radius:16px;background:rgba(7,11,20,.96);box-shadow:0 18px 55px #000b;backdrop-filter:blur(16px)}
   #effectsPanel[hidden]{display:none}
   .effectsHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
   .effectsHead h2{margin:0;font-size:1.15rem;color:#ffd27a}
@@ -40,13 +41,13 @@
   .shade {
     position: fixed;
     inset: 0;
-    z-index: 1;
-    background: linear-gradient(180deg, rgba(3,4,10,.55) 0%, rgba(3,4,10,.68) 55%, rgba(3,4,10,.82) 100%);
+    z-index: 2;
+    background: linear-gradient(90deg, rgba(3,4,10,.76) 0%, rgba(3,4,10,.48) 42%, rgba(3,4,10,.17) 70%, rgba(3,4,10,.44) 100%),linear-gradient(180deg, rgba(3,4,10,.28) 0%, rgba(3,4,10,.22) 48%, rgba(3,4,10,.62) 100%);
     pointer-events: none;
   }
   main {
     position: relative;
-    z-index: 2;
+    z-index: 3;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
@@ -66,9 +67,12 @@
   }
   h1.title span { display: block; }
   h1.title .line2 { color: #ffd27a; }
+  .title{align-self:flex-start;margin-left:4vw!important;text-align:left!important}
+  .missions{align-self:flex-start;margin-left:4vw;max-width:min(720px,65vw)}
+  .extras{align-self:flex-start;margin-left:4vw}
   .missions {
     width: 100%;
-    max-width: 920px;
+    max-width: 720px;
     margin-top: 28px;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
@@ -124,16 +128,19 @@
     border-bottom-color: #ffd27a;
     outline: none;
   }
-  @media (max-width: 520px) {
-    main { padding-top: 24px; justify-content: flex-start; }
-    h1.title { margin-top: 12px; }
+  @media (max-width: 680px) {
+    main { padding:24px 12px 34px;justify-content:flex-start; }
+    .title,.missions,.extras{align-self:center;margin-left:0}
+    h1.title { margin-top: 12px;text-align:center!important }
     .missions { margin-top: 20px; gap: 10px; }
     a.mission { padding: 14px 14px 12px; }
+    #heroScene{opacity:.46}
   }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
+  <canvas id="heroScene" aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
   <canvas id="fxCanvas" aria-hidden="true"></canvas>
   <button id="effectsToggle" type="button" aria-controls="effectsPanel" aria-expanded="false">Visual Lab</button>
@@ -160,47 +167,41 @@
     <nav class="missions" aria-label="Missions">
       <a class="mission" href="index.html">
         <h2>Courtyard</h2>
-        <p>Collect 3 intel, stay unseen, reach the EXFIL.</p>
+      </a>
+      <a class="mission" href="index.html?mission=sandman">
+        <h2>Sandman</h2>
       </a>
       <a class="mission" href="ballroom.html">
         <h2>Ballroom</h2>
-        <p>Photograph Moxie, Mabel and Margo as their photo windows open; then leave by the north door.</p>
       </a>
       <a class="mission" href="ballroom-rochelle.html">
         <h2>Rochelle</h2>
-        <p>Feed and photograph moon, note, rose in order. Reach the north exit after the third photo.</p>
       </a>
       <a class="mission" href="ballroom-handoff.html">
         <h2>Handoff</h2>
-        <p>Meet your contact first, then photograph the three collars in order and escape.</p>
       </a>
       <a class="mission" href="ballroom-thriller.html">
         <h2>Ballroom Thriller</h2>
-        <p>Kyle, Rochelle and the ballroom guests dance the Thriller to a jazz combo with finger snaps.</p>
       </a>
       <a class="mission" href="theater.html">
         <h2>Theater</h2>
-        <p>Fight 8 enemies, chain combat.</p>
       </a>
       <a class="mission" href="halloween.html">
         <h2>Halloween</h2>
-        <p>Stop 5 terrorists.</p>
       </a>
       <a class="mission" href="deathmatch.html">
         <h2>Deathmatch</h2>
-        <p>Choose a private match, solo or co-op bots, or a Katana Duel.</p>
       </a>
       <a class="mission" href="mall.html">
         <h2>Mall</h2>
-        <p>Reach the mall and defuse all 4 bombs.</p>
       </a>
       <a class="mission" href="kai.html">
         <h2>Kai — Doppelganger</h2>
-        <p>Face your double and his squad of five. Kai opens with dual gold Lugers; when his squad falls or he is half beaten, he draws his saber.</p>
       </a>
     </nav>
 
     <nav class="extras" aria-label="More">
+      <a href="kyle-tux-preview.html">Kyle White Tie</a>
       <a href="viewer.html">Viewer</a>
       <a href="wishlist.html">Wishlist</a>
       <a href="stage-editor.html">Stage Editor</a>

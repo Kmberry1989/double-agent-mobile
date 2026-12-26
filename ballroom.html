@@ -59,11 +59,12 @@
 <body>
 <div id="dialog"><div class="name" id="dlgName"></div><div class="line" id="dlgLine"></div></div>
 <nav class="levels"><a href="menu.html">Main Menu</a><a href="index.html">Courtyard</a><a href="ballroom.html" class="cur" aria-current="page">Ballroom</a><a href="ballroom-rochelle.html">Rochelle</a><a href="ballroom-handoff.html">Handoff</a><a href="viewer.html">Viewer</a><a href="wishlist.html">Wishlist</a><a href="theater.html">Theater</a><a href="halloween.html">Halloween</a><a href="mall.html">Mall</a><a href="kai.html">Kai</a><a href="deathmatch.html">Deathmatch</a><a href="stage-editor.html">Stage Editor</a></nav>
-<div id="overlay"><h1>Rochelle's Photo Mission</h1><p>Photographer first, agent second. Kyle is on your earpiece.</p><button id="startBtn">Enter as Rochelle</button><p class="padControls">PS4 controller — Left stick move · Right stick look · X Talk / advance</p></div>
+<div id="overlay"><h1>Rochelle</h1><button id="startBtn">Enter</button><p class="padControls">Move · look · follow prompts</p></div>
 <div id="win"><h1>Mission complete</h1><p id="winText"></p><button onclick="location.reload()">Play again</button></div>
 <div id="mission"><b>Photos:</b> <span id="photoSlots">— — —</span></div><div id="barTop"></div><div id="barBottom"></div><div id="flash"></div>
 <div id="joy"><div id="knob"></div></div>
 <button id="useBtn">USE</button>
+<div id="prompt" role="status" aria-live="polite"></div>
 <script type="module">
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
@@ -1881,10 +1882,11 @@ function updateWallOcclusion() {
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05); const t = clock.elapsedTime;
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.05); const t = clock.elapsedTime;
   pollGamepad(dt); // PS4 controller: sticks, look, Cross (no-op with no gamepad)
   if (cinematic) {
-    cinematic.t += dt;
+    cinematic.t += rawDt;
     const c = cinematic, ph = c.t / c.dur;
     const ease = (x) => x * x * (3 - 2 * x);
     if (ph >= 1) endCinematic();
@@ -1894,7 +1896,7 @@ function animate() {
   }
   // Photo window has no countdown: it stays open until you take the photo.
   // (windowTimer is no longer counted down, and closeWindow is not auto-called.)
-  if (escapeCine) { escapeCine.t += dt; updateEscapeCine(dt); if (escapeCine.t >= escapeCine.dur) endEscapeCinematic(); }
+  if (escapeCine) { escapeCine.t += rawDt; updateEscapeCine(rawDt); if (escapeCine.t >= escapeCine.dur) endEscapeCinematic(); }
   if (escapePending && lamboGroup) { escapePending = false; startEscapeCinematic(); }
   if (started && !won && !cinematic && !escapeCine) {
     let fx = (keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0);
@@ -1963,12 +1965,10 @@ function animate() {
     let best = null, bd = 3.2;
     for (const n of NPCS) { if (!n.group.visible) continue; const d = n.group.position.distanceTo(player.position); if (d < bd) { bd = d; best = n; } }
     const prompt = document.getElementById('prompt');
-    // The prompt element was removed with the HUD text, so prompt is null:
-    // only end a conversation when nobody is nearby, not on every frame.
-    // (Without this, dialogue closed one frame after opening.)
-    if (best) { if (prompt) { prompt.textContent = (best.role === 'cat' ? (best.fed ? 'Photograph ' + best.name + '\'s collar' : 'Give ' + best.name + ' a treat') : 'Talk to ' + best.name) + ' — tap USE'; prompt.style.display = 'block'; } }
+    // Keep an explicit interaction cue visible beside the live dialogue.
+    if (best) { if (prompt) { prompt.textContent = (best.role === 'cat' ? (best.fed ? 'Photograph ' + best.name + '\'s collar' : 'Give ' + best.name + ' a treat') : 'Talk to ' + best.name) + ' — X / E / USE'; prompt.style.display = 'block'; } }
     else if (Math.hypot(player.position.x, player.position.z + HALL_Z) < 2.5) {
-      if (prompt) { prompt.textContent = photos.length === 3 ? 'North exit open — tap USE to leave' : 'North exit is locked — photograph all 3 collars first (moon, note, rose)'; prompt.style.display = 'block'; }
+      if (prompt) { prompt.textContent = photos.length === 3 ? 'North exit open — X / E / USE to leave' : 'North exit is locked — photograph all 3 collars first (moon, note, rose)'; prompt.style.display = 'block'; }
     } else { if (prompt) prompt.style.display = 'none'; if (talking) endTalk(); }
     updatePlayFight(dt);
     // NPC wander + sway
