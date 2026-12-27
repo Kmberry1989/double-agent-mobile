@@ -124,40 +124,91 @@ const heroKey=new THREE.DirectionalLight(0xe5d4b3,3.4);heroKey.position.set(hero
 const heroRim=new THREE.DirectionalLight(0x6f93c4,5.2);heroRim.position.set(heroOffset+1.3,4,-4);heroScene.add(heroRim);
 const heroWarm=new THREE.PointLight(0xd39155,58,13,2);heroWarm.position.set(heroOffset-2.1,2.4,2);heroScene.add(heroWarm);
 const heroCold=new THREE.PointLight(0x4a6ea8,62,15,2);heroCold.position.set(heroOffset+1.1,3,-2);heroScene.add(heroCold);
-const heroStage=new THREE.Mesh(new THREE.CylinderGeometry(3.4,4.3,.24,48),new THREE.MeshStandardMaterial({color:0x10151d,roughness:.52,metalness:.25}));heroStage.position.y=-.13;heroStage.receiveShadow=true;heroScene.add(heroStage);
-heroStage.position.x=heroOffset;
-const heroRing=new THREE.Mesh(new THREE.TorusGeometry(3.12,.018,8,80),new THREE.MeshBasicMaterial({color:0x976b37,transparent:true,opacity:.48}));heroRing.rotation.x=Math.PI/2;heroRing.position.set(heroOffset,.005,0);heroScene.add(heroRing);
-// WorldGen ballroom set (user supplied scene.blend): the room is a menu
-// backdrop only. Its low ceiling and short stair do not match the playable
-// ballroom's two-storey geometry, but they create depth behind the close
-// character tableau without changing mission paths or collisions.
-loader.load('assets/env/menu/ballroom-stage.glb',(gltf)=>{
-  const room=gltf.scene;room.scale.setScalar(1.2);
-  // The source parquet sits 1.52 m below its authored origin; lift the room
-  // so its floor meets the tableau floor while retaining the low ceiling.
-  room.position.set(heroOffset,1.84,0);
-  room.traverse((object)=>{
-    if(!object.isMesh)return;
-    object.castShadow=true;object.receiveShadow=true;
-    const tint=(material)=>{
-      const m=material.clone();
-      if(m.color)m.color.multiplyScalar(.62);
-      if(m.emissive)m.emissive.multiplyScalar(.62);
-      if(m.emissiveIntensity!==undefined)m.emissiveIntensity=Math.min(m.emissiveIntensity,.55);
-      return m;
-    };
-    object.material=Array.isArray(object.material)?object.material.map(tint):tint(object.material);
-  });
-  heroStage.visible=false;
-  heroRing.position.y=.03;
-  heroScene.add(room);
-},undefined,(error)=>console.warn('Could not load WorldGen menu environment:',error));
-for(let i=0;i<5;i++){
-  const w=1.25+(i%2)*.75,h=3.4+(i%3)*.7,d=.24;
-  const panel=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:i%2?0x101722:0x0c111a,roughness:.9,metalness:.12}));
-  panel.position.set(heroOffset+(i-2)*2.0,h*.5-.02,-3.2-(i%2)*.8);heroScene.add(panel);
-  const seam=new THREE.Mesh(new THREE.BoxGeometry(.025,h*.82,.03),new THREE.MeshBasicMaterial({color:i===1?0x8c6a43:0x33415a,transparent:true,opacity:i===1?.45:.3}));
-  seam.position.set(panel.position.x-w*.42,.12+h*.41,-3.02-(i%2)*.8);heroScene.add(seam);
+const heroRing=new THREE.Mesh(new THREE.TorusGeometry(3.12,.018,8,80),new THREE.MeshBasicMaterial({color:0x976b37,transparent:true,opacity:.48}));heroRing.rotation.x=Math.PI/2;heroRing.position.set(heroOffset,.03,0);heroScene.add(heroRing);
+// Mission-location backdrops (Kyle, 2026-12-27): the menu background
+// fades gently between locations from the missions — courtyard, Kai
+// helipad, ballroom, theater, mall, Halloween — built from the levels'
+// own textures on a curved cyclorama + floor. Two layers crossfade;
+// textures lazy-load after first paint so the menu opens fast. The old
+// 16 MB ballroom-stage GLB and panel wall are gone ("background's crazy").
+const MENU_LOCATIONS=[
+  {name:'Courtyard',wall:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',wallRepeat:[7,2],floor:'assets/textures/ground/ground_concrete_slab_1024.webp',floorRepeat:9,fog:0x0a0f14,warm:0xd39155,cold:0x4a6ea8,tint:.82},
+  {name:'Kai helipad',wall:'assets/textures/theater/theater_backdrop_dusk_skyline.webp',wallRepeat:[2,1],floor:'assets/textures/ground/ground_asphalt_tire_marks_oil_stains_1024.webp',floorRepeat:8,fog:0x0b1018,warm:0xc7d4e8,cold:0x3d5a86,tint:.9},
+  {name:'Ballroom',wall:'assets/textures/ballroom/ballroom_wall_damask_burgundy_gold_1024.webp',wallRepeat:[6,2],floor:'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp',floorRepeat:7,fog:0x140a0e,warm:0xe0a458,cold:0x7a4a5e,tint:.78},
+  {name:'Theater',wall:'assets/textures/theater/theater_red_velvet_curtain_1024.webp',wallRepeat:[6,2],floor:'assets/textures/theater/theater_stage_wood_floor_1024.webp',floorRepeat:7,fog:0x120608,warm:0xd98a4a,cold:0x5e3a4a,tint:.85},
+  {name:'Mall',wall:'assets/textures/mall-sunset-skybox.jpg',wallRepeat:[2,1],floor:'assets/textures/ballroom/ballroom_floor_herringbone_marble_border_1024.webp',floorRepeat:8,fog:0x14100c,warm:0xe8b06a,cold:0x6a7a9e,tint:.88},
+  {name:'Halloween',wall:'assets/textures/exterior/exterior_mansion_facade_windows_1024.webp',wallRepeat:[4,2],floor:'assets/textures/exterior/exterior_drive_cobblestone_1024.webp',floorRepeat:9,fog:0x0a0d12,warm:0xd88a3a,cold:0x3a4a6e,tint:.8},
+];
+const MENU_BACKDROP_HOLD=9, MENU_BACKDROP_FADE=2.8;
+const backdropLayers=[];
+for(let i=0;i<2;i++){
+  const wall=new THREE.Mesh(
+    new THREE.CylinderGeometry(15,15,12.5,48,1,true),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:i===0?1:0,side:THREE.BackSide,fog:false,depthWrite:false}));
+  wall.position.set(heroOffset,4.4,0);wall.renderOrder=-2;wall.frustumCulled=false;heroScene.add(wall);
+  const floor=new THREE.Mesh(
+    new THREE.CircleGeometry(15,48),
+    new THREE.MeshStandardMaterial({transparent:true,opacity:i===0?1:0,roughness:.85,metalness:.05,depthWrite:false}));
+  floor.rotation.x=-Math.PI/2;floor.position.set(heroOffset,0,0);floor.receiveShadow=true;floor.renderOrder=-1;floor.frustumCulled=false;heroScene.add(floor);
+  backdropLayers.push({wall,floor,loc:-1});
+}
+const backdropTexLoader=new THREE.TextureLoader();
+const backdropLoaded=MENU_LOCATIONS.map(()=>null);
+function loadBackdropLocation(index,done){
+  if(backdropLoaded[index]){done&&done();return;}
+  const loc=MENU_LOCATIONS[index];let pending=2;const entry={};
+  const finish=()=>{if(--pending===0){backdropLoaded[index]=entry;done&&done();}};
+  const prep=(tex,repeat)=>{tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(repeat[0]??repeat,repeat[1]??repeat);tex.anisotropy=4;return tex;};
+  backdropTexLoader.load(loc.wall,(t)=>{entry.wall=prep(t,loc.wallRepeat);finish();},undefined,finish);
+  backdropTexLoader.load(loc.floor,(t)=>{entry.floor=prep(t,[loc.floorRepeat,loc.floorRepeat]);finish();},undefined,finish);
+}
+function applyBackdropLayer(layer,index){
+  const loc=MENU_LOCATIONS[index],entry=backdropLoaded[index];if(!entry)return false;
+  if(entry.wall){layer.wall.material.map=entry.wall;layer.wall.material.color.setScalar(loc.tint);layer.wall.material.needsUpdate=true;}
+  if(entry.floor){layer.floor.material.map=entry.floor;layer.floor.material.color.setScalar(Math.min(1,loc.tint+.12));layer.floor.material.needsUpdate=true;}
+  layer.loc=index;return true;
+}
+let backdropCurrent=0,backdropNext=-1,backdropT=0,backdropFading=false;
+loadBackdropLocation(0,()=>{
+  applyBackdropLayer(backdropLayers[0],0);
+  heroScene.fog.color.setHex(MENU_LOCATIONS[0].fog);
+  // Lazy-load the rest one at a time after first paint.
+  let i=1;const chain=()=>{if(i<MENU_LOCATIONS.length)loadBackdropLocation(i++,chain);};
+  setTimeout(chain,600);
+});
+const _fogA=new THREE.Color(),_fogB=new THREE.Color(),_warmA=new THREE.Color(),_warmB=new THREE.Color(),_coldA=new THREE.Color(),_coldB=new THREE.Color();
+function updateBackdrop(dt){
+  if(reducedMotion)return; // static first location
+  backdropT+=dt;
+  if(!backdropFading){
+    if(backdropT<MENU_BACKDROP_HOLD)return;
+    const next=(backdropCurrent+1)%MENU_LOCATIONS.length;
+    if(!backdropLoaded[next])return; // wait for its textures
+    backdropNext=next;backdropFading=true;backdropT=0;
+    applyBackdropLayer(backdropLayers[1],next);
+    const a=MENU_LOCATIONS[backdropCurrent],b=MENU_LOCATIONS[next];
+    _fogA.setHex(a.fog);_fogB.setHex(b.fog);_warmA.setHex(a.warm);_warmB.setHex(b.warm);_coldA.setHex(a.cold);_coldB.setHex(b.cold);
+    return;
+  }
+  const p=Math.min(1,backdropT/MENU_BACKDROP_FADE);
+  const ease=p*p*(3-2*p);
+  // Soft flicker at the heart of the transition — a gentle dip, no strobe.
+  const flicker=1-.10*Math.sin(p*Math.PI)*(.5+.5*Math.sin(backdropT*36));
+  backdropLayers[0].wall.material.opacity=(1-ease)*flicker;
+  backdropLayers[0].floor.material.opacity=1-ease;
+  backdropLayers[1].wall.material.opacity=ease*flicker;
+  backdropLayers[1].floor.material.opacity=ease;
+  heroScene.fog.color.copy(_fogA).lerp(_fogB,ease);
+  heroWarm.color.copy(_warmA).lerp(_warmB,ease);
+  heroCold.color.copy(_coldA).lerp(_coldB,ease);
+  if(p>=1){
+    // Swap layers so layer 0 is always the settled location.
+    const settled=backdropLayers[1],old=backdropLayers[0];
+    backdropLayers[0]=settled;backdropLayers[1]=old;
+    settled.wall.material.opacity=1;settled.floor.material.opacity=1;
+    old.wall.material.opacity=0;old.floor.material.opacity=0;
+    backdropCurrent=backdropNext;backdropNext=-1;backdropFading=false;backdropT=0;
+  }
 }
 const heroModels=[];
 const heroLoader=new FBXLoader();
@@ -175,9 +226,13 @@ function heroNormalizedTracks(hero,clip){
   if(!heroIdleHips)return tracks;
   return tracks.map((track)=>{
     if(!/Hips\.position$/.test(track.name))return track;
+    // Pin hips X/Z to the idle mark for every keyframe (Kyle, 2026-12-27:
+    // "animations are just pushing the models away strangely") — gesture
+    // root motion must never walk a hero off their spot. Y keeps its bob,
+    // rebased onto the idle height so transitions stay level.
     const values=Float32Array.from(track.values);
-    const dx=heroIdleHips[0]-values[0],dy=heroIdleHips[1]-values[1],dz=heroIdleHips[2]-values[2];
-    for(let i=0;i<values.length;i+=3){values[i]+=dx;values[i+1]+=dy;values[i+2]+=dz;}
+    const dy=heroIdleHips[1]-values[1];
+    for(let i=0;i<values.length;i+=3){values[i]=heroIdleHips[0];values[i+1]+=dy;values[i+2]=heroIdleHips[2];}
     const t=track.clone();t.values=values;return t;
   });
 }
@@ -236,7 +291,7 @@ function loadHero(path,texturePath,x,scale,turn){
     const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
     model.position.sub(center);actor.scale.setScalar(scale/(size.y||1));
     root.position.set(heroOffset+x,Math.max(0,scale*.5),0);root.rotation.y=turn;root.visible=false;heroScene.add(root);
-    const hero={root,actor,model,mixer:null,phase:x*1.7,procedural:true};heroModels.push(hero);
+    const hero={root,actor,model,mixer:null,phase:x*1.7,procedural:true,baseTurn:turn,markX:heroOffset+x,markY:Math.max(0,scale*.5)};heroModels.push(hero);
     if(heroIdleClip)applyHeroIdle(hero);
     heroTextureLoader.load(texturePath,(texture)=>{
       texture.colorSpace=THREE.SRGBColorSpace;
@@ -328,8 +383,13 @@ function render(time){
         }
       }
       else hero.actor.position.y=Math.sin(heroTime*.82+hero.phase)*.035;
-      hero.root.rotation.y+=(hero.phase<0?-.002:.002)+Math.sin(heroTime*.24+hero.phase)*.0008;
+      // Absolute sway around the base turn — never accumulate rotation
+      // per frame (that spun heroes off their marks, ~7°/s). Root stays
+      // pinned to its mark through unlimited gesture cycles.
+      hero.root.rotation.y=hero.baseTurn+Math.sin(heroTime*.24+hero.phase)*.045;
+      hero.root.position.set(hero.markX,hero.markY,0);
     }
+    updateBackdrop(dt);
     updateHeroCamera(heroTime);
     heroWarm.intensity=54+Math.sin(heroTime*.55)*4;
     heroCold.intensity=58+Math.sin(heroTime*.4+1.2)*5;
@@ -337,7 +397,6 @@ function render(time){
     heroCoolSpot.spot.intensity=34+Math.sin(heroTime*.37+1.1)*2;
     heroWarmSpot.beam.material.opacity=.043+Math.sin(heroTime*.43)*.006;
     heroCoolSpot.beam.material.opacity=.041+Math.sin(heroTime*.37+1.1)*.005;
-    heroStage.rotation.y=Math.sin(heroTime*.12)*.035;
     heroRing.rotation.z=Math.sin(heroTime*.12)*.08;
   }
   heroRenderer.render(heroScene,heroCamera);
