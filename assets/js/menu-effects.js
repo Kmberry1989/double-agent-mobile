@@ -89,15 +89,21 @@ const heroRenderer=new THREE.WebGLRenderer({canvas:heroCanvas,alpha:true,antiali
 heroRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
 heroRenderer.outputColorSpace=THREE.SRGBColorSpace;
 heroRenderer.toneMapping=THREE.ACESFilmicToneMapping;
-heroRenderer.toneMappingExposure=0.85;
+heroRenderer.toneMappingExposure=1.12;
 heroRenderer.shadowMap.enabled=true;heroRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const heroScene=new THREE.Scene();
 heroScene.background=null;
-heroScene.fog=new THREE.FogExp2(0x080b12,0.045);
+heroScene.fog=new THREE.FogExp2(0x080b12,0.026);
 const heroCamera=new THREE.PerspectiveCamera(34,1,.1,40);
 const heroOffset=3.2;
 heroCamera.position.set(heroOffset,2.35,9.3);heroCamera.lookAt(heroOffset,2.0,0);
-heroScene.add(new THREE.HemisphereLight(0x9fb8d8,0x10131a,1.45));
+heroScene.add(new THREE.HemisphereLight(0xbfd2ee,0x2a2f3a,2.4));
+heroScene.add(new THREE.AmbientLight(0x8fa3c4,.65));
+// Camera fill so faces/outfits read at every point of the pan/zoom.
+const heroFill=new THREE.DirectionalLight(0xfff1dd,1.35);heroFill.position.set(heroOffset-2,3.2,9);heroScene.add(heroFill);
+// Face lights: warm on Kyle, cool on Rochelle.
+const heroFaceKyle=new THREE.PointLight(0xffd9a8,16,7,1.6);heroFaceKyle.position.set(heroOffset-1.7,2.6,2.6);heroScene.add(heroFaceKyle);
+const heroFaceRochelle=new THREE.PointLight(0xbcd4ff,16,7,1.6);heroFaceRochelle.position.set(heroOffset+1.7,2.6,2.6);heroScene.add(heroFaceRochelle);
 function makeHeroSpot(color, x, z, targetX, targetY, targetZ, intensity){
   const target=new THREE.Object3D();target.position.set(targetX,targetY,targetZ);heroScene.add(target);
   const spot=new THREE.SpotLight(color,intensity,15,.48,.72,1.2);
@@ -112,12 +118,12 @@ function makeHeroSpot(color, x, z, targetX, targetY, targetZ, intensity){
   beam.position.copy(source).add(destination).multiplyScalar(.5);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());heroScene.add(beam);
   return {spot,beam};
 }
-const heroWarmSpot=makeHeroSpot(0xffd29a,heroOffset-1.55,2.1,heroOffset-.85,1.55,0,24);
-const heroCoolSpot=makeHeroSpot(0x9ab9f1,heroOffset+1.8,-1.1,heroOffset+.95,1.65,-.1,18);
-const heroKey=new THREE.DirectionalLight(0xe5d4b3,2.2);heroKey.position.set(heroOffset-1.2,7,5);heroScene.add(heroKey);
-const heroRim=new THREE.DirectionalLight(0x5679ac,4.2);heroRim.position.set(heroOffset+1.3,4,-4);heroScene.add(heroRim);
-const heroWarm=new THREE.PointLight(0xd39155,38,11,2);heroWarm.position.set(heroOffset-2.1,2.4,2);heroScene.add(heroWarm);
-const heroCold=new THREE.PointLight(0x385b8e,42,13,2);heroCold.position.set(heroOffset+1.1,3,-2);heroScene.add(heroCold);
+const heroWarmSpot=makeHeroSpot(0xffd29a,heroOffset-1.55,2.1,heroOffset-.85,1.55,0,46);
+const heroCoolSpot=makeHeroSpot(0x9ab9f1,heroOffset+1.8,-1.1,heroOffset+.95,1.65,-.1,36);
+const heroKey=new THREE.DirectionalLight(0xe5d4b3,3.4);heroKey.position.set(heroOffset-1.2,7,5);heroScene.add(heroKey);
+const heroRim=new THREE.DirectionalLight(0x6f93c4,5.2);heroRim.position.set(heroOffset+1.3,4,-4);heroScene.add(heroRim);
+const heroWarm=new THREE.PointLight(0xd39155,58,13,2);heroWarm.position.set(heroOffset-2.1,2.4,2);heroScene.add(heroWarm);
+const heroCold=new THREE.PointLight(0x4a6ea8,62,15,2);heroCold.position.set(heroOffset+1.1,3,-2);heroScene.add(heroCold);
 const heroStage=new THREE.Mesh(new THREE.CylinderGeometry(3.4,4.3,.24,48),new THREE.MeshStandardMaterial({color:0x10151d,roughness:.52,metalness:.25}));heroStage.position.y=-.13;heroStage.receiveShadow=true;heroScene.add(heroStage);
 heroStage.position.x=heroOffset;
 const heroRing=new THREE.Mesh(new THREE.TorusGeometry(3.12,.018,8,80),new THREE.MeshBasicMaterial({color:0x976b37,transparent:true,opacity:.48}));heroRing.rotation.x=Math.PI/2;heroRing.position.set(heroOffset,.005,0);heroScene.add(heroRing);
@@ -135,9 +141,9 @@ loader.load('assets/env/menu/ballroom-stage.glb',(gltf)=>{
     object.castShadow=true;object.receiveShadow=true;
     const tint=(material)=>{
       const m=material.clone();
-      if(m.color)m.color.multiplyScalar(.32);
-      if(m.emissive)m.emissive.multiplyScalar(.32);
-      if(m.emissiveIntensity!==undefined)m.emissiveIntensity=Math.min(m.emissiveIntensity,.28);
+      if(m.color)m.color.multiplyScalar(.62);
+      if(m.emissive)m.emissive.multiplyScalar(.62);
+      if(m.emissiveIntensity!==undefined)m.emissiveIntensity=Math.min(m.emissiveIntensity,.55);
       return m;
     };
     object.material=Array.isArray(object.material)?object.material.map(tint):tint(object.material);
@@ -157,22 +163,39 @@ const heroModels=[];
 const heroLoader=new FBXLoader();
 const heroTextureLoader=new THREE.TextureLoader();
 let heroIdleClip=null;
-function applyHeroIdle(hero){
-  if(!heroIdleClip||hero.mixer||!hero.model)return;
-  hero.mixer=new THREE.AnimationMixer(hero.model);
-  const tracks=heroIdleClip.tracks.filter((track)=>{
+let heroIdleHips=null; // first-frame hips position of the idle clip
+function heroHipsTrack(clip){
+  return clip.tracks.find((t)=>/Hips\.position$/.test(t.name))||null;
+}
+function heroNormalizedTracks(hero,clip){
+  const tracks=clip.tracks.filter((track)=>{
     const nodeName=track.name.slice(0,track.name.lastIndexOf('.'));
     return !!hero.model.getObjectByName(nodeName);
   });
+  if(!heroIdleHips)return tracks;
+  return tracks.map((track)=>{
+    if(!/Hips\.position$/.test(track.name))return track;
+    const values=Float32Array.from(track.values);
+    const dx=heroIdleHips[0]-values[0],dy=heroIdleHips[1]-values[1],dz=heroIdleHips[2]-values[2];
+    for(let i=0;i<values.length;i+=3){values[i]+=dx;values[i+1]+=dy;values[i+2]+=dz;}
+    const t=track.clone();t.values=values;return t;
+  });
+}
+function heroReveal(hero){ if(hero.idleReady&&hero.textureReady)hero.root.visible=true; }
+function applyHeroIdle(hero){
+  if(!heroIdleClip||hero.mixer||!hero.model)return;
+  hero.mixer=new THREE.AnimationMixer(hero.model);
+  const tracks=heroNormalizedTracks(hero,heroIdleClip);
   const clip=new THREE.AnimationClip(heroIdleClip.name,heroIdleClip.duration,tracks);
   const action=hero.mixer.clipAction(clip);action.setLoop(THREE.LoopRepeat,Infinity);action.play();
   hero.currentAction=action;hero.gestureT=3+Math.random()*5+(heroModels.length*4);hero.gesturing=0;
-  hero.mixer.update(0.001);hero.root.visible=true; // reveal posed, never T-pose
+  hero.mixer.update(0.001);hero.idleReady=true;heroReveal(hero); // reveal posed+textured, never T-pose/gray
   hero.procedural=false;
 }
 const heroAnimLoader=new FBXLoader();
 heroAnimLoader.load('assets/animations/Standing_Idle.fbx',(fbx)=>{
   heroIdleClip=fbx.animations?.[0]||null;
+  if(heroIdleClip){const ht=heroHipsTrack(heroIdleClip);if(ht)heroIdleHips=[ht.values[0],ht.values[1],ht.values[2]];}
   for(const hero of heroModels)applyHeroIdle(hero);
 },undefined,(error)=>console.warn('Could not load main menu idle animation:',error));
 // Menu character gestures (Kyle, 2026-12-27): heroes cycle between
@@ -187,22 +210,28 @@ for(const name of HERO_GESTURES){
 }
 function heroPlayClip(hero,clip,loop){
   if(!hero.mixer||!clip)return false;
-  const tracks=clip.tracks.filter((track)=>{
-    const nodeName=track.name.slice(0,track.name.lastIndexOf('.'));
-    return !!hero.model.getObjectByName(nodeName);
-  });
-  if(!tracks.length)return false;
-  const action=hero.mixer.clipAction(new THREE.AnimationClip(clip.name,clip.duration,tracks));
-  if(hero.currentAction&&hero.currentAction!==action)hero.currentAction.fadeOut(.45);
-  action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
-  action.clampWhenFinished=!loop;action.fadeIn(.45).play();
+  hero.actions=hero.actions||{};
+  const key=clip.name+(loop?'|loop':'|once');
+  let action=hero.actions[key];
+  if(!action){
+    const tracks=heroNormalizedTracks(hero,clip);
+    if(!tracks.length)return false;
+    action=hero.mixer.clipAction(new THREE.AnimationClip(clip.name,clip.duration,tracks));
+    action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+    action.clampWhenFinished=!loop;
+    hero.actions[key]=action;
+  }
+  if(hero.currentAction===action)return true;
+  const FADE=.7;
+  action.reset();action.setEffectiveWeight(1);action.fadeIn(FADE).play();
+  if(hero.currentAction)hero.currentAction.fadeOut(FADE);
   hero.currentAction=action;
   return true;
 }
 function loadHero(path,texturePath,x,scale,turn){
   heroLoader.load(path,(fbx)=>{
     const root=new THREE.Group(), actor=new THREE.Group();
-    const model=fbx;model.traverse((o)=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const model=fbx;model.traverse((o)=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
     root.add(actor);actor.add(model);
     const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
     model.position.sub(center);actor.scale.setScalar(scale/(size.y||1));
@@ -212,7 +241,8 @@ function loadHero(path,texturePath,x,scale,turn){
     heroTextureLoader.load(texturePath,(texture)=>{
       texture.colorSpace=THREE.SRGBColorSpace;
       model.traverse((o)=>{if(!o.isMesh)return;o.material=new THREE.MeshStandardMaterial({map:texture,roughness:.76,metalness:.12});o.material.needsUpdate=true;});
-    },undefined,(error)=>console.warn('Could not load main menu character texture:',texturePath,error));
+      hero.textureReady=true;heroReveal(hero);
+    },undefined,(error)=>{console.warn('Could not load main menu character texture:',texturePath,error);hero.textureReady=true;heroReveal(hero);});
   },undefined,(error)=>console.warn('Could not load main menu character:',path,error));
 }
 loadHero('assets/characters/Kyle_combat.fbx','assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',-.85,3.8,.20);
@@ -291,7 +321,7 @@ function render(time){
             const other=heroModels.find(h=>h!==hero);
             if(names.length&&!(other&&other.gesturing>0)){
               const clip=heroGestureClips[names[Math.floor(Math.random()*names.length)]];
-              if(heroPlayClip(hero,clip,false)){ hero.gesturing=1;hero.gestureT=Math.min(clip.duration,7); }
+              if(heroPlayClip(hero,clip,false)){ hero.gesturing=1;hero.gestureT=Math.max(1.2,Math.min(clip.duration,7)-.7); }
               else hero.gestureT=3;
             }else hero.gestureT=2.5; // partner is gesturing — hold idle
           }
@@ -301,10 +331,10 @@ function render(time){
       hero.root.rotation.y+=(hero.phase<0?-.002:.002)+Math.sin(heroTime*.24+hero.phase)*.0008;
     }
     updateHeroCamera(heroTime);
-    heroWarm.intensity=30+Math.sin(heroTime*.55)*3;
-    heroCold.intensity=36+Math.sin(heroTime*.4+1.2)*4;
-    heroWarmSpot.spot.intensity=23+Math.sin(heroTime*.43)*1.5;
-    heroCoolSpot.spot.intensity=17+Math.sin(heroTime*.37+1.1)*1.2;
+    heroWarm.intensity=54+Math.sin(heroTime*.55)*4;
+    heroCold.intensity=58+Math.sin(heroTime*.4+1.2)*5;
+    heroWarmSpot.spot.intensity=44+Math.sin(heroTime*.43)*2.5;
+    heroCoolSpot.spot.intensity=34+Math.sin(heroTime*.37+1.1)*2;
     heroWarmSpot.beam.material.opacity=.043+Math.sin(heroTime*.43)*.006;
     heroCoolSpot.beam.material.opacity=.041+Math.sin(heroTime*.37+1.1)*.005;
     heroStage.rotation.y=Math.sin(heroTime*.12)*.035;
