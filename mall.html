@@ -1240,6 +1240,10 @@ const mxClipEntries = {}; // key -> {scene, clip} raw load, for snake-rig retarg
  ['climbDown', 'Climbing_Down_Wall.fbx'], ['hang', 'Idle_To_Braced_Hang.fbx'],
  ['shimmy', 'Moving_While_Hanging.fbx'], ['dropHang', 'Braced_Hang_Drop.fbx'],
  ['wallJump', 'Jump_From_Wall.fbx'], ['dropFree', 'Drop_To_Freehang.fbx'],
+ // Ambient set (Kyle, 2026-12-27): hostages pray, terrorists idle off-duty at patrol pauses.
+ ['pray1', 'Praying.fbx'], ['pray2', 'Praying_2.fbx'], ['pray3', 'Praying_3.fbx'],
+ ['ambYawn', 'Yawn_2.fbx'], ['ambStretch', 'Arm_Stretching.fbx'], ['ambTablet', 'Standing_Using_Touchscreen_Tablet.fbx'],
+ ['ambLooking', 'Looking.fbx'], ['ambNeck', 'Neck_Stretching.fbx'], ['ambSmoke', 'Smoking.fbx'],
  ['climbTop', 'Climbing_To_Top.fbx'], ['land', 'Landing.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
@@ -1680,7 +1684,7 @@ const SHOPPER_ROSTER = [
 // not all strike the same pose. Each is tried in order per shopper;
 // a clip that does not fit falls back to Crouch_Idle, then idle
 // (see playNpcClip).
-const HOSTAGE_CLIP_KEYS = ['crouch', 'crouchIdle2', 'kneel', 'crouchF', 'crouchM'];
+const HOSTAGE_CLIP_KEYS = ['crouch', 'pray1', 'kneel', 'pray2', 'crouchF', 'pray3', 'crouchM']; // some hostages pray (Kyle, 2026-12-27)
 function makeShopper(spec, idx) {
   const outer = new THREE.Group();
   outer.position.set(spec.spot[0], CHAR_LIFT, spec.spot[1]);
@@ -1788,6 +1792,15 @@ function updatePatroller(npc, dt) {
   }
   if (npc.pauseT > 0) {
     npc.pauseT -= dt;
+    // Off-duty moment at a patrol pause (Kyle, 2026-12-27): sometimes
+    // yawn/stretch/tablet instead of holding aim. Visual only — mall
+    // terrorists have no sensing/alarm system to blind.
+    if (npc.ambientKey && npc.ambientT > 0){ npc.ambientT -= dt; playNpcClip(npc, npc.ambientKey, 'idle'); return; }
+    if (npc.pauseT > 1.2 && Math.random() < 0.25 * dt){
+      npc.ambientKey = ['ambYawn','ambStretch','ambTablet','ambLooking','ambNeck','ambSmoke'][Math.floor(Math.random()*6)];
+      npc.ambientT = Math.min(npc.pauseT, 5);
+      playNpcClip(npc, npc.ambientKey, 'idle'); return;
+    }
     playNpcClip(npc, npc.guardClip || 'aimPistol', 'idle');
     return;
   }

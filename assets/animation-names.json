@@ -1,7 +1,7 @@
 {
   "version": 1,
   "convention": "assets/animations/NAMING.md",
-  "generated": "2026-12-06",
+  "generated": "2026-12-27",
   "naming": "<Action>_<Equip>_[<Modifier>_]<Direction|Position>[_<Variant>].fbx \u2014 see NAMING.md",
   "missing": [],
   "slots": {
@@ -3379,6 +3379,556 @@
       "status": "unwired",
       "note": "Salsa Dancing Up And Back (Mixamo) \u2014 a follow-side variation in the paired handoff dance; verified 74f in Blender",
       "previousNames": []
+    },
+    "Agreeing": {
+      "file": "Agreeing.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Agreeing.fbx'; 1.83s.",
+      "previousNames": [
+        "Agreeing.fbx"
+      ]
+    },
+    "Angry": {
+      "file": "Angry.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Angry.fbx'; 19.17s.",
+      "previousNames": [
+        "Angry.fbx"
+      ]
+    },
+    "Arm_Stretching": {
+      "file": "Arm_Stretching.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Arm Stretching.fbx'; 8.87s.",
+      "previousNames": [
+        "Arm Stretching.fbx"
+      ]
+    },
+    "Head_Nod_Yes_2": {
+      "file": "Head_Nod_Yes_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Head Nod Yes.fbx'; 2.6s.",
+      "previousNames": [
+        "Head Nod Yes.fbx"
+      ]
+    },
+    "Idle_Transition": {
+      "file": "Idle_Transition.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Idle Transition.fbx'; 2.87s.",
+      "previousNames": [
+        "Idle Transition.fbx"
+      ]
+    },
+    "Injured_Stumble_Idle": {
+      "file": "Injured_Stumble_Idle.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Injured Stumble Idle.fbx'; 5.07s.",
+      "previousNames": [
+        "Injured Stumble Idle.fbx"
+      ]
+    },
+    "Inspecting": {
+      "file": "Inspecting.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Inspecting.fbx'; 3.17s.",
+      "previousNames": [
+        "Inspecting.fbx"
+      ]
+    },
+    "Kneeling_Pointing": {
+      "file": "Kneeling_Pointing.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Kneeling Pointing.fbx'; 3.9s.",
+      "previousNames": [
+        "Kneeling Pointing.fbx"
+      ]
+    },
+    "Looking": {
+      "file": "Looking.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Looking.fbx'; 4.87s.",
+      "previousNames": [
+        "Looking.fbx"
+      ]
+    },
+    "Looking_2": {
+      "file": "Looking_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Looking (1).fbx'; 8.0s.",
+      "previousNames": [
+        "Looking (1).fbx"
+      ]
+    },
+    "Looking_Down": {
+      "file": "Looking_Down.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Looking Down.fbx'; 4.77s.",
+      "previousNames": [
+        "Looking Down.fbx"
+      ]
+    },
+    "Military_Signaling": {
+      "file": "Military_Signaling.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Military Signaling.fbx'; 6.5s.",
+      "previousNames": [
+        "Military Signaling.fbx"
+      ]
+    },
+    "Military_Signaling_2": {
+      "file": "Military_Signaling_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Military Signaling (1).fbx'; 6.17s.",
+      "previousNames": [
+        "Military Signaling (1).fbx"
+      ]
+    },
+    "Military_Signaling_3": {
+      "file": "Military_Signaling_3.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Military Signaling (2).fbx'; 5.33s.",
+      "previousNames": [
+        "Military Signaling (2).fbx"
+      ]
+    },
+    "Military_Signaling_4": {
+      "file": "Military_Signaling_4.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Military Signaling (3).fbx'; 6.0s.",
+      "previousNames": [
+        "Military Signaling (3).fbx"
+      ]
+    },
+    "Neck_Stretching": {
+      "file": "Neck_Stretching.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Neck Stretching.fbx'; 3.2s.",
+      "previousNames": [
+        "Neck Stretching.fbx"
+      ]
+    },
+    "Ninja_Idle_2": {
+      "file": "Ninja_Idle_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Ninja Idle (1).fbx'; 3.33s.",
+      "previousNames": [
+        "Ninja Idle (1).fbx"
+      ]
+    },
+    "Ninja_Idle_3": {
+      "file": "Ninja_Idle_3.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Ninja Idle (2).fbx'; 3.97s.",
+      "previousNames": [
+        "Ninja Idle (2).fbx"
+      ]
+    },
+    "Ninja_Idle_4": {
+      "file": "Ninja_Idle_4.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Ninja Idle (3).fbx'; 9.17s.",
+      "previousNames": [
+        "Ninja Idle (3).fbx"
+      ]
+    },
+    "Offensive_Idle": {
+      "file": "Offensive_Idle.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Offensive Idle.fbx'; 10.57s.",
+      "previousNames": [
+        "Offensive Idle.fbx"
+      ]
+    },
+    "Praying": {
+      "file": "Praying.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Praying.fbx'; 6.17s.",
+      "previousNames": [
+        "Praying.fbx"
+      ]
+    },
+    "Praying_2": {
+      "file": "Praying_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Praying (1).fbx'; 3.1s.",
+      "previousNames": [
+        "Praying (1).fbx"
+      ]
+    },
+    "Praying_3": {
+      "file": "Praying_3.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Praying (2).fbx'; 6.57s.",
+      "previousNames": [
+        "Praying (2).fbx"
+      ]
+    },
+    "Quick_Informal_Bow": {
+      "file": "Quick_Informal_Bow.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Quick Informal Bow.fbx'; 2.73s.",
+      "previousNames": [
+        "Quick Informal Bow.fbx"
+      ]
+    },
+    "Sarcastic_Head_Nod": {
+      "file": "Sarcastic_Head_Nod.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Sarcastic Head Nod.fbx'; 2.33s.",
+      "previousNames": [
+        "Sarcastic Head Nod.fbx"
+      ]
+    },
+    "Sarcastic_Head_Nod_2": {
+      "file": "Sarcastic_Head_Nod_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'sarcastic head nod.fbx'; 1.13s.",
+      "previousNames": [
+        "sarcastic head nod.fbx"
+      ]
+    },
+    "Shaking_It_Off": {
+      "file": "Shaking_It_Off.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Shaking It Off.fbx'; 5.83s.",
+      "previousNames": [
+        "Shaking It Off.fbx"
+      ]
+    },
+    "Shoved_Reaction_With_Spin": {
+      "file": "Shoved_Reaction_With_Spin.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Shoved Reaction With Spin.fbx'; 5.83s.",
+      "previousNames": [
+        "Shoved Reaction With Spin.fbx"
+      ]
+    },
+    "Smoking": {
+      "file": "Smoking.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Smoking.fbx'; 17.9s.",
+      "previousNames": [
+        "Smoking.fbx"
+      ]
+    },
+    "Standing_Using_Touchscreen_Tablet": {
+      "file": "Standing_Using_Touchscreen_Tablet.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Standing Using Touchscreen Tablet.fbx'; 33.13s.",
+      "previousNames": [
+        "Standing Using Touchscreen Tablet.fbx"
+      ]
+    },
+    "Taking_Cover_Idle_2": {
+      "file": "Taking_Cover_Idle_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Taking Cover Idle.fbx'; 2.27s.",
+      "previousNames": [
+        "Taking Cover Idle.fbx"
+      ]
+    },
+    "Talking_2": {
+      "file": "Talking_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Talking.fbx'; 3.77s.",
+      "previousNames": [
+        "Talking.fbx"
+      ]
+    },
+    "Talking_3": {
+      "file": "Talking_3.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Talking (1).fbx'; 4.8s.",
+      "previousNames": [
+        "Talking (1).fbx"
+      ]
+    },
+    "Talking_4": {
+      "file": "Talking_4.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Talking (2).fbx'; 10.27s.",
+      "previousNames": [
+        "Talking (2).fbx"
+      ]
+    },
+    "Thoughtful_Head_Shake": {
+      "file": "Thoughtful_Head_Shake.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Thoughtful Head Shake.fbx'; 3.07s.",
+      "previousNames": [
+        "Thoughtful Head Shake.fbx"
+      ]
+    },
+    "Thoughtful_Head_Shake_2": {
+      "file": "Thoughtful_Head_Shake_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'thoughtful head shake.fbx'; 3.03s.",
+      "previousNames": [
+        "thoughtful head shake.fbx"
+      ]
+    },
+    "Yawn_2": {
+      "file": "Yawn_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Yawn.fbx'; 8.33s.",
+      "previousNames": [
+        "Yawn.fbx"
+      ]
+    },
+    "Acknowledging": {
+      "file": "Acknowledging.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'acknowledging.fbx'; 1.93s.",
+      "previousNames": [
+        "acknowledging.fbx"
+      ]
+    },
+    "Angry_Gesture": {
+      "file": "Angry_Gesture.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'angry gesture.fbx'; 2.2s.",
+      "previousNames": [
+        "angry gesture.fbx"
+      ]
+    },
+    "Annoyed_Head_Shake": {
+      "file": "Annoyed_Head_Shake.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'annoyed head shake.fbx'; 2.4s.",
+      "previousNames": [
+        "annoyed head shake.fbx"
+      ]
+    },
+    "Being_Cocky_2": {
+      "file": "Being_Cocky_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'being cocky.fbx'; 2.37s.",
+      "previousNames": [
+        "being cocky.fbx"
+      ]
+    },
+    "Dismissing_Gesture": {
+      "file": "Dismissing_Gesture.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'dismissing gesture.fbx'; 3.17s.",
+      "previousNames": [
+        "dismissing gesture.fbx"
+      ]
+    },
+    "Happy_Hand_Gesture": {
+      "file": "Happy_Hand_Gesture.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'happy hand gesture.fbx'; 2.9s.",
+      "previousNames": [
+        "happy hand gesture.fbx"
+      ]
+    },
+    "Hard_Head_Nod": {
+      "file": "Hard_Head_Nod.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'hard head nod.fbx'; 0.73s.",
+      "previousNames": [
+        "hard head nod.fbx"
+      ]
+    },
+    "Head_Nod_Yes_3": {
+      "file": "Head_Nod_Yes_3.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'head nod yes.fbx'; 2.6s.",
+      "previousNames": [
+        "head nod yes.fbx"
+      ]
+    },
+    "Lengthy_Head_Nod": {
+      "file": "Lengthy_Head_Nod.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'lengthy head nod.fbx'; 1.43s.",
+      "previousNames": [
+        "lengthy head nod.fbx"
+      ]
+    },
+    "Look_Away_Gesture": {
+      "file": "Look_Away_Gesture.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'look away gesture.fbx'; 2.33s.",
+      "previousNames": [
+        "look away gesture.fbx"
+      ]
+    },
+    "Relieved_Sigh": {
+      "file": "Relieved_Sigh.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'relieved sigh.fbx'; 2.87s.",
+      "previousNames": [
+        "relieved sigh.fbx"
+      ]
+    },
+    "Shaking_Head_No_2": {
+      "file": "Shaking_Head_No_2.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'shaking head no.fbx'; 1.6s.",
+      "previousNames": [
+        "shaking head no.fbx"
+      ]
+    },
+    "Weight_Shift": {
+      "file": "Weight_Shift.fbx",
+      "category": "Ambient / social (2026-12-27)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-27 as 'weight shift.fbx'; 9.37s.",
+      "previousNames": [
+        "weight shift.fbx"
+      ]
     }
   }
 }

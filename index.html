@@ -297,7 +297,19 @@ const ANIM_MAP = {
   standingUp:'Standing_Up.fbx', typing:'Typing.fbx',
   // Corner shooting (kept, not yet triggered — no lean/peek mechanic yet):
   // the old pistol-fire clip, renamed; the current fire clip is Pistol_Fire_Recoil.
-  firePistolCorner:'Shooting_Pistol_Corner.fbx'
+  firePistolCorner:'Shooting_Pistol_Corner.fbx',
+  // Ambient / social set (Kyle's 50-clip upload, 2026-12-27). Guard
+  // idle behaviors + reactions; see GUARD_AMBIENT below.
+  ambYawn:'Yawn_2.fbx', ambArmStretch:'Arm_Stretching.fbx', ambNeckStretch:'Neck_Stretching.fbx',
+  ambSmoking:'Smoking.fbx', ambTablet:'Standing_Using_Touchscreen_Tablet.fbx',
+  ambLooking:'Looking.fbx', ambLooking2:'Looking_2.fbx', ambLookingDown:'Looking_Down.fbx',
+  ambWeightShift:'Weight_Shift.fbx', ambSigh:'Relieved_Sigh.fbx', ambShakeOff:'Shaking_It_Off.fbx',
+  ambInspect:'Inspecting.fbx', ambIdleTransition:'Idle_Transition.fbx',
+  ambInjured:'Injured_Stumble_Idle.fbx', ambShoved:'Shoved_Reaction_With_Spin.fbx',
+  ambSignal1:'Military_Signaling.fbx', ambSignal2:'Military_Signaling_2.fbx',
+  ambSignal3:'Military_Signaling_3.fbx', ambSignal4:'Military_Signaling_4.fbx',
+  ambKneelPoint:'Kneeling_Pointing.fbx', ambAngry:'Angry_Gesture.fbx',
+  ambRadio:'Talking_3.fbx', ambElectrocuted:'Being_Electrocuted.fbx', ambConvulsing:'Convulsing.fbx' // hand nearest the ear of Kyle's Talking takes (measured)
 };
 // ---------- Real player animation system (Mixamo clips on Agent_Kyle.fbx) ----------
 // Loops crossfade; one-shots play once and return to the current loop;
@@ -2944,6 +2956,7 @@ function updateGuardAnimation(g, dt){
     // a one-shot that owns the guard until the chokehold ends.
     if (g.inChokehold){ g.mixer.update(dt); return; }
     g.mixer.update(dt);
+    if (g.ambientT > 0) return; // ambient behavior clip owns the guard
     const want = (g.lastSpeed && g.lastSpeed > 0.1) ? 'walk' : 'idle';
     if (g.guardLoop !== want && g.guardActions && g.guardActions[want]){
       const prev = g.guardLoop ? g.guardActions[g.guardLoop] : null;
@@ -2951,6 +2964,85 @@ function updateGuardAnimation(g, dt){
       g.guardActions[want].reset().fadeIn(0.18).play(); g.guardLoop = want;
     }
   } catch (e) { /* guard animation must never break AI */ }
+}
+// ---------- Guard ambient idle behaviors (Kyle, 2026-12-27) ----------
+// Unaware patrol guards occasionally yawn, stretch, smoke, check a
+// tablet, look around, etc. While a behavior plays the guard CANNOT
+// sense: no vision gain, no hearing, no body discovery — a real
+// stealth window whose only tell is the animation itself. Campaign
+// only (DM guards are hidden; bots untouched). Interrupted instantly
+// by alert, damage stagger, grab, or alarm.
+const GUARD_AMBIENT_CHANCE = 0.45;      // per waypoint pause
+const GUARD_AMBIENT_COOLDOWN = 14;      // s between behaviors, per guard
+const GUARD_AMBIENT_MAX = 6.5;          // s cap for long clips (smoking/tablet)
+const GUARD_AMBIENT_BLIND_TAIL = 0.5;   // s of blindness after the clip
+const GUARD_AMBIENT_POOL = [
+  ['ambYawn', 3], ['ambArmStretch', 2], ['ambNeckStretch', 2], ['ambSmoking', 2],
+  ['ambTablet', 2], ['ambLooking', 2], ['ambLooking2', 1], ['ambLookingDown', 2],
+  ['ambWeightShift', 2], ['ambSigh', 1], ['ambShakeOff', 1], ['ambInspect', 1],
+  ['ambIdleTransition', 1]
+];
+function guardAmbientPick(g){
+  if (g.hp <= 40) return 'ambInjured'; // wounded guards clutch and stumble
+  let total = 0; for (const [, w] of GUARD_AMBIENT_POOL) total += w;
+  let r = Math.random() * total;
+  for (const [k, w] of GUARD_AMBIENT_POOL){ r -= w; if (r <= 0) return k; }
+  return 'ambYawn';
+}
+function playGuardAmbient(g, action){
+  if (!g.mixer || !g.guardAnimOk || !g.realModel || dmAnyMode) return false;
+  const start = ()=>{
+    const clip = fbxClips[action]; if (!clip) return false;
+    const bones = modelBoneSet(g.realModel); let hit = false;
+    clip.tracks.forEach((t)=>{ if (bones.has(boneKey(t.name))) hit = true; });
+    if (!hit) return false;
+    const a = g.mixer.clipAction(clip);
+    if (g.guardLoop && g.guardActions && g.guardActions[g.guardLoop]) g.guardActions[g.guardLoop].fadeOut(0.2);
+    if (g.ambientAction && g.ambientAction !== a) g.ambientAction.fadeOut(0.1);
+    a.reset(); a.setLoop(g.state === 'RADIO' ? THREE.LoopRepeat : THREE.LoopOnce, g.state === 'RADIO' ? Infinity : 1); a.clampWhenFinished = false;
+    a.fadeIn(0.2).play();
+    g.ambientAction = a;
+    g.ambientT = g.state === 'RADIO' ? RADIO_IN_MS / 1000 : Math.min(clip.duration, GUARD_AMBIENT_MAX);
+    g.blindT = g.state === 'RADIO' ? 0 : g.ambientT + GUARD_AMBIENT_BLIND_TAIL;
+    g.ambientCooldown = GUARD_AMBIENT_COOLDOWN + Math.random() * 8;
+    return true;
+  };
+  if (fbxClips[action]) return start();
+  loadClipFile(action, g.realModel).then((clip)=>{ if (clip && g.state === 'PATROL' && !g.dead) start(); });
+  return true; // pending load still counts as the behavior slot
+}
+function cancelGuardAmbient(g){
+  if (g.ambientAction){ try { g.ambientAction.fadeOut(0.08); } catch (e) {} g.ambientAction = null; }
+  g.ambientT = 0; g.blindT = 0;
+  if (g.guardActions && g.guardActions.idle && g.guardAnimOk && !g.dead){
+    g.guardActions.idle.reset().fadeIn(0.12).play(); g.guardLoop = 'idle';
+  }
+}
+// ---------- Radio-in delay (Kyle, 2026-12-27) ----------
+// A guard who spots the player does NOT report instantly: he pulls
+// out a radio and calls it in over ~5 s, animated with Talking_3
+// (hand to ear). Occupied — not shooting. Kill / takedown / stun him
+// before it completes and the report never goes out. Completion =
+// full ALERT + callout; Sandman's first-full-alarm trigger therefore
+// keys off the completed call. Cameras still report instantly
+// (machines, no radio). If another guard is already ALERT the alarm
+// is already out, so a new spotter joins ALERT directly.
+const RADIO_IN_MS = 5000;
+const AMBIENT_STUN_S = 1.4; // hurt mid-yawn/stretch: stunned before reacting
+function startRadioIn(g, known){
+  if (g.dead || g.state === 'ALERT' || g.state === 'RADIO') return;
+  cancelGuardAmbient(g);
+  g.state = 'RADIO'; g.radioT = RADIO_IN_MS / 1000;
+  g.meter = 100; g.lastKnown = (known || player.position).clone();
+  playGuardAmbient(g, 'ambRadio');
+  if (g.ambientAction) g.ambientAction.setLoop(THREE.LoopRepeat, Infinity);
+  g.ambientT = RADIO_IN_MS / 1000; g.blindT = 0; // occupied, not blind
+}
+function interruptRadioIn(g){
+  if (g.state !== 'RADIO') return;
+  cancelGuardAmbient(g);
+  g.state = 'SEARCH'; g.meter = 60; g.searchT = 0;
+  g.searchPhase = Math.random() * Math.PI * 2;
 }
 // ---------- Real guard models + enemy weapons (with capsule fallback) ----------
 // One enemy model per guard, cycling 1-4, fifth guard reuses terror1.
@@ -4308,13 +4400,18 @@ function updateExecution(rawDt){
     if (!g.dead){
       g.hp -= ex.dmg;
       const chest = g.group.position.clone(); chest.y += 1.3;
-      spawnBloodMist(chest); spawnBloodSpatter(chest);
+      if (ex.kind !== 'taser'){ spawnBloodMist(chest); spawnBloodSpatter(chest); }
       if (ex.kind === 'knife') playSfx(pickSfx(SFX_FILES.stab));
       else { playSfx(pickSfx(SFX_FILES.hit)); playSfx(pickSfx(SFX_FILES.enemyHitVocal)); }
       if (g.hp <= 0){
         g.dead = true; if (g.cone) g.cone.visible = false;
-        if (playGuardDeath(g, pickRandomDeath()) === false) tipGuardOver(g);
-        showMsg('Guard down', 1400);
+        if (ex.kind === 'taser'){
+          if (playGuardDeath(g, 'ambElectrocuted') === false && playGuardDeath(g, 'ambConvulsing') === false) tipGuardOver(g);
+          showMsg('Guard down', 1400);
+        } else {
+          if (playGuardDeath(g, pickRandomDeath()) === false) tipGuardOver(g);
+          showMsg('Guard down', 1400);
+        }
       } else {
         g.staggerT = Math.max(g.staggerT || 0, 0.8); // safety net, never leave him held
       }
@@ -4419,6 +4516,16 @@ function updateExecution(rawDt){
 })();
 
 function alertGuard(g, known=player.position){
+  if (g.dead) return;
+  // Hurt/grabbed mid-ambient-behavior (Kyle, 2026-12-27): he does NOT
+  // snap out of it — stunned for a beat, then he still has to radio in.
+  if ((g.ambientT > 0 && g.state === 'PATROL') || g.stunT > 0){
+    g.stunT = Math.max(g.stunT || 0, AMBIENT_STUN_S);
+    g.pendingKnown = (known || player.position).clone();
+    return;
+  }
+  if (g.state === 'RADIO') return; // already calling it in
+  cancelGuardAmbient(g);
   if (g.state !== 'ALERT'){ g.alertT = 0; g.calloutSent = false; g.calloutT = 0; }
   g.state = 'ALERT'; g.meter = 100; g.lastKnown = known.clone();
 }
@@ -4430,17 +4537,19 @@ function guardCallout(g){
     if (ally === g || ally.dead || ally.state === 'ALERT') continue;
     const d = ally.group.position.distanceTo(g.group.position);
     if (d > g.personality.callRadius) continue;
+    cancelGuardAmbient(ally);
     ally.state = 'SEARCH'; ally.meter = Math.max(ally.meter, 38);
     ally.lastKnown = (g.lastKnown || g.group.position).clone(); ally.searchT = 0;
     ally.searchPhase = Math.random() * Math.PI * 2; heard++;
   }
-  if (heard) showMsg('A guard radios in — nearby patrols are checking the last sighting.', 1900);
+  if (heard){ showMsg('A guard radios in — nearby patrols are checking the last sighting.', 1900);
+    playGuardAmbient(g, ['ambSignal1','ambSignal2','ambSignal3','ambSignal4'][Math.floor(Math.random()*4)]); }
 }
 function noiseAlert(radius, isGun){
   guards.forEach(g=>{
     if (g.dead) return;
     const d = g.group.position.distanceTo(player.position);
-    if (d<radius){ g.state='SEARCH'; g.lastKnown = player.position.clone(); g.searchT=0; g.searchPhase=Math.random()*Math.PI*2; if (isGun) g.meter=100; }
+    if (d<radius){ cancelGuardAmbient(g); g.state='SEARCH'; g.lastKnown = player.position.clone(); g.searchT=0; g.searchPhase=Math.random()*Math.PI*2; if (isGun) g.meter=100; }
   });
 }
 // ---------- Gunshot / slash sounds (Web Audio, mono AAC) ----------
@@ -5242,7 +5351,7 @@ function tryShoot(){
   if (hits.length){
     let node = hits[0].object; let g = null;
     while (node){ g = guards.find(x=>x.group===node); if (g) break; node = node.parent; }
-    if (g && g.state!=='ALERT' && g.meter<80 && isBehindGuard(g) &&
+    if (g && g.state!=='ALERT' && (g.meter<80 || g.state==='RADIO') && isBehindGuard(g) &&
         g.group.position.distanceTo(player.position) <= 2.8){
       startTakedownCine(g);
       return;
@@ -5325,6 +5434,18 @@ function tryShoot(){
   spawnTracer(muzzle, endPoint);
   noiseAlert(26, true);
 }
+// Stunned instant takedowns (Kyle, 2026-12-27): a stunned guard
+// (ambient interruption, stagger, radio interrupt) is a guaranteed
+// one-press takedown from any facing. Flavors rotate; new execution
+// clips Kyle supplies slot into this table by name, no code surgery.
+const STUN_TAKEDOWN_RANGE = 3.2;
+const STUN_TAKEDOWNS = [
+  { kind: 'taser',   playerClip: 'leadJab',                  guardClip: 'ambElectrocuted' },
+  { kind: 'choke',   playerClip: 'takedownChokeholdAttacker', guardClip: 'takedownChokeholdVictim' },
+  { kind: 'pistol',  playerClip: 'firePistol',               guardClip: null } // bullet-time killshot cine
+];
+let stunTakedownIdx = 0;
+function guardStunned(g){ return !g.dead && !g.isKai && (g.stunT > 0 || g.staggerT > 0 || (g.ambientT > 0 && g.state === 'PATROL')); }
 function tryTakedown(){
   if (execution || sandmanCine) return;
   noteActivity(); // a takedown ends any idle orbit
@@ -5334,10 +5455,19 @@ function tryTakedown(){
   for (const g of guards){
     if (g.dead) continue;
     const d = g.group.position.distanceTo(player.position);
+    if (guardStunned(g) && d <= STUN_TAKEDOWN_RANGE && !dmAnyMode){
+      const flavor = STUN_TAKEDOWNS[stunTakedownIdx++ % STUN_TAKEDOWNS.length];
+      cancelGuardAmbient(g); g.stunT = 0; g.pendingKnown = null;
+      if (flavor.kind === 'choke'){ startChokeholdTakedown(g); return; }
+      if (flavor.kind === 'pistol'){ startTakedownCine(g); return; }
+      // Taser: jab in, guard convulses (Being_Electrocuted) and drops.
+      if (startExecution(g, 'taser', 9999)){ playPlayerOneShot(flavor.playerClip); return; }
+      startChokeholdTakedown(g); return;
+    }
     if (d>2.8) continue;
     // Behind check: guard forward vs direction from guard to player.
     const behind = isBehindGuard(g);
-    if (behind && g.state!=='ALERT' && g.meter<80){
+    if (behind && g.state!=='ALERT' && (g.meter<80 || g.state==='RADIO')){
       // MELEE takedown = rear chokehold (silent sleeper, 10.9 s). The
       // bullet-time pistol killshot is the FIRE execution instead: shoot
       // an unaware guard from behind at close range and it plays the
@@ -5482,7 +5612,8 @@ function takedownAvailable(){
     if (!hasLOS(eye, chest)) continue;
     const fwdX = Math.sin(g.yaw), fwdZ = Math.cos(g.yaw);
     if (collides(g.group.position.x - fwdX * 0.30, g.group.position.z - fwdZ * 0.30, false, player.position.x, player.position.z)) continue;
-    if (isBehindGuard(g) && g.state !== 'ALERT' && g.meter < 80) return g;
+    if (guardStunned(g) && !dmAnyMode) return g;
+    if (isBehindGuard(g) && g.state !== 'ALERT' && (g.meter < 80 || g.state === 'RADIO')) return g;
   }
   return null;
 }
@@ -5635,7 +5766,7 @@ function updateContextCue(takedown){
   } else {
     for (const g of guards){
       if (g.dead || g.group.position.distanceTo(player.position) > 2.8 || !isBehindGuard(g)) continue;
-      if (g.state === 'ALERT' || g.meter >= 80) text = 'Guard alert · takedown unavailable';
+      if (g.state === 'ALERT' || (g.meter >= 80 && g.state !== 'RADIO')) text = 'Guard alert · takedown unavailable';
       break;
     }
   }
@@ -5756,7 +5887,12 @@ function updateGuard(g, dt, now){
   // for the 10.9 s chokehold — no patrol, no detection, no movement. The
   // victim clip's own mixer update runs in updateGuardAnimation's
   // chokehold branch; here we only stop the AI from moving/seeing him.
-  if (g.inChokehold) return;
+  if (g.inChokehold){ if (g.state === 'RADIO') interruptRadioIn(g); return; }
+  if (g.lastHp !== undefined && g.hp < g.lastHp && !g.dead){
+    if (g.state === 'RADIO'){ interruptRadioIn(g); g.stunT = Math.max(g.stunT || 0, AMBIENT_STUN_S); g.pendingKnown = player.position.clone(); }
+    else if (g.ambientT > 0 && g.state === 'PATROL'){ g.stunT = Math.max(g.stunT || 0, AMBIENT_STUN_S); g.pendingKnown = player.position.clone(); }
+  }
+  g.lastHp = g.hp;
   const p = player.position;
   // Heavy kick knockback: the guard slides away from the player,
   // decaying (8 m/s at 5/s ≈ 1.6 m total), with collision so it cannot
@@ -5764,12 +5900,45 @@ function updateGuard(g, dt, now){
   // the stagger's visible half.
   // Heavy kick stagger: frozen ~0.8 s — no patrol, no detection, no
   // movement, no shooting. The knockback above still applies.
-  if (g.staggerT > 0){ g.staggerT -= dt; return; }
+  if (g.staggerT > 0){ if (g.state === 'RADIO') interruptRadioIn(g); else if (g.ambientT > 0 && g.state === 'PATROL'){ /* stunned mid-behavior: clip interrupted, senses stay off */ cancelGuardAmbient(g); g.blindT = AMBIENT_STUN_S; } g.staggerT -= dt; return; }
+  if (g.stunT > 0){
+    g.stunT -= dt;
+    if (g.stunT <= 0 && !g.dead && g.state !== 'ALERT'){
+      if (guards.some((o)=>o!==g && !o.dead && o.state==='ALERT')) alertGuard(g, g.pendingKnown);
+      else startRadioIn(g, g.pendingKnown);
+    }
+    return; // stunned: no sensing, no movement, no report yet
+  }
+  if (g.state === 'RADIO'){
+    g.radioT -= dt;
+    g.lastSpeed = 0;
+    const rp = g.lastKnown || player.position;
+    let dy = Math.atan2(rp.x - gp.x, rp.z - gp.z) - g.yaw;
+    while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    g.yaw += dy * Math.min(1, dt * 4); g.group.rotation.y = g.yaw;
+    if (g.radioT <= 0){
+      cancelGuardAmbient(g);
+      g.state = 'PATROL'; // alertGuard sets ALERT + callout machinery
+      alertGuard(g, rp);
+      g.calloutT = g.personality.callDelay; // report goes out now
+    }
+    return; // occupied on the radio: not shooting, not chasing
+  }
   const toP = new THREE.Vector3().subVectors(p,gp); const dist = toP.length(); toP.y=0; toP.normalize();
   const fwd = new THREE.Vector3(Math.sin(g.yaw),0,Math.cos(g.yaw));
   const angle = Math.acos(Math.max(-1,Math.min(1,fwd.dot(toP))));
   const eye = new THREE.Vector3(gp.x,1.6,gp.z), target = new THREE.Vector3(p.x,1.4,p.z);
-  const seen = dist<19 && angle<0.65 && hasLOS(eye,target) && !inCover && !inDuct; // in cover the player is hidden — guards cannot see or shoot them
+  // Ambient behavior blindness (Kyle, 2026-12-27): while yawning /
+  // stretching / smoking etc. the guard cannot sense at all.
+  if (g.ambientCooldown > 0) g.ambientCooldown -= dt;
+  if (g.ambientT > 0){
+    g.ambientT -= dt;
+    if (g.ambientT <= 0 && g.ambientAction){ g.ambientAction.fadeOut(0.25); g.ambientAction = null;
+      if (g.guardActions && g.guardActions.idle){ g.guardActions.idle.reset().fadeIn(0.25).play(); g.guardLoop = 'idle'; } }
+  }
+  if (g.blindT > 0) g.blindT -= dt;
+  const senseBlind = g.blindT > 0 && g.state === 'PATROL';
+  const seen = !senseBlind && dist<19 && angle<0.65 && hasLOS(eye,target) && !inCover && !inDuct; // in cover the player is hidden — guards cannot see or shoot them
   const sandmanAggro = !dmAnyMode && sandman.state === 'active' && g.sandmanAggro && sandman.group.visible;
   const sandmanDist = sandmanAggro ? Math.hypot(sandman.group.position.x - gp.x, sandman.group.position.z - gp.z) : Infinity;
   const sandmanSeen = sandmanAggro && sandmanDist < 24 && hasLOS(eye, new THREE.Vector3(sandman.group.position.x, sandman.group.position.y + 1.4, sandman.group.position.z));
@@ -5779,7 +5948,10 @@ function updateGuard(g, dt, now){
     const gain = (dist<8?55:30) * crouchFactor * dt;
     g.meter = Math.min(100, g.meter + gain);
     g.lastKnown = p.clone();
-    if (g.meter>=100){ if (g.state!=='ALERT') alertGuard(g, p); }
+    if (g.meter>=100 && g.state!=='ALERT' && g.state!=='RADIO'){
+      if (guards.some((o)=>o!==g && !o.dead && o.state==='ALERT')) alertGuard(g, p);
+      else startRadioIn(g, p);
+    }
     else if (g.state!=='ALERT' && g.meter>25) g.state='SUSPICIOUS';
   } else {
     g.meter = Math.max(0, g.meter - 12*dt);
@@ -5789,10 +5961,10 @@ function updateGuard(g, dt, now){
   // Body discovery (stealth): a guard who cannot see the player may still
   // spot a dead, unhidden body and raise the alarm on it. ALERT guards
   // are already chasing the player and are not diverted.
-  if (!seen && g.state !== 'ALERT') checkBodyDiscovery(g, eye, fwd);
+  if (!seen && !senseBlind && g.state !== 'ALERT') checkBodyDiscovery(g, eye, fwd);
   // Hearing: sprinting nearby, or gunfire already handled by noiseAlert.
   const bodyNoise = carriedBody && dist < 10;
-  if ((sprinting && dist<12 || bodyNoise) && !seen){
+  if (!senseBlind && (sprinting && dist<12 || bodyNoise) && !seen){
     g.meter = Math.min(100, g.meter + (bodyNoise ? 28 : 20)*dt);
     if (g.meter>=60 && g.state!=='ALERT' && g.state!=='SEARCH'){
       g.state='SEARCH'; g.lastKnown=p.clone(); g.searchT=0; g.searchPhase=Math.random()*Math.PI*2;
@@ -5802,9 +5974,15 @@ function updateGuard(g, dt, now){
   let speed = 0, desiredYaw = g.yaw;
   if (g.state==='PATROL'){
     const wp = g.waypoints[g.wp]; const dx=wp[0]-gp.x, dz=wp[1]-gp.z; const d=Math.hypot(dx,dz);
-    if (g.pauseT > 0){
+    if (g.ambientT > 0){
+      desiredYaw = g.yaw; // planted mid-behavior (yawn/stretch/smoke)
+      g.pauseT = Math.max(g.pauseT, 0.2);
+    } else if (g.pauseT > 0){
       g.pauseT = Math.max(0, g.pauseT - dt);
       desiredYaw = g.idleBaseYaw + Math.sin(now / 1000 * g.personality.scanRate + g.id * 1.7) * g.personality.scanAngle;
+      if (!dmAnyMode && g.meter < 10 && (g.ambientCooldown || 0) <= 0 && Math.random() < GUARD_AMBIENT_CHANCE * dt / Math.max(1, g.personality.pauseMax)){
+        playGuardAmbient(g, guardAmbientPick(g));
+      }
     } else if (d<1){
       g.wp=(g.wp+1)%g.waypoints.length;
       g.pauseT=g.personality.pauseMin + Math.random()*(g.personality.pauseMax-g.personality.pauseMin);
@@ -5875,7 +6053,7 @@ function updateGuard(g, dt, now){
   }
   g.lastSpeed = speed;
   g.group.rotation.y = g.yaw;
-  const detecting = seen || g.state==='ALERT';
+  const detecting = seen || g.state==='ALERT' || g.state==='RADIO';
   g.coneMat.color.set(detecting?0xff2222:(g.state==='SEARCH'?0xff9c38:(g.state==='SUSPICIOUS'?0xffcc00:0xffff00)));
   g.coneMat.opacity = detecting?0.22:(g.state==='SEARCH'?0.18:0.13);
 }

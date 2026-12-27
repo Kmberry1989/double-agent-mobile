@@ -982,6 +982,9 @@ function playMxCharClipOnce(char, key, timeScale = 1) {
 [['knockedOut', 'Knocked_Out.fbx'],
  ['standingUp', 'Standing_Up.fbx'],
  ['beingCocky', 'Being_Cocky.fbx'],
+ ['beingCocky2', 'Being_Cocky_2.fbx'], ['angryGesture', 'Angry_Gesture.fbx'],
+ ['dismissing', 'Dismissing_Gesture.fbx'], ['offensiveIdle', 'Offensive_Idle.fbx'],
+ ['ninjaIdle2', 'Ninja_Idle_2.fbx'], ['ninjaIdle3', 'Ninja_Idle_3.fbx'], ['ninjaIdle4', 'Ninja_Idle_4.fbx'],
  ['hitReact', 'Hit_Reaction.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
@@ -1952,8 +1955,9 @@ function updateOneEnemy(e, dt, t) {
       // gesture) instead. This is what gives her time to get back up —
       // they mock her instead of finishing her. When she gets up they
       // go back to menacing.
-      if (e.state !== 'taunting') e.state = 'taunting';
-      if (e.is3D) { faceEnemy3D(e, dx, dz); playEnemyAnim(e, 'beingCocky'); }
+      if (e.state !== 'taunting'){ e.state = 'taunting';
+        e.tauntClip = ['beingCocky','beingCocky2','angryGesture','dismissing'][Math.floor(Math.random()*4)]; }
+      if (e.is3D) { faceEnemy3D(e, dx, dz); playEnemyAnim(e, mxClips[e.tauntClip] ? e.tauntClip : 'beingCocky'); }
       e.mesh.position.x = e.x + Math.sin(t * 2 + e.sway) * 0.05;
     } else if (e.state === 'taunting') {
       // She got back up: back to menacing, with a 1 s grace period
@@ -2004,7 +2008,11 @@ function updateOneEnemy(e, dt, t) {
         return;
       }
       if (execution) e.atkCd = Math.max(e.atkCd, 0.35); // no instant hit as the cinematic ends
-      if (e.is3D) { faceEnemy3D(e, dx, dz); playEnemyAnim(e, 'idle'); }
+      if (e.is3D) { faceEnemy3D(e, dx, dz);
+        // Menacing stance (Kyle, 2026-12-27): offensive / ninja idles
+        // instead of the plain standing idle, varied per enemy.
+        if (!e.menaceClip) e.menaceClip = ['offensiveIdle','ninjaIdle2','ninjaIdle3','ninjaIdle4'][Math.floor(Math.random()*4)];
+        playEnemyAnim(e, mxClips[e.menaceClip] ? e.menaceClip : 'idle'); }
       e.mesh.position.x = e.x + Math.sin(t * 2 + e.sway) * 0.05;
       if (d > 1.6) e.state = 'chasing';
     } else if (e.state === 'attacking') {

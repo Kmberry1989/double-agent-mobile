@@ -967,7 +967,7 @@ function stripRootTravel(clip) {
   });
   return new THREE.AnimationClip(clip.name, clip.duration, tracks);
 }
-[['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'], ['photoIdle', 'Pistol_Aim.fbx'], ['photoWalk', 'Pistol_Walk.fbx'], ['talk', 'Talking.fbx'], ['wave', 'Waving.fbx'], ['drunkIdle', 'Drunk_Idle.fbx'], ['drunkWalk', 'Drunk_Walk.fbx'], ['drunkStumble', 'Drunk_Stumbling_Walking.fbx'], ['falling', 'Falling_Down.fbx'], ['idleLook', 'Looking_Around.fbx'], ['idleShrug', 'Shrugging.fbx'], ['idleNod', 'Head_Nod_Yes.fbx'], ['idleShake', 'Shaking_Head_No.fbx'], ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'], ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx']].forEach(([key, file]) => {
+[['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'], ['photoIdle', 'Pistol_Aim.fbx'], ['photoWalk', 'Pistol_Walk.fbx'], ['talk', 'Talking.fbx'], ['wave', 'Waving.fbx'], ['drunkIdle', 'Drunk_Idle.fbx'], ['drunkWalk', 'Drunk_Walk.fbx'], ['drunkStumble', 'Drunk_Stumbling_Walking.fbx'], ['falling', 'Falling_Down.fbx'], ['idleLook', 'Looking_Around.fbx'], ['idleShrug', 'Shrugging.fbx'], ['idleNod', 'Head_Nod_Yes.fbx'], ['idleShake', 'Shaking_Head_No.fbx'], ['socTalk2', 'Talking_2.fbx'], ['socTalk4', 'Talking_4.fbx'], ['socAgree', 'Agreeing.fbx'], ['socAck', 'Acknowledging.fbx'], ['socBow', 'Quick_Informal_Bow.fbx'], ['socCocky', 'Being_Cocky_2.fbx'], ['socHappy', 'Happy_Hand_Gesture.fbx'], ['socNod2', 'Head_Nod_Yes_2.fbx'], ['socHardNod', 'Hard_Head_Nod.fbx'], ['socLengthyNod', 'Lengthy_Head_Nod.fbx'], ['socSarcastic', 'Sarcastic_Head_Nod.fbx'], ['socThoughtful', 'Thoughtful_Head_Shake.fbx'], ['socAnnoyed', 'Annoyed_Head_Shake.fbx'], ['socLookAway', 'Look_Away_Gesture.fbx'], ['socDismiss', 'Dismissing_Gesture.fbx'], ['socWeight', 'Weight_Shift.fbx'], ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'], ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
     if (raw) mxClips[key] = stripRootTravel(raw);
@@ -984,7 +984,7 @@ function playMxClip(key) {
 // looks around, shrugs, nods, or shakes his head — then back to idle.
 // Same once-and-hold pattern as playMxCharClipOnce; the loop below drives
 // the timing, and moving or talking interrupts the variation cleanly.
-const IDLE_VARS = ['idleLook', 'idleShrug', 'idleNod', 'idleShake'];
+const IDLE_VARS = ['idleLook', 'idleShrug', 'idleNod', 'idleShake', 'socWeight', 'socLookAway', 'socThoughtful', 'socLengthyNod']; // + Kyle's 2026-12-27 social set
 let idleTimer = 4 + Math.random() * 2, idleVarKey = null, idleVarEnd = 0;
 function playMxClipOnce(key) {
   if (!player.mixer || !mxClips[key]) return false;
@@ -1962,7 +1962,18 @@ function animate() {
       else if (n.role === 'donald' && n.moving) playGuestClip(n, 'drunkStumble');
       else if (n.role === 'donald') playGuestClip(n, 'drunkIdle');
       else if (n.moving) playGuestClip(n, 'walk');
-      else playGuestClip(n, 'idle');
+      else {
+        // Social idle gestures (Kyle, 2026-12-27): guests occasionally
+        // talk/agree/nod/bow instead of standing frozen. Outside
+        // cinematics only — talking/donald/cat branches above win.
+        if (n.socT > 0){ n.socT -= dt; }
+        else if (Math.random() < 0.06 * dt){
+          const pool = ['socTalk2','socTalk4','socAgree','socAck','socBow','socCocky','socHappy','socNod2','socHardNod','socSarcastic','socAnnoyed','socDismiss'];
+          const k = pool[Math.floor(Math.random()*pool.length)];
+          if (mxClips[k]){ playMxCharClipOnce(n, k); n.socT = Math.min(mxClips[k].duration, 6); }
+          else playGuestClip(n, 'idle');
+        } else playGuestClip(n, 'idle');
+      }
     }
     // Prompt / exit proximity
     let best = null, bd = 3.2;

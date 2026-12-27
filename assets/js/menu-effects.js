@@ -166,6 +166,7 @@ function applyHeroIdle(hero){
   });
   const clip=new THREE.AnimationClip(heroIdleClip.name,heroIdleClip.duration,tracks);
   const action=hero.mixer.clipAction(clip);action.setLoop(THREE.LoopRepeat,Infinity);action.play();
+  hero.currentAction=action;hero.gestureT=3+Math.random()*5+(heroModels.length*4);hero.gesturing=0;
   hero.mixer.update(0.001);hero.root.visible=true; // reveal posed, never T-pose
   hero.procedural=false;
 }
@@ -174,6 +175,30 @@ heroAnimLoader.load('assets/animations/Standing_Idle.fbx',(fbx)=>{
   heroIdleClip=fbx.animations?.[0]||null;
   for(const hero of heroModels)applyHeroIdle(hero);
 },undefined,(error)=>console.warn('Could not load main menu idle animation:',error));
+// Menu character gestures (Kyle, 2026-12-27): heroes cycle between
+// idle and social clips, staggered so they are never both gesturing
+// constantly — one moves, the other holds, then they trade.
+const HERO_GESTURES=['Talking_2','Talking_4','Agreeing','Acknowledging','Being_Cocky_2','Happy_Hand_Gesture','Weight_Shift','Looking','Looking_Down','Relieved_Sigh','Head_Nod_Yes_2','Sarcastic_Head_Nod','Quick_Informal_Bow','Dismissing_Gesture','Idle_Transition','Neck_Stretching'];
+const heroGestureClips={};
+for(const name of HERO_GESTURES){
+  heroAnimLoader.load('assets/animations/'+name+'.fbx',(fbx)=>{
+    if(fbx.animations?.[0])heroGestureClips[name]=fbx.animations[0];
+  },undefined,()=>{});
+}
+function heroPlayClip(hero,clip,loop){
+  if(!hero.mixer||!clip)return false;
+  const tracks=clip.tracks.filter((track)=>{
+    const nodeName=track.name.slice(0,track.name.lastIndexOf('.'));
+    return !!hero.model.getObjectByName(nodeName);
+  });
+  if(!tracks.length)return false;
+  const action=hero.mixer.clipAction(new THREE.AnimationClip(clip.name,clip.duration,tracks));
+  if(hero.currentAction&&hero.currentAction!==action)hero.currentAction.fadeOut(.45);
+  action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+  action.clampWhenFinished=!loop;action.fadeIn(.45).play();
+  hero.currentAction=action;
+  return true;
+}
 function loadHero(path,texturePath,x,scale,turn){
   heroLoader.load(path,(fbx)=>{
     const root=new THREE.Group(), actor=new THREE.Group();
@@ -193,10 +218,29 @@ function loadHero(path,texturePath,x,scale,turn){
 loadHero('assets/characters/Kyle_combat.fbx','assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',-.85,3.8,.20);
 loadHero('assets/characters/Rochelle_combat.fbx','assets/characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG',.85,3.8,-.20);
 let heroTime=0;
+const heroCamBase={x:0.35,y:2.35,z:9.3,lookX:0.35,lookY:2.0};
 function resizeHero(){
   const w=innerWidth,h=innerHeight;
   heroRenderer.setSize(w,h,false);heroCamera.aspect=w/h;
-  heroCamera.fov=w/h<.8?42:34;heroCamera.position.x=w/h<.8?heroOffset:0.35;heroCamera.position.z=w/h<.8?12.4:9.3;heroCamera.lookAt(heroCamera.position.x,2.0,0);heroCamera.updateProjectionMatrix();
+  heroCamera.fov=w/h<.8?42:34;
+  heroCamBase.x=w/h<.8?heroOffset:0.35;heroCamBase.z=w/h<.8?12.4:9.3;heroCamBase.lookX=heroCamBase.x;
+  heroCamera.position.set(heroCamBase.x,heroCamBase.y,heroCamBase.z);
+  heroCamera.lookAt(heroCamBase.lookX,heroCamBase.lookY,0);heroCamera.updateProjectionMatrix();
+}
+// Artistic camera drift (Kyle, 2026-12-27): slow pan across the set
+// and gentle zoom in/out, independent of the standing characters.
+// Long eased cycles, small amplitudes — cinematic, never nauseating,
+// menu UI (DOM, above the canvas) always readable and clickable.
+const MENU_CAM_PAN_PERIOD=46, MENU_CAM_ZOOM_PERIOD=34;
+function updateHeroCamera(t){
+  const pan=Math.sin(t*Math.PI*2/MENU_CAM_PAN_PERIOD);
+  const zoom=Math.sin(t*Math.PI*2/MENU_CAM_ZOOM_PERIOD+1.3);
+  const lift=Math.sin(t*Math.PI*2/58+.6);
+  heroCamera.position.set(
+    heroCamBase.x+pan*1.15,
+    heroCamBase.y+lift*.28,
+    heroCamBase.z-zoom*1.5);
+  heroCamera.lookAt(heroCamBase.lookX+pan*.55,heroCamBase.lookY+lift*.12,0);
 }
 resizeHero();
 let currentModel=null, modelRequest=0, dragX=null, spin=0;
@@ -236,10 +280,27 @@ function render(time){
   previewRenderer.render(previewScene,previewCamera);
   if(!reducedMotion){
     for(const hero of heroModels){
-      if(hero.mixer)hero.mixer.update(dt);
+      if(hero.mixer){
+        hero.mixer.update(dt);
+        // Staggered gesture cycle: idle a while, gesture once, idle.
+        hero.gestureT=(hero.gestureT??6)-dt;
+        if(hero.gestureT<=0){
+          if(hero.gesturing>0){ hero.gesturing=0;heroPlayClip(hero,heroIdleClip,true);hero.gestureT=5+Math.random()*7; }
+          else{
+            const names=Object.keys(heroGestureClips);
+            const other=heroModels.find(h=>h!==hero);
+            if(names.length&&!(other&&other.gesturing>0)){
+              const clip=heroGestureClips[names[Math.floor(Math.random()*names.length)]];
+              if(heroPlayClip(hero,clip,false)){ hero.gesturing=1;hero.gestureT=Math.min(clip.duration,7); }
+              else hero.gestureT=3;
+            }else hero.gestureT=2.5; // partner is gesturing — hold idle
+          }
+        }
+      }
       else hero.actor.position.y=Math.sin(heroTime*.82+hero.phase)*.035;
       hero.root.rotation.y+=(hero.phase<0?-.002:.002)+Math.sin(heroTime*.24+hero.phase)*.0008;
     }
+    updateHeroCamera(heroTime);
     heroWarm.intensity=30+Math.sin(heroTime*.55)*3;
     heroCold.intensity=36+Math.sin(heroTime*.4+1.2)*4;
     heroWarmSpot.spot.intensity=23+Math.sin(heroTime*.43)*1.5;
