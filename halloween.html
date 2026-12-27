@@ -130,10 +130,10 @@ const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 30
 
 // Cold storm rain and windblown leaf passes. Instanced particles keep the
 // street atmospheric without adding hundreds of individual draw calls.
-const weather = { rain: null, leaves: null, rainData: [], leafData: [], clock: 0, lightning: 0, flash: 0 };
+const weather = { rain: null, leaves: null, rainData: [], leafData: [], splashes: [], clock: 0, lightning: 0, flash: 0 };
 function makeWeather() {
-  const rainCount = 520, rainGeo = new THREE.BoxGeometry(0.018, 0.36, 0.018);
-  const rainMat = new THREE.MeshBasicMaterial({ color: 0x9bb9c8, transparent: true, opacity: 0.42, depthWrite: false });
+  const rainCount = 950, rainGeo = new THREE.BoxGeometry(0.014, 0.55, 0.014);
+  const rainMat = new THREE.MeshBasicMaterial({ color: 0xaec9d8, transparent: true, opacity: 0.36, depthWrite: false });
   weather.rain = new THREE.InstancedMesh(rainGeo, rainMat, rainCount);
   const leafShape = new THREE.Shape();
   leafShape.moveTo(0, 0.18); leafShape.quadraticCurveTo(0.18, 0.08, 0, -0.18); leafShape.quadraticCurveTo(-0.18, 0.08, 0, 0.18);
@@ -143,7 +143,7 @@ function makeWeather() {
   weather.leaves.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < rainCount; i++) {
-    const d = { x: (Math.random() - .5) * 42, y: Math.random() * 18, z: (Math.random() - .5) * 118, drift: 1.4 + Math.random() * 1.5 };
+    const d = { x: (Math.random() - .5) * 42, y: Math.random() * 18, z: (Math.random() - .5) * 118, drift: 1.4 + Math.random() * 1.5, speedF: .78 + Math.random() * .5, lenF: .65 + Math.random() * .8 };
     weather.rainData.push(d); dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(0, 0, -0.22); dummy.updateMatrix(); weather.rain.setMatrixAt(i, dummy.matrix);
   }
   const colors = [0x9f4e25, 0xc2772e, 0x75502c, 0xb18a45];
@@ -154,6 +154,13 @@ function makeWeather() {
   }
   weather.rain.instanceMatrix.needsUpdate = true; weather.leaves.instanceMatrix.needsUpdate = true;
   scene.add(weather.rain, weather.leaves);
+  const splashGeo = new THREE.RingGeometry(.05, .16, 18);
+  for (let i = 0; i < 80; i++) {
+    const m = new THREE.Mesh(splashGeo, new THREE.MeshBasicMaterial({ color: 0xc4dcee, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.set((Math.random() - .5) * 30, .03, (Math.random() - .5) * 110); m.renderOrder = 3;
+    scene.add(m);
+    weather.splashes.push({ mesh: m, t: Math.random(), dur: .3 + Math.random() * .25, max: .7 + Math.random() * .9 });
+  }
 }
 makeWeather();
 const lightning = new THREE.AmbientLight(0xc8d8e6, 0.28); scene.add(lightning);
@@ -161,13 +168,26 @@ function updateWeather(dt) {
   weather.clock += dt;
   const gust = Math.sin(weather.clock * .55) * 2.8 + Math.sin(weather.clock * 1.23) * 1.1;
   const dummy = new THREE.Object3D();
+  const slant = -0.22 - gust * 0.035; // streaks lean with the gusts
   weather.rainData.forEach((d, i) => {
-    d.x += (gust + d.drift) * dt; d.y -= 16 * dt; d.z += 2.5 * dt;
+    d.x += (gust + d.drift) * d.speedF * dt; d.y -= 17 * d.speedF * dt; d.z += 2.5 * dt;
     if (d.y < 0) { d.y = 16 + Math.random() * 3; d.x = (Math.random() - .5) * 42; d.z = (Math.random() - .5) * 118; }
     if (d.x > 23) d.x = -23; else if (d.x < -23) d.x = 23;
     if (d.z > 61) d.z = -61;
-    dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(0, 0, -0.22); dummy.updateMatrix(); weather.rain.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(0, 0, slant); dummy.scale.set(1, d.lenF, 1); dummy.updateMatrix(); weather.rain.setMatrixAt(i, dummy.matrix);
   });
+  dummy.scale.set(1, 1, 1);
+  // Street splashes: pooled rings blooming where rain hits, near camera.
+  for (const sp of weather.splashes) {
+    sp.t += dt / sp.dur;
+    if (sp.t >= 1) {
+      sp.t = 0; sp.dur = .3 + Math.random() * .25; sp.max = .7 + Math.random() * .9;
+      sp.mesh.position.set((Math.random() - .5) * 30, .03, camera.position.z + (Math.random() - .5) * 44);
+    }
+    const sc = .2 + sp.t * sp.max;
+    sp.mesh.scale.set(sc, sc, 1);
+    sp.mesh.material.opacity = .5 * (1 - sp.t) * (1 - sp.t);
+  }
   weather.leafData.forEach((d, i) => {
     d.phase += dt * d.sway; d.x += (gust * 1.3 + Math.sin(d.phase) * 1.1) * dt; d.y -= d.fall * dt; d.z += Math.cos(d.phase * .65) * dt * 1.7;
     if (d.y < .15 || d.x < -22 || d.x > 22) { d.y = 8 + Math.random() * 8; d.x = (Math.random() - .5) * 30; d.z = (Math.random() - .5) * 112; }

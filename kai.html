@@ -1087,10 +1087,73 @@ wetMats.push(ground.material);
 // duct checks elsewhere (inDuct, guard/camera vision, collides)
 // working: it always returns false, so inDuct stays false.
 function inDuctZone(x, z){ return false; }
-// No-op mist/splash updaters: the courtyard's rain-mist system is gone
-// with the courtyard, but updateSky still calls these every frame.
-function updateMist(dt){}
-function updateSplashes(dt){}
+// Rain splashes + low mist on the pad (Dec 27, 2026 rain upgrade).
+// Splash pool: small rings blooming/fading on the deck, respawning near
+// the player (clamped to the pad); ~40% land inside the puddle ellipses
+// so puddles visibly ripple. Mist: soft drifting banks off the deck
+// edge, fading in with distance so the pad stays readable.
+const KAI_PUDDLES = [[-12,10,2.8,2.0],[11,-6,3.0,2.2],[6,13,2.4,1.8],[-6,-14,2.6,2.0]];
+const splashRings = [];
+(function kaiSplashes(){
+  const geo = new THREE.RingGeometry(0.05, 0.16, 18);
+  for (let i = 0; i < 110; i++){
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xc4dcee, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, 0.045, 0); m.renderOrder = 3;
+    scene.add(m);
+    splashRings.push({ mesh: m, t: Math.random(), dur: 0.3 + Math.random() * 0.25, max: 0.7 + Math.random() * 0.9 });
+  }
+})();
+function updateSplashes(dt){
+  const stormBoost = weather === 'Storm' ? 1.25 : 1;
+  for (const sp of splashRings){
+    sp.t += dt / sp.dur;
+    if (sp.t >= 1){
+      sp.t = 0; sp.dur = (0.3 + Math.random() * 0.25) / stormBoost; sp.max = 0.7 + Math.random() * 0.9;
+      if (Math.random() < 0.4){
+        const p = KAI_PUDDLES[(Math.random() * KAI_PUDDLES.length) | 0];
+        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
+        sp.mesh.position.set(p[0] + Math.cos(a) * r * p[2] * 0.85, 0.045, p[1] + Math.sin(a) * r * p[3] * 0.85);
+      } else {
+        sp.mesh.position.set(
+          Math.max(-17, Math.min(17, player.position.x + (Math.random() - 0.5) * 30)), 0.045,
+          Math.max(-17, Math.min(17, player.position.z + (Math.random() - 0.5) * 30)));
+      }
+    }
+    const sc = 0.2 + sp.t * sp.max;
+    sp.mesh.scale.set(sc, sc, 1);
+    sp.mesh.material.opacity = 0.55 * (1 - sp.t) * (1 - sp.t);
+  }
+}
+const mistPlanes = [];
+(function kaiMist(){
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  for (const [x, y, r] of [[70,80,55],[130,65,70],[190,80,55],[100,90,45],[165,92,42]]){
+    const gr = g.createRadialGradient(x, y, 2, x, y, r);
+    gr.addColorStop(0, 'rgba(200,215,228,0.55)'); gr.addColorStop(1, 'rgba(200,215,228,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  for (let i = 0; i < 14; i++){
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.12, depthWrite: false, fog: true }));
+    const a = (i / 14) * Math.PI * 2, rad = 22 + Math.random() * 16;
+    m.position.set(Math.cos(a) * rad, 0.5 + Math.random() * 2.5, Math.sin(a) * rad);
+    m.scale.set(20 + Math.random() * 14, 6 + Math.random() * 4, 1);
+    m.userData = { vx: (Math.random() - 0.5) * 0.7, vz: (Math.random() - 0.5) * 0.7, baseOp: 0.10 + Math.random() * 0.09, phase: Math.random() * Math.PI * 2 };
+    m.renderOrder = 2;
+    scene.add(m); mistPlanes.push(m);
+  }
+})();
+function updateMist(dt){
+  for (const m of mistPlanes){
+    m.position.x += m.userData.vx * dt; m.position.z += m.userData.vz * dt;
+    const d2 = m.position.x * m.position.x + m.position.z * m.position.z;
+    if (d2 > 48 * 48){ m.position.x *= -0.85; m.position.z *= -0.85; }
+    const dx = m.position.x - player.position.x, dz = m.position.z - player.position.z;
+    const distF = Math.max(0, Math.min(1, (Math.sqrt(dx * dx + dz * dz) - 14) / 18));
+    m.material.opacity = m.userData.baseOp * distF * (0.85 + 0.15 * Math.sin(performance.now() * 0.0004 + m.userData.phase));
+  }
+}
 // The sea: a dark slate plane 6 m below the deck, stretching to the
 // horizon (fog fades it into the sky). Visual only — the deck edge
 // railing + the ±18 collision bound keep everyone on the pad.
@@ -1163,7 +1226,12 @@ const kaiFloodlights = []; // {pole, head, lamp, light, spot, baseLight, baseSpo
 // reflects the sky and is LIGHTER than the dark ground). Clear of the
 // painted circle + H.
 (function heliPuddles(){
-  const puddleMat = new THREE.MeshBasicMaterial({ color: 0x5a7a9a, transparent: true, opacity: 0.85 });
+  const puddleTex = (()=>{ const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'); const gr = g.createRadialGradient(64,64,6,64,64,64);
+    gr.addColorStop(0,'rgba(190,215,240,0.95)'); gr.addColorStop(0.55,'rgba(120,155,195,0.75)'); gr.addColorStop(1,'rgba(90,122,154,0)');
+    g.fillStyle = gr; g.fillRect(0,0,128,128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const puddleMat = new THREE.MeshBasicMaterial({ map: puddleTex, color: 0x9db8d4, transparent: true, opacity: 0.8, depthWrite: false });
   for (const [x,z,rx,rz] of [[-12,10,2.8,2.0],[11,-6,3.0,2.2],[6,13,2.4,1.8],[-6,-14,2.6,2.0]]){
     const p = new THREE.Mesh(new THREE.CircleGeometry(1, 28), puddleMat);
     p.rotation.x = -Math.PI/2; p.position.set(x, 0.025, z); p.scale.set(rx, rz, 1); scene.add(p);
@@ -3763,30 +3831,82 @@ for (let i = 0; i < 28; i++){
   sp.position.set(-140 + Math.random() * 280, 45 + Math.random() * 45, -140 + Math.random() * 280);
   skyGroup.add(sp); clouds.push(sp);
 }
-// Rain: 250 short line segments in a 60x30x60 box. Reused every frame;
-// the group is re-centred on the player, so rain always falls around you.
-// Fall speed / slant come from the active weather preset (Storm falls
-// faster and slants harder than plain Rain).
-const RAIN_COUNT = 250;
-let rainFallSpeed = 30, rainSlant = 2;
-const rainPos = new Float32Array(RAIN_COUNT * 6);
+// Rain (upgraded Dec 27, 2026 — Kyle: "Make rain look better"):
+// three depth layers of motion-aligned streaks in ONE LineSegments
+// draw call. Near drops are longer/brighter, far drops shorter/dimmer,
+// per-drop speed + length vary, vertex colours fade each streak's tail,
+// and drops brighten as they cross the level's light points (floodlight
+// beams). Wind slant breathes subtly and gusts harder in Storm. Rain
+// preset draws RAIN_DRAW_RAIN drops, Storm draws all RAIN_MAX (far layer
+// first to go). Pooled buffers, zero per-frame allocation.
+const RAIN_MAX = 1500, RAIN_DRAW_RAIN = 950, RAIN_BOX = 56, RAIN_TOP = 30;
+const RAIN_GLOW_POINTS = [[0,6.3,-16],[0,6.3,16],[-16,6.3,0],[16,6.3,0]]; // [x,y,z] light positions drops brighten near
+const RAIN_WASH = { x: 10, z: -15.2, r: 8 }; // rotor-wash deflection zone or null
+let rainFallSpeed = 30, rainSlant = 2, rainDrawCount = RAIN_DRAW_RAIN, rainTime = 0;
+const rainPos = new Float32Array(RAIN_MAX * 6);
+const rainCol = new Float32Array(RAIN_MAX * 6);
 const rainDrops = [];
-for (let i = 0; i < RAIN_COUNT; i++) rainDrops.push({ x: -30 + Math.random() * 60, y: Math.random() * 30, z: -30 + Math.random() * 60 });
+for (let i = 0; i < RAIN_MAX; i++){
+  const layer = i < 450 ? 0 : (i < 1000 ? 1 : 2); // 0 near, 1 mid, 2 far
+  rainDrops.push({
+    x: (Math.random() - 0.5) * RAIN_BOX, y: Math.random() * RAIN_TOP, z: (Math.random() - 0.5) * RAIN_BOX,
+    speedF: 0.78 + Math.random() * 0.5,
+    len: (layer === 0 ? 0.95 : layer === 1 ? 0.68 : 0.45) * (0.8 + Math.random() * 0.55),
+    bright: (layer === 0 ? 0.62 : layer === 1 ? 0.42 : 0.26) * (0.8 + Math.random() * 0.45),
+  });
+}
 const rainGeo = new THREE.BufferGeometry();
 rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+rainGeo.setAttribute('color', new THREE.BufferAttribute(rainCol, 3));
 const rainGroup = new THREE.Group();
-const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xa8c0d4, transparent: true, opacity: 0.55 }));
+const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+rainLines.frustumCulled = false;
 rainGroup.add(rainLines); rainGroup.visible = false; scene.add(rainGroup);
 function updateRain(dt){
   if (!rainGroup.visible) return;
-  for (let i = 0; i < RAIN_COUNT; i++){
+  rainTime += dt;
+  // Wind breathes; Storm gusts push the slant around harder.
+  const gustAmp = weather === 'Storm' ? 0.55 : 0.28;
+  const windX = -rainSlant * (1 + gustAmp * Math.sin(rainTime * 0.7) + gustAmp * 0.5 * Math.sin(rainTime * 1.9 + 1.3));
+  const windZ = rainSlant * 0.22 * Math.sin(rainTime * 0.45 + 0.7);
+  const px = player.position.x, pz = player.position.z;
+  for (let i = 0; i < rainDrawCount; i++){
     const d = rainDrops[i];
-    d.y -= rainFallSpeed * dt; d.x -= rainSlant * dt;
-    if (d.y < 0){ d.y = 28 + Math.random() * 4; d.x = -30 + Math.random() * 60; d.z = -30 + Math.random() * 60; }
-    rainPos[i * 6] = d.x; rainPos[i * 6 + 1] = d.y; rainPos[i * 6 + 2] = d.z;
-    rainPos[i * 6 + 3] = d.x + rainSlant * 0.075; rainPos[i * 6 + 4] = d.y - 0.7; rainPos[i * 6 + 5] = d.z;
+    const vy = rainFallSpeed * d.speedF;
+    d.y -= vy * dt; d.x += windX * d.speedF * dt; d.z += windZ * d.speedF * dt;
+    // Rotor wash: drops under the disc get flung outward + down.
+    if (RAIN_WASH && d.y < 5.5){
+      const wx = d.x + px - RAIN_WASH.x, wz = d.z + pz - RAIN_WASH.z;
+      const wd2 = wx * wx + wz * wz;
+      if (wd2 < RAIN_WASH.r * RAIN_WASH.r && wd2 > 0.01){
+        const wd = Math.sqrt(wd2), push = (1 - wd / RAIN_WASH.r) * 14 * dt;
+        d.x += (wx / wd) * push; d.z += (wz / wd) * push; d.y -= push * 0.7;
+      }
+    }
+    if (d.y < 0){ d.y = RAIN_TOP - Math.random() * 3; d.x = (Math.random() - 0.5) * RAIN_BOX; d.z = (Math.random() - 0.5) * RAIN_BOX; }
+    if (d.x > RAIN_BOX / 2) d.x -= RAIN_BOX; else if (d.x < -RAIN_BOX / 2) d.x += RAIN_BOX;
+    if (d.z > RAIN_BOX / 2) d.z -= RAIN_BOX; else if (d.z < -RAIN_BOX / 2) d.z += RAIN_BOX;
+    // Streak aligned to velocity: head at the drop, tail upwind.
+    const inv = d.len / Math.sqrt(windX * windX + vy * vy + windZ * windZ);
+    const o = i * 6;
+    rainPos[o] = d.x; rainPos[o + 1] = d.y; rainPos[o + 2] = d.z;
+    rainPos[o + 3] = d.x - windX * inv; rainPos[o + 4] = d.y + vy * inv; rainPos[o + 5] = d.z - windZ * inv;
+    // Brighten inside light beams (world-space distance to glow points).
+    let boost = 1;
+    const wxp = d.x + px, wzp = d.z + pz;
+    for (let g = 0; g < RAIN_GLOW_POINTS.length; g++){
+      const gp = RAIN_GLOW_POINTS[g];
+      const dx = wxp - gp[0], dy = d.y - gp[1], dz = wzp - gp[2];
+      const f = 1 - (dx * dx + dy * dy + dz * dz) / 169; // 13 m reach
+      if (f > 0) boost += f * f * 1.9;
+    }
+    const b = d.bright * boost;
+    rainCol[o] = b * 0.72; rainCol[o + 1] = b * 0.84; rainCol[o + 2] = b;
+    rainCol[o + 3] = b * 0.09; rainCol[o + 4] = b * 0.1; rainCol[o + 5] = b * 0.12;
   }
+  rainGeo.setDrawRange(0, rainDrawCount * 2);
   rainGeo.attributes.position.needsUpdate = true;
+  rainGeo.attributes.color.needsUpdate = true;
 }
 // The helipad is OUTDOORS, so it rains here: the default weather is Rain
 // (night drizzle over the bay) and the Y key / WX button cycles Rain <->
@@ -3795,9 +3915,9 @@ function updateRain(dt){
 // in the table (shared code with the courtyard) but is not on this
 // page's cycle.
 const WEATHERS = {
-  Rain:   { fogColor: 0x6f7d82, fogNear: 30, fogFar: 85,  top: 0x3d4f5e, horizon: 0x8a9499, sunI: 0.05, hemi: 0.55, sun: 0.4, cloudOp: 1.0,  cloudTint: 0x8f979c, rain: true,  rainSpeed: 30, rainSlant: 2, wet: false },
-  Storm:  { fogColor: 0x4a5458, fogNear: 22, fogFar: 90,  top: 0x1e2a33, horizon: 0x5a6468, sunI: 0.0,  hemi: 0.5,  sun: 0.3, cloudOp: 1.0,  cloudTint: 0x565e63, rain: true,  rainSpeed: 42, rainSlant: 5, wet: true },
-  Indoor: { fogColor: 0x141210, fogNear: 18, fogFar: 55,  top: 0x0a0a0c, horizon: 0x141210, sunI: 0.0, hemi: 0.6, sun: 0.25, cloudOp: 0.0,  cloudTint: 0x555555, rain: false, rainSpeed: 0,  rainSlant: 0, wet: false },
+  Rain:   { fogColor: 0x6f7d82, fogNear: 26, fogFar: 82,  top: 0x3d4f5e, horizon: 0x8a9499, sunI: 0.05, hemi: 0.55, sun: 0.4, cloudOp: 1.0,  cloudTint: 0x8f979c, rain: true,  rainSpeed: 30, rainSlant: 2, wetLevel: 0.55 },
+  Storm:  { fogColor: 0x4a5458, fogNear: 18, fogFar: 84,  top: 0x1e2a33, horizon: 0x5a6468, sunI: 0.0,  hemi: 0.5,  sun: 0.3, cloudOp: 1.0,  cloudTint: 0x565e63, rain: true,  rainSpeed: 42, rainSlant: 5, wetLevel: 1 },
+  Indoor: { fogColor: 0x141210, fogNear: 18, fogFar: 55,  top: 0x0a0a0c, horizon: 0x141210, sunI: 0.0, hemi: 0.6, sun: 0.25, cloudOp: 0.0,  cloudTint: 0x555555, rain: false, rainSpeed: 0,  rainSlant: 0, wetLevel: 0 },
 };
 const WEATHER_ORDER = ['Rain', 'Storm'];
 let weather = 'Rain';
@@ -3830,18 +3950,19 @@ function setWeather(name, announce){
   rainGroup.visible = w.rain;
   rainWanted = !!w.rain;
   if (audioReady) updateRainLoop();
-  rainLines.material.opacity = w.rain ? (name === 'Storm' ? 0.7 : 0.55) : 0.55;
+  rainLines.material.opacity = w.rain ? (name === 'Storm' ? 0.62 : 0.5) : 0.5;
+  rainDrawCount = name === 'Storm' ? RAIN_MAX : RAIN_DRAW_RAIN;
   rainFallSpeed = w.rainSpeed; rainSlant = w.rainSlant;
   // Wet ground (Storm only, material tweak — no new textures): the main
   // ground slab + all ground patches get shinier (roughness 0.9 -> 0.4)
   // and darker (x0.72). darkFrac makes a late texture load re-apply the
   // darkening; the multiply handles the colour already on screen, and
   // wetFrac tracks it so toggling weather never compounds the factor.
-  const wet = !!w.wet;
+  const wetLevel = w.wetLevel || 0; // Rain already wets the ground; Storm soaks it
   for (const m of wetMats){
-    m.roughness = wet ? 0.4 : 0.9;
-    m.userData.darkFrac = wet ? 0.72 : undefined;
-    const target = wet ? 0.72 : 1, cur = m.userData.wetFrac || 1;
+    m.roughness = 0.9 - 0.55 * wetLevel;
+    m.userData.darkFrac = wetLevel > 0 ? 1 - 0.28 * wetLevel : undefined;
+    const target = 1 - 0.28 * wetLevel, cur = m.userData.wetFrac || 1;
     if (target !== cur){ m.color.multiplyScalar(target / cur); m.userData.wetFrac = target; }
   }
   // Lightning state: a fresh strike a few seconds after entering Storm.
