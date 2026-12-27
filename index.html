@@ -394,7 +394,7 @@ function playGuardDeath(g, action){
   });
   return 'pending';
 }
-const CORE_PRELOAD = ['idle','walk','run','sprint','crouchIdle','crouchWalk','sneak','crawl','crawlBack','crawlIdle','meleeHook','leadJab','jabCross','hook','bodyJabCross','takedownChokeholdAttacker','takedownChokeholdVictim',
+const CORE_PRELOAD = ['idle','walk','run','sprint','crouchIdle','crouchWalk','sneak','crawl','crawlBack','crawlIdle','meleeHook','leadJab','jabCross','hook','bodyJabCross','takedownChokeholdAttacker','takedownChokeholdVictim','shoulderThrowAggressor','shoulderThrowVictim',
   // Roll / aim / fire (2026-11-22, Kyle: roll, aim and fire animations are
   // broken): these clips were loaded on demand the first time the player
   // used them, so the first roll slid with no animation, the first aim
@@ -2541,6 +2541,16 @@ const TAKEDOWN_SLOWMO = 0.25, TAKEDOWN_CINE_T = 2.2, TAKEDOWN_SHOT_T = 0.5;
 // frozen (AI off, victim clip playing) until the clip ends, then dies
 // and tips over.
 let chokeholdTakedown = null;
+// Shoulder-throw takedown (Kyle, 2026-12-27): the paired Mixamo clips
+// Shoulder_Throw_Aggressor / Shoulder_Throw_Victim, synced start. The
+// pair is authored side by side facing the same way, aggressor on the
+// victim's right, victim arcing over the shoulder and landing prone.
+// Clips run 4.2 s / 4.8 s; played at THROW_RATE so the whole takedown
+// lands in about four seconds. Guard frozen (g.inThrow) like the
+// chokehold; dies prone at the end, body stays where he landed.
+let throwTakedown = null;        // { guard, t, dur }
+const THROW_RATE = 1.2;          // playback rate for both throw clips
+const THROW_SIDE_OFFSET = 0.55;  // m, player stands at the guard's right
 // The strangle pair is 10.9 s (Kyle's pick 2026-11-26) — the timer matches
 // the clip length, so the guard dies as the choke ends.
 const CHOKEHOLD_T = 10.9;
@@ -2558,7 +2568,7 @@ const EXEC_SLOWMO_SCALE = 0.25;  // bullet-time scale, like the takedown killsho
 const EXEC_CAM_RETURN_T = 0.35;  // s at the end blending camera back to gameplay
 let execution = null;            // { guard, kind, dmg, t, dur, contactAt, contactDone }
 let openingCine = null; // first reveal pan across the completed courtyard scene
-function cinematicControlsLocked(){ return !!(openingCine || execution || takedownCine || chokeholdTakedown || sandmanCine); }
+function cinematicControlsLocked(){ return !!(openingCine || execution || takedownCine || chokeholdTakedown || throwTakedown || sandmanCine); }
 
 // ---------- Real player models (with capsule / box-gun fallbacks) ----------
 // WEAPON SPLIT (user-corrected, standing): unprefixed GLBs are ENEMY
@@ -2954,7 +2964,7 @@ function updateGuardAnimation(g, dt){
     // Chokehold takedown: keep the mixer running so the victim clip
     // plays, but do NOT switch back to idle/walk — the victim clip is
     // a one-shot that owns the guard until the chokehold ends.
-    if (g.inChokehold){ g.mixer.update(dt); return; }
+    if (g.inChokehold || g.inThrow){ g.mixer.update(dt); return; }
     g.mixer.update(dt);
     if (g.ambientT > 0) return; // ambient behavior clip owns the guard
     const want = (g.lastSpeed && g.lastSpeed > 0.1) ? 'walk' : 'idle';
@@ -5442,7 +5452,8 @@ const STUN_TAKEDOWN_RANGE = 3.2;
 const STUN_TAKEDOWNS = [
   { kind: 'taser',   playerClip: 'leadJab',                  guardClip: 'ambElectrocuted' },
   { kind: 'choke',   playerClip: 'takedownChokeholdAttacker', guardClip: 'takedownChokeholdVictim' },
-  { kind: 'pistol',  playerClip: 'firePistol',               guardClip: null } // bullet-time killshot cine
+  { kind: 'pistol',  playerClip: 'firePistol',               guardClip: null }, // bullet-time killshot cine
+  { kind: 'throw',   playerClip: 'shoulderThrowAggressor',   guardClip: 'shoulderThrowVictim' }
 ];
 let stunTakedownIdx = 0;
 function guardStunned(g){ return !g.dead && !g.isKai && (g.stunT > 0 || g.staggerT > 0 || (g.ambientT > 0 && g.state === 'PATROL')); }
@@ -5451,7 +5462,7 @@ function tryTakedown(){
   noteActivity(); // a takedown ends any idle orbit
   if (gameOver || won) return;
   if (carriedBody) return; // carrying a body: drop it first (KeyG / CARRY)
-  if (takedownCine || chokeholdTakedown || execution || sandmanCine) return; // a cinematic is already running
+  if (takedownCine || chokeholdTakedown || throwTakedown || execution || sandmanCine) return; // a cinematic is already running
   for (const g of guards){
     if (g.dead) continue;
     const d = g.group.position.distanceTo(player.position);
@@ -5460,6 +5471,7 @@ function tryTakedown(){
       cancelGuardAmbient(g); g.stunT = 0; g.pendingKnown = null;
       if (flavor.kind === 'choke'){ startChokeholdTakedown(g); return; }
       if (flavor.kind === 'pistol'){ startTakedownCine(g); return; }
+      if (flavor.kind === 'throw'){ startThrowTakedown(g); return; }
       // Taser: jab in, guard convulses (Being_Electrocuted) and drops.
       if (startExecution(g, 'taser', 9999)){ playPlayerOneShot(flavor.playerClip); return; }
       startChokeholdTakedown(g); return;
@@ -5563,6 +5575,63 @@ function startChokeholdTakedown(g){
   playPlayerOneShot('takedownChokeholdAttacker');
   if (playGuardChokeholdVictim(g) === false) { /* no victim clip: guard still dies at clip end */ }
 }
+function playGuardThrowVictim(g){
+  // Victim half of the shoulder throw on the guard, same bone gate +
+  // one-shot pattern as the chokehold victim. The clip ends prone and
+  // clamps there; the throw timer marks him dead when it ends.
+  if (!g.mixer || !g.guardAnimOk || !g.realModel) return false;
+  const run = ()=>{
+    const clip = fbxClips.shoulderThrowVictim; if (!clip) return false;
+    try {
+      const bones = modelBoneSet(g.realModel); let hit = false;
+      clip.tracks.forEach((t)=>{ if (bones.has(boneKey(t.name))) hit = true; });
+      if (!hit) return false;
+      if (g.guardLoop && g.guardActions && g.guardActions[g.guardLoop]) g.guardActions[g.guardLoop].stop();
+      if (g.deathAction) g.deathAction.stop();
+      const a = g.mixer.clipAction(clip);
+      a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true;
+      a.reset().setEffectiveTimeScale(THROW_RATE).setEffectiveWeight(1).fadeIn(0.06).play();
+      g.deathAction = a; g.deathPlaying = true; g.mixerStopped = false;
+      return true;
+    } catch (e) { return false; }
+  };
+  if (fbxClips.shoulderThrowVictim) return run();
+  loadClipFile('shoulderThrowVictim', g.realModel).then((clip)=>{
+    if (!g.inThrow || g.deathPlaying) return;
+    if (clip && run()) return;
+  });
+  return 'pending';
+}
+function startThrowTakedown(g){
+  // Shoulder throw (Kyle, 2026-12-27): the paired clips are authored
+  // side by side facing the same way, aggressor on the victim's right
+  // (measured from the FBX bone positions), so step Kyle in at the
+  // guard's right side facing the guard's way and play both halves
+  // synced. Root XZ is pinned by processClip, so neither body slides
+  // through a wall; the arc and landing are in the clips. If the right
+  // side is walled, take the left; if both are, stay put — the throw
+  // still plays and the guard still goes down.
+  const fwdX = Math.sin(g.yaw), fwdZ = Math.cos(g.yaw);
+  const rightX = fwdZ, rightZ = -fwdX;
+  const gx = g.group.position.x, gz = g.group.position.z;
+  const spots = [
+    [gx + rightX * THROW_SIDE_OFFSET, gz + rightZ * THROW_SIDE_OFFSET],
+    [gx - rightX * THROW_SIDE_OFFSET, gz - rightZ * THROW_SIDE_OFFSET],
+    [gx - fwdX * THROW_SIDE_OFFSET, gz - fwdZ * THROW_SIDE_OFFSET]
+  ];
+  for (const [sx, sz] of spots){
+    if (!collides(sx, sz, false, player.position.x, player.position.z)){ player.position.x = sx; player.position.z = sz; break; }
+  }
+  // Face the guard's way (same authored facing for both clips).
+  yaw = Math.atan2(-fwdX, -fwdZ); modelYaw = yaw; player.rotation.y = yaw;
+  g.inThrow = true;
+  if (g.cone) g.cone.visible = false;
+  const aggDur = fbxClips.shoulderThrowAggressor ? fbxClips.shoulderThrowAggressor.duration : 4.23;
+  const vicDur = fbxClips.shoulderThrowVictim ? fbxClips.shoulderThrowVictim.duration : 4.77;
+  throwTakedown = { guard: g, t: 0, dur: Math.max(aggDur, vicDur) / THROW_RATE };
+  playPlayerOneShot('shoulderThrowAggressor', { rate: THROW_RATE });
+  if (playGuardThrowVictim(g) === false) { /* no victim clip: guard still dies at clip end */ }
+}
 let rollCooldownUntil = 0;
 function tryRoll(){
   if (cinematicControlsLocked() || carriedBody) return;
@@ -5603,7 +5672,7 @@ function isBehindGuard(g){
   return fwd.dot(toPlayer) < -0.6;
 }
 function takedownAvailable(){
-  if (gameOver || won || carriedBody || sandmanCine || chokeholdTakedown || takedownCine || execution) return null;
+  if (gameOver || won || carriedBody || sandmanCine || chokeholdTakedown || throwTakedown || takedownCine || execution) return null;
   for (const g of guards){
     if (g.dead) continue;
     if (g.group.position.distanceTo(player.position) > 2.8) continue;
@@ -5887,7 +5956,7 @@ function updateGuard(g, dt, now){
   // for the 10.9 s chokehold — no patrol, no detection, no movement. The
   // victim clip's own mixer update runs in updateGuardAnimation's
   // chokehold branch; here we only stop the AI from moving/seeing him.
-  if (g.inChokehold){ if (g.state === 'RADIO') interruptRadioIn(g); return; }
+  if (g.inChokehold || g.inThrow){ if (g.state === 'RADIO') interruptRadioIn(g); return; }
   if (g.lastHp !== undefined && g.hp < g.lastHp && !g.dead){
     if (g.state === 'RADIO'){ interruptRadioIn(g); g.stunT = Math.max(g.stunT || 0, AMBIENT_STUN_S); g.pendingKnown = player.position.clone(); }
     else if (g.ambientT > 0 && g.state === 'PATROL'){ g.stunT = Math.max(g.stunT || 0, AMBIENT_STUN_S); g.pendingKnown = player.position.clone(); }
@@ -6224,7 +6293,7 @@ function loadSandman(){
 }
 loadSandman();
 function sandmanAlertedGuards(){
-  return guards.filter((g)=>!g.dead && g.state === 'ALERT' && !g.execHeld && !g.inChokehold);
+  return guards.filter((g)=>!g.dead && g.state === 'ALERT' && !g.execHeld && !g.inChokehold && !g.inThrow);
 }
 function sandmanFullAlarm(){
   return detection >= 100 && guards.some((g)=>!g.dead && g.state === 'ALERT');
@@ -6359,7 +6428,7 @@ function damageSandman(dmg, point){
   if (sandman.hp <= 0) startSandmanWithdraw();
 }
 function damageGuardBySandman(g, dmg, point){
-  if (!g || g.dead || g.execHeld || g.inChokehold) return;
+  if (!g || g.dead || g.execHeld || g.inChokehold || g.inThrow) return;
   g.hp -= dmg;
   alertGuard(g);
   g.lastKnown = sandman.group.position.clone();
@@ -6711,6 +6780,21 @@ function animate(){
       g.dead = true; g.hp = 0; if (g.cone) g.cone.visible = false;
       if (g.mixer){ try { g.mixer.stopAllAction(); } catch (e) {} g.mixerStopped = true; g.deathPlaying = false; }
       tipGuardOver(g);
+      showMsg('Silent takedown — no alarm', 1800);
+    }
+  }
+  // Shoulder-throw takedown: real-time timer like the chokehold. The
+  // victim clip ends prone and clamps, so no tip-over — mark him dead
+  // where he landed and leave the body for carry/discovery.
+  if (throwTakedown){
+    const th = throwTakedown;
+    th.t += realDt;
+    if (th.t >= th.dur){
+      const g = th.guard;
+      throwTakedown = null;
+      g.inThrow = false;
+      g.dead = true; g.hp = 0; if (g.cone) g.cone.visible = false;
+      if (!g.deathPlaying) tipGuardOver(g); // victim clip never took: still put him down
       showMsg('Silent takedown — no alarm', 1800);
     }
   }
