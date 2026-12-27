@@ -186,6 +186,7 @@ import { enableSoftShadows } from './assets/js/visual-lighting.js';
 import { DeathmatchClient } from './assets/js/deathmatch-client.js';
 import { DEATHMATCH_RELAY_URL } from './assets/js/deathmatch-config.js';
 import { createBot, updateBot, respawnBot, cleanBotCount, cleanDifficulty, BOT_DEFAULT_CHARACTERS, BOT_SCORE_TARGET } from './assets/js/dm-bot-brain.js';
+import { isSnakeRig, snapshotRest, retargetCombatClip, curlSnakeFingers, scaleClipHipsForModel } from './assets/js/combat-retarget.js';
 const dmParams = new URLSearchParams(location.search);
 const deathmatchMode = dmParams.get('mode') === 'deathmatch';
 // Deathmatch bots: solo vs AI runs entirely in the page (no relay, no
@@ -315,6 +316,7 @@ fbxAssetManager.setURLModifier((url)=>{
 });
 const fbxLoader = new FBXLoader(fbxAssetManager);
 const fbxClips = {};        // action -> processed THREE.AnimationClip
+const fbxClipEntries = {};  // action -> {scene, clip} raw load, for snake-rig retarget
 const fbxClipLoading = {};  // action -> Promise<clip|null>
 const ANIM_LOOPS = new Set(['idle','walk','run','sprint','crouchIdle','crouchWalk','sneak','crawl','crawlBack','crawlIdle','cover','strafeLeft','strafeRight','turnLeft','turnRight',
   'aimIdle','aimWalk','aimPistol','fall','drive','pistolIdle','pistolWalk','pistolRun','pistolWalkArc',
@@ -408,9 +410,52 @@ let playerMixer = null, playerActions = {}, playerCurrentLoop = null, playerOneS
 // shared fbxClips untouched.
 let playerIsTripo = false;
 const playerTripoClips = {};
+// Snake-rig player (Kyle_tux.glb: pelvis/hand_r, no mixamorig bones):
+// shared Mixamo clips are retargeted onto it per action and cached.
+let playerIsSnake = false, playerRestPose = null;
+const playerSnakeClips = {};
+const playerScaledClips = {};
 function playerClip(action) {
-  if (!playerIsTripo || !riggedModel || !fbxClips[action]) return fbxClips[action];
+  if (!riggedModel || !fbxClips[action]) return fbxClips[action];
+  if (playerIsSnake) {
+    if (playerSnakeClips[action]) return playerSnakeClips[action];
+    const entry = fbxClipEntries[action];
+    const clip = entry ? retargetCombatClip(THREE, riggedModel, playerRestPose, entry) : null;
+    if (clip) playerSnakeClips[action] = clip;
+    return clip || fbxClips[action];
+  }
+  if (!playerIsTripo) {
+    if (!playerScaledClips[action]) playerScaledClips[action] = scaleClipHipsForModel(THREE, fbxClips[action], riggedModel);
+    return playerScaledClips[action];
+  }
   return playerTripoClips[action] || (playerTripoClips[action] = convertClipForTripo(fbxClips[action], riggedModel));
+}
+// Convert a shared clip for one DM character (Tripo frame conversion or
+// snake-rig retarget); Mixamo characters play the shared clip untouched.
+function dmCharClip(file, obj, restPose, action, clip) {
+  if (isSnakeRig(obj)) {
+    const entry = fbxClipEntries[action];
+    return (entry && restPose) ? (retargetCombatClip(THREE, obj, restPose, entry) || clip) : clip;
+  }
+  return dmIsTripoFile(file) ? convertClipForTripo(clip, obj) : scaleClipHipsForModel(THREE, clip, obj);
+}
+const DM_COMBAT_CLIPS = ['idle','walk','run','strafeLeft','strafeRight','aimPistol','aimIdle','firePistol','fireRifle','reloadPistol','reloadRifle','leadJab','throwGrenade','pickingUp','hitReaction','death'];
+function dmWeaponAnim(weapon) {
+  if (weapon === 'Knife') return 'leadJab';
+  if (weapon === 'ThrowingKnife' || weapon === 'Grenade') return 'throwGrenade';
+  if (weapon === 'Claymore') return 'pickingUp';
+  if (['Glock','Walther','Makarov','Revolver'].includes(weapon)) return 'firePistol';
+  return 'fireRifle';
+}
+function dmMoveClip(group, lastPos, dt) {
+  if (!lastPos || !dt) return 'idle';
+  const vx = (group.position.x - lastPos.x) / dt, vz = (group.position.z - lastPos.z) / dt;
+  const speed = Math.hypot(vx, vz);
+  if (speed < 0.35) return 'idle';
+  const cy = Math.cos(-group.rotation.y), sy = Math.sin(-group.rotation.y);
+  const lx = vx * cy - vz * sy, lz = vx * sy + vz * cy;
+  if (Math.abs(lx) > Math.abs(lz) * 1.4) return lx > 0 ? 'strafeRight' : 'strafeLeft';
+  return speed >= 2.2 ? 'run' : 'walk';
 }
 function boneKey(name){
   if (!name) return '';
@@ -437,8 +482,9 @@ function processClip(clip, model){
   if (!bones.size) return null;
   let matched = 0, total = 0;
   clip.tracks.forEach((t)=>{ const b = boneKey(t.name); if (!b) return; total++; if (bones.has(b)) matched++; });
-  if (total && matched / total < 0.5) { console.warn('[double-agent] clip rejected, rig mismatch:', clip.name, matched + '/' + total); return null; }
-  const root = modelRootBone(model);
+  if (total && matched / total < 0.5 && !isSnakeRig(model)) { console.warn('[double-agent] clip rejected, rig mismatch:', clip.name, matched + '/' + total); return null; }
+  const hipsTrack0 = clip.tracks.find((t)=> boneKey(t.name) === 'hips' && t.name.endsWith('.position'));
+  const root = hipsTrack0 ? 'hips' : modelRootBone(model);
   // Unit fix (2026-11-14, melee_hook): some Drive clips are authored in
   // centimetres (UnitScaleFactor 1.0) while the repo's clips + models use
   // the model's local units (Hips ~0.5). The loader does not convert, so
@@ -449,8 +495,8 @@ function processClip(clip, model){
   // are untouched.
   let unitScale = 1;
   if (root) {
-    let bindHipsY = 0;
-    model.traverse((o)=>{ if (o.isBone && boneKey(o.name) === root) bindHipsY = o.position.y; });
+    let bindHipsY = isSnakeRig(model) ? 0.54 : 0;
+    if (!bindHipsY) model.traverse((o)=>{ if (o.isBone && boneKey(o.name) === root) bindHipsY = o.position.y; });
     const hipsTrack = clip.tracks.find((t)=> boneKey(t.name) === root && t.name.endsWith('.position'));
     if (bindHipsY > 0 && hipsTrack && hipsTrack.values && hipsTrack.values.length >= 3) {
       const restY = hipsTrack.values[1];
@@ -524,6 +570,7 @@ function loadClipFile(action, model){
   fbxClipLoading[action] = new Promise((resolve)=>{
     fbxLoader.load('assets/animations/' + file, (obj)=>{
       const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
+      if (raw) fbxClipEntries[action] = { scene: obj, clip: raw };
       const clip = raw ? processClip(raw, model) : null;
       if (clip) fbxClips[action] = clip; else delete fbxClipLoading[action];
       resolve(clip || null);
@@ -2023,12 +2070,17 @@ dmRemoteHead.position.y=1.95;dmRemote.add(dmRemoteHead);dmRemote.visible=false;s
 // Mixamo idle/walk clips play on it when its bones match; a model whose
 // skeleton does not match stays in bind pose (still the right character).
 let dmRemoteCharFile = null, dmRemoteMixer = null, dmRemoteModel = null, dmRemoteCurClip = null, dmRemoteLastPos = null;
+let dmRemoteRestPose = null, dmRemoteOneShotUntil = 0;
 const dmRemoteClips = {};
-function dmRemotePlay(action){
+function dmRemotePlay(action, once){
   const clip = dmRemoteClips[action]; if (!clip || !dmRemoteMixer) return;
-  if (dmRemoteCurClip === action) return;
-  const prev = dmRemoteMixer._dmCur; if (prev) prev.fadeOut(0.15);
-  const a = dmRemoteMixer.clipAction(clip); a.reset().fadeIn(0.15).play();
+  if (!once && dmRemoteCurClip === action) return;
+  const prev = dmRemoteMixer._dmCur; if (prev) prev.fadeOut(0.12);
+  const a = dmRemoteMixer.clipAction(clip);
+  a.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
+  if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; dmRemoteOneShotUntil = performance.now() + clip.duration * 1000; }
+  else a.setLoop(THREE.LoopRepeat, Infinity);
+  a.fadeIn(0.12).play();
   dmRemoteMixer._dmCur = a; dmRemoteCurClip = action;
 }
 function loadDmRemoteCharacter(file){
@@ -2038,7 +2090,7 @@ function loadDmRemoteCharacter(file){
   clearModelHoles(dmRemote); // a new character starts without the old one's holes
   if (dmRemoteModel) { dmRemote.remove(dmRemoteModel); dmRemoteModel = null; }
   if (dmRemoteMixer) { dmRemoteMixer.stopAllAction(); dmRemoteMixer = null; }
-  dmRemoteCurClip = null; dmRemoteClips.idle = null; dmRemoteClips.walk = null;
+  dmRemoteCurClip = null; dmRemoteOneShotUntil = 0; dmRemoteRestPose = null; for (const k in dmRemoteClips) delete dmRemoteClips[k];
   const isGlb = f.toLowerCase().endsWith('.glb');
   const onLoad = (obj)=>{
     if (!normalizeCharacter(obj, 2.2, Math.PI)) return;
@@ -2046,8 +2098,8 @@ function loadDmRemoteCharacter(file){
     dmRemoteModel = obj; dmRemote.add(obj);
     dmRemoteBody.visible = false; dmRemoteHead.visible = false;
     dmRemoteMixer = new THREE.AnimationMixer(obj);
-    loadClipFile('idle', obj).then((clip)=>{ if (clip) { dmRemoteClips.idle = dmIsTripoFile(f) ? convertClipForTripo(clip, obj) : clip; dmRemotePlay('idle'); } });
-    loadClipFile('walk', obj).then((clip)=>{ if (clip) dmRemoteClips.walk = dmIsTripoFile(f) ? convertClipForTripo(clip, obj) : clip; });
+    if (isSnakeRig(obj)) { dmRemoteRestPose = snapshotRest(THREE, obj); curlSnakeFingers(THREE, obj); }
+    for (const action of DM_COMBAT_CLIPS) loadClipFile(action, obj).then((clip)=>{ if (clip && dmRemoteModel === obj) { dmRemoteClips[action] = dmCharClip(f, obj, dmRemoteRestPose, action, clip); if (action === 'idle' && performance.now() >= dmRemoteOneShotUntil) dmRemotePlay('idle'); } });
   };
   const onError = ()=>{ dmRemoteBody.visible = true; dmRemoteHead.visible = true; };
   if (isGlb) gltfLoader.load(dmCharPath(f), (gltf)=>onLoad(gltf.scene), undefined, onError);
@@ -2057,9 +2109,9 @@ function updateDmRemoteAnim(dt){
   if (!dmRemoteMixer) return;
   dmRemoteMixer.update(dt);
   if (!dmRemote.visible) return;
-  const moved = dmRemoteLastPos ? dmRemote.position.distanceTo(dmRemoteLastPos) > 0.02 : false;
+  const clip = dmMoveClip(dmRemote, dmRemoteLastPos, dt);
   dmRemoteLastPos = dmRemote.position.clone();
-  dmRemotePlay(moved ? 'walk' : 'idle');
+  if (performance.now() >= dmRemoteOneShotUntil) dmRemotePlay(clip);
 }
 // ---------- Deathmatch bots (solo vs AI + co-op vs bots) ----------
 // dmBots: one entry per bot — {bot (brain state from dm-bot-brain.js),
@@ -2083,11 +2135,15 @@ function dmBotMuzzle(ent, out){
   // Bot muzzle: 0.5 m ahead of the bot at chest height, like the guards'.
   return out.set(ent.group.position.x + Math.sin(ent.bot.yaw) * 0.5, ent.group.position.y + 1.45, ent.group.position.z + Math.cos(ent.bot.yaw) * 0.5);
 }
-function dmBotPlay(ent, action){
+function dmBotPlay(ent, action, once){
   const clip = ent.clips[action]; if (!clip || !ent.mixer) return;
-  if (ent.curClip === action) return;
-  const prev = ent.mixer._dmCur; if (prev) prev.fadeOut(0.15);
-  const a = ent.mixer.clipAction(clip); a.reset().fadeIn(0.15).play();
+  if (!once && ent.curClip === action) return;
+  const prev = ent.mixer._dmCur; if (prev) prev.fadeOut(0.12);
+  const a = ent.mixer.clipAction(clip);
+  a.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
+  if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; ent.oneShotUntil = performance.now() + clip.duration * 1000; }
+  else a.setLoop(THREE.LoopRepeat, Infinity);
+  a.fadeIn(0.12).play();
   ent.mixer._dmCur = a; ent.curClip = action;
 }
 function loadDmBotCharacter(ent, file){
@@ -2096,7 +2152,7 @@ function loadDmBotCharacter(ent, file){
   ent.charFile = f;
   if (ent.model) { ent.group.remove(ent.model); ent.model = null; }
   if (ent.mixer) { ent.mixer.stopAllAction(); ent.mixer = null; }
-  ent.curClip = null; ent.clips = {};
+  ent.curClip = null; ent.clips = {}; ent.oneShotUntil = 0; ent.restPose = null;
   const isGlb = f.toLowerCase().endsWith('.glb');
   const onLoad = (obj)=>{
     if (!normalizeCharacter(obj, 2.2, Math.PI)) return;
@@ -2104,8 +2160,8 @@ function loadDmBotCharacter(ent, file){
     ent.model = obj; ent.group.add(obj);
     ent.body.visible = false; ent.head.visible = false;
     ent.mixer = new THREE.AnimationMixer(obj);
-    loadClipFile('idle', obj).then((clip)=>{ if (clip) { ent.clips.idle = dmIsTripoFile(f) ? convertClipForTripo(clip, obj) : clip; dmBotPlay(ent, 'idle'); } });
-    loadClipFile('walk', obj).then((clip)=>{ if (clip) ent.clips.walk = dmIsTripoFile(f) ? convertClipForTripo(clip, obj) : clip; });
+    if (isSnakeRig(obj)) { ent.restPose = snapshotRest(THREE, obj); curlSnakeFingers(THREE, obj); }
+    for (const action of DM_COMBAT_CLIPS) loadClipFile(action, obj).then((clip)=>{ if (clip && ent.model === obj) { ent.clips[action] = dmCharClip(f, obj, ent.restPose, action, clip); if (action === 'idle' && performance.now() >= (ent.oneShotUntil || 0)) dmBotPlay(ent, 'idle'); } });
   };
   const onError = ()=>{ ent.body.visible = true; ent.head.visible = true; };
   if (isGlb) gltfLoader.load(dmCharPath(f), (gltf)=>onLoad(gltf.scene), undefined, onError);
@@ -2119,7 +2175,7 @@ function makeDmBotEnt(bot){
   head.position.y = 1.95; group.add(head);
   group.position.set(bot.x, CHAR_LIFT, bot.z); group.rotation.y = bot.yaw;
   scene.add(group);
-  const ent = { bot, group, body, head, model: null, mixer: null, clips: {}, curClip: null, charFile: null, lastPos: null, lastShotAt: 0 };
+  const ent = { bot, group, body, head, model: null, mixer: null, clips: {}, curClip: null, charFile: null, lastPos: null, lastShotAt: 0, oneShotUntil: 0, deathUntil: 0, restPose: null, prevAmmo: null };
   loadDmBotCharacter(ent, bot.character);
   return ent;
 }
@@ -2149,7 +2205,7 @@ function syncDmBots(botStates){
     }
     ent.bot.x = s.x; ent.bot.z = s.z; ent.bot.yaw = s.yaw; ent.bot.health = s.health; ent.bot.score = s.score || 0; ent.bot.ammo = s.ammo; ent.bot.dead = !!s.dead; ent.bot.respawnAt = s.respawnAt || 0;
     loadDmBotCharacter(ent, s.character);
-    ent.group.visible = !ent.bot.dead;
+    ent.group.visible = !ent.bot.dead || performance.now() < (ent.deathUntil || 0);
     ent.group.position.set(s.x, CHAR_LIFT, s.z); ent.group.rotation.y = s.yaw;
     // The relay marks each bot shot with lastShotAt: draw its tracer +
     // flash so a bot shooting reads on screen (the damage itself comes
@@ -2159,6 +2215,7 @@ function syncDmBots(botStates){
     // knife bot flies a real blade that sticks where it lands.
     if (s.lastShotAt && s.lastShotAt !== ent.lastShotAt){
       ent.lastShotAt = s.lastShotAt;
+      dmBotPlay(ent, dmWeaponAnim(ent.bot.weapon), true);
       if (ent.bot.weapon === 'ThrowingKnife'){
         const m = dmBotMuzzle(ent, new THREE.Vector3());
         const dir = new THREE.Vector3(Math.sin(ent.bot.yaw), 0, Math.cos(ent.bot.yaw));
@@ -2208,7 +2265,7 @@ function updateDmBots(dt){
     for (const ent of dmBots){
       const b = ent.bot;
       if (b.dead){
-        if (now >= b.respawnAt){ const sp = dmBotSpawn(dmBots.indexOf(ent)); respawnBot(b, sp); ent.group.rotation.x = 0; ent.group.position.y = CHAR_LIFT; ent.group.visible = true; clearModelHoles(ent.group); }
+        if (now >= b.respawnAt){ const sp = dmBotSpawn(dmBots.indexOf(ent)); respawnBot(b, sp); ent.group.rotation.x = 0; ent.group.position.y = CHAR_LIFT; ent.group.visible = true; ent.curClip = null; ent.oneShotUntil = 0; ent.deathUntil = 0; clearModelHoles(ent.group); }
         continue;
       }
       const events = updateBot(b, {
@@ -2220,6 +2277,7 @@ function updateDmBots(dt){
       });
       ent.group.position.set(b.x, CHAR_LIFT, b.z); ent.group.rotation.y = b.yaw;
       for (const ev of events){
+        dmBotPlay(ent, dmWeaponAnim(b.weapon), true);
         const m = dmBotMuzzle(ent, new THREE.Vector3());
         const chest = new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z);
         const dir = chest.clone().sub(m).normalize();
@@ -2268,9 +2326,11 @@ function updateDmBots(dt){
   for (const ent of dmBots){
     if (!ent.mixer || !ent.group.visible) continue;
     ent.mixer.update(dt);
-    const moved = ent.lastPos ? ent.group.position.distanceTo(ent.lastPos) > 0.02 : false;
+    const clip = dmMoveClip(ent.group, ent.lastPos, dt);
     ent.lastPos = ent.group.position.clone();
-    dmBotPlay(ent, moved ? 'walk' : 'idle');
+    if (ent.prevAmmo !== null && ent.bot.ammo > ent.prevAmmo && !ent.bot.dead) dmBotPlay(ent, ent.bot.weapon && ['Glock','Walther','Makarov','Revolver'].includes(ent.bot.weapon) ? 'reloadPistol' : 'reloadRifle', true);
+    ent.prevAmmo = ent.bot.ammo;
+    if (performance.now() >= (ent.oneShotUntil || 0)) dmBotPlay(ent, clip);
   }
 }
 function soloShootResolve(dir){
@@ -2492,7 +2552,7 @@ const capsuleParts = [torso, head, armL, armR];
 // size is kept and the model normalisation scale does not inflate it).
 function findHandBone(model){
   let found = null;
-  model.traverse((o)=>{ if (!o.isBone || found) return; if (boneKey(o.name) === 'righthand') found = o; });
+  model.traverse((o)=>{ if (!o.isBone || found) return; const k = boneKey(o.name); if (k === 'righthand' || k === 'hand_r') found = o; });
   if (!found) model.traverse((o)=>{ if (!o.isBone || found) return; if (boneKey(o.name).indexOf('righthand') >= 0) found = o; });
   if (!found) model.traverse((o)=>{ if (!o.isBone || found) return; const k = boneKey(o.name); if (k.indexOf('hand') >= 0 && k.indexOf('right') >= 0) found = o; });
   return found;
@@ -2543,6 +2603,11 @@ function loadPlayerModel(file){
     // (playerClip); the converted cache is per-model, so it resets here.
     playerIsTripo = dmIsTripoFile(file);
     for (const k in playerTripoClips) delete playerTripoClips[k];
+    playerIsSnake = isSnakeRig(obj);
+    for (const k in playerSnakeClips) delete playerSnakeClips[k];
+    for (const k in playerScaledClips) delete playerScaledClips[k];
+    playerRestPose = playerIsSnake ? snapshotRest(THREE, obj) : null;
+    if (playerIsSnake) curlSnakeFingers(THREE, obj);
     // Capsule stays visible until the idle clip is ready (initPlayerAnimation
     // hides it then), so there is no T-pose flash while clips preload.
     agentModel = obj; player.add(obj);
@@ -4812,9 +4877,11 @@ function dmHurtBot(ent, dmg, point, dir, bullet){
     if (dir){ spawnBloodOnWall(point, dir); if (bullet) spawnModelBulletHole(ent.group, point, dir.clone().negate()); }
   }
   playSfx(pickSfx(SFX_FILES.hit)); playSfx(pickSfx(SFX_FILES.enemyHitVocal));
+  if (b.health > 0) dmBotPlay(ent, 'hitReaction', true);
   if (b.health <= 0){
     b.dead = true; b.respawnAt = performance.now() + 2500; dmPlayerScore++;
-    ent.group.rotation.x = -Math.PI / 2; ent.group.position.y = 0.4 + CHAR_LIFT;
+    ent.deathUntil = performance.now() + 2400; ent.group.visible = true;
+    dmBotPlay(ent, 'death', true);
     updateDmScoreHud();
     if (dmPlayerScore >= BOT_SCORE_TARGET) endDmBotMatch(true);
   }
@@ -6742,7 +6809,7 @@ function animate(){
 // grenade / claymore blast) is caught by the health-delta pass in
 // applyDeathmatchState, deduped by `bled` so one hit never bleeds
 // twice. A kill leaves a bigger pool under the victim.
-let dmPrevHealthMe = 100, dmPrevHealthOp = 100;
+let dmPrevHealthMe = 100, dmPrevHealthOp = 100, dmPrevAmmoOp = null;
 const dmPrevBotHealth = new Map();
 function renderDmShotEvent(ev, bled){
   if (!ev || ev.type !== 'shot') return;
@@ -6761,6 +6828,7 @@ function renderDmShotEvent(ev, bled){
   // The opponent's shot: their tracer + muzzle flash (my own tracer
   // is already in the air from deathmatchShoot).
   if (!isMine){
+    dmRemotePlay(dmWeaponAnim(ev.weapon), true);
     const mop = dmRemote.visible ? new THREE.Vector3(dmRemote.position.x + Math.sin(dmRemote.rotation.y) * 0.5, dmRemote.position.y + 1.45, dmRemote.position.z + Math.cos(dmRemote.rotation.y) * 0.5) : origin.clone();
     showMuzzleFlash(mop, dir);
     if (ev.weapon !== 'Knife') spawnTracer(mop, end);
@@ -6849,6 +6917,7 @@ function applyDeathmatchState(message){
     addDecal(new THREE.Vector3(player.position.x, 0.02, player.position.z), new THREE.Vector3(0, 1, 0), 'blood');
     bled.add('me');
   }
+  if (op && op.health < dmPrevHealthOp) dmRemotePlay(op.health <= 0 ? 'death' : 'hitReaction', true);
   if (op && op.health < dmPrevHealthOp && !bled.has('op')){
     const chest = new THREE.Vector3(dmRemote.position.x, dmRemote.position.y + 1.4, dmRemote.position.z);
     spawnBloodMist(chest); spawnBloodSpatter(chest);
@@ -6863,11 +6932,14 @@ function applyDeathmatchState(message){
       addDecal(new THREE.Vector3(ent.group.position.x, 0.02, ent.group.position.z), new THREE.Vector3(0, 1, 0), 'blood');
       bled.add('bot:' + ent.bot.id);
     }
-    if (prev === 0 && ent.bot.health === 100) clearModelHoles(ent.group); // respawned: the old holes go with the old life
+    if (prev !== undefined && ent.bot.health < prev) { if (ent.bot.health <= 0) { ent.deathUntil = performance.now() + 2400; ent.group.visible = true; } dmBotPlay(ent, ent.bot.health <= 0 ? 'death' : 'hitReaction', true); }
+    if (prev === 0 && ent.bot.health === 100) { ent.curClip = null; ent.oneShotUntil = 0; ent.deathUntil = 0; clearModelHoles(ent.group); } // respawned: the old holes go with the old life
     dmPrevBotHealth.set(ent.bot.id, ent.bot.health);
   }
   if (me && dmPrevHealthMe === 0 && me.health === 100) clearModelHoles(player);
-  if (op && dmPrevHealthOp === 0 && op.health === 100) clearModelHoles(dmRemote);
+  if (op && dmPrevHealthOp === 0 && op.health === 100) { dmRemoteCurClip = null; dmRemoteOneShotUntil = 0; clearModelHoles(dmRemote); }
+  if (op && dmPrevAmmoOp !== null && op.ammo > dmPrevAmmoOp && op.health > 0) dmRemotePlay(['Glock','Walther','Makarov','Revolver'].includes(op.weapon) ? 'reloadPistol' : 'reloadRifle', true);
+  if (op) dmPrevAmmoOp = op.ammo;
   if (me) dmPrevHealthMe = me.health;
   if (op) dmPrevHealthOp = op.health;
   const score=document.getElementById('dmScore'),status=document.getElementById('dmStatus');

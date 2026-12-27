@@ -76,6 +76,7 @@ import { enableSoftShadows, addSoftKeyLight } from './assets/js/visual-lighting.
 import { DeathmatchClient } from './assets/js/deathmatch-client.js';
 import { DEATHMATCH_RELAY_URL } from './assets/js/deathmatch-config.js';
 import { createBot, updateBot, cleanBotCount, cleanDifficulty } from './assets/js/dm-bot-brain.js';
+import { isSnakeRig, snapshotRest, retargetCombatClip, curlSnakeFingers, scaleClipHipsForModel } from './assets/js/combat-retarget.js';
 // Katana Duel mode (?mode=katana-duel over the relay, ?mode=solo-duel
 // vs a bot, local). The theater is Rochelle's sword arena — the duel
 // wires it the way mall.html wired deathmatch: the duel HUD, the relay
@@ -860,11 +861,38 @@ function convertClipForTripo(clip, model) {
 const player = new THREE.Group(); player.position.set(0, STAGE_TOP + CHAR_LIFT, -8); scene.add(player);
 let playerModel = null, mixer = null;
 const mxClips = {};
+const mxClipEntries = {}; // key -> {scene, clip} raw load, for snake-rig retarget
+function charClip(char, key) {
+  if (!mxClips[key]) return null;
+  if (char.isSnake) {
+    char._snakeClips = char._snakeClips || {};
+    if (!char._snakeClips[key]) {
+      const entry = mxClipEntries[key];
+      char._snakeClips[key] = (entry && char._restPose)
+        ? (retargetCombatClip(THREE, char.model, char._restPose, entry) || mxClips[key])
+        : mxClips[key];
+    }
+    return char._snakeClips[key];
+  }
+  if (char.isTripo) {
+    char._tripoClips = char._tripoClips || {};
+    return char._tripoClips[key] || (char._tripoClips[key] = convertClipForTripo(mxClips[key], char.model));
+  }
+  char._scaledClips = char._scaledClips || {};
+  if (!char._scaledClips[key]) char._scaledClips[key] = scaleClipHipsForModel(THREE, mxClips[key], char.model);
+  return char._scaledClips[key];
+}
+function setupCharRig(char, file, obj) {
+  char.model = obj;
+  char.isTripo = isTripoFile(file);
+  char.isSnake = isSnakeRig(obj);
+  char._tripoClips = {}; char._snakeClips = {}; char._scaledClips = {}; char._cur = null;
+  char._restPose = char.isSnake ? snapshotRest(THREE, obj) : null;
+  if (char.isSnake) curlSnakeFingers(THREE, obj);
+}
 function playMxCharClip(char, key) {
   if (!char.mixer) return;
-  // The player may be a Tripo shopper in a duel — their clips are
-  // converted (playerClip); any other char uses the shared clip.
-  const clip = char === player ? playerClip(key) : mxClips[key];
+  const clip = charClip(char, key);
   if (!clip) return;
   const act = char.mixer.clipAction(clip);
   if (char._cur === act && act.isRunning()) return;
@@ -873,18 +901,19 @@ function playMxCharClip(char, key) {
 }
 function playMxCharClipOnce(char, key, timeScale = 1) {
   if (!char.mixer) return;
-  const clip = char === player ? playerClip(key) : mxClips[key];
+  const clip = charClip(char, key);
   if (!clip) return;
   const act = char.mixer.clipAction(clip);
   // No same-action early return: a whiff can reset the combo to the clip
   // that just played, and that next swing still has to visibly restart.
   if (char._cur && char._cur !== act) char._cur.fadeOut(0.10);
   act.reset(); act.timeScale = timeScale; act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.fadeIn(0.10).play(); char._cur = act;
+  char._oneShotUntil = performance.now() + clip.duration / (timeScale || 1) * 1000;
 }
 [['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'], ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'], ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
-    if (raw) mxClips[key] = stripRootTravel(raw);
+    if (raw) { mxClipEntries[key] = { scene: obj, clip: raw }; mxClips[key] = stripRootTravel(raw); }
   }, undefined, () => {});
 });
 // Sword attacks — metre-scale clips, loaded with stripRootTravel, NOT
@@ -897,7 +926,7 @@ function playMxCharClipOnce(char, key, timeScale = 1) {
 [['bow', 'Bow_1046932.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
-    if (raw) mxClips[key] = fixDriveClip(raw);
+    if (raw) { mxClipEntries[key] = { scene: obj, clip: raw }; mxClips[key] = fixDriveClip(raw); }
   }, undefined, () => {});
 });
 [['atkQuick', 'Sword_And_Shield_Slash_Quick.fbx'],
@@ -912,13 +941,13 @@ function playMxCharClipOnce(char, key, timeScale = 1) {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
     if (!raw) return;
     const base = stripRootTravel(raw);
-    mxClips[key] = base;
+    mxClips[key] = base; mxClipEntries[key] = { scene: obj, clip: raw };
     // Mirrored twin for variety (atkQuick already has its left-hand twin,
     // atkQuickL — mirroring it would just duplicate that pair; atkSlashL
     // is itself the real left-hand clip, so its mirror is the right-hand
     // atkSlashR, not atkSlashLL).
-    if (key === 'atkSlashL') { mxClips['atkSlashR'] = mirrorClip(base); return; }
-    if (key !== 'atkQuick' && key !== 'atkQuickL') mxClips[key + 'L'] = mirrorClip(base);
+    if (key === 'atkSlashL') { mxClips['atkSlashR'] = mirrorClip(base); mxClipEntries['atkSlashR'] = { scene: obj, clip: mxClips['atkSlashR'] }; return; }
+    if (key !== 'atkQuick' && key !== 'atkQuickL') { mxClips[key + 'L'] = mirrorClip(base); mxClipEntries[key + 'L'] = { scene: obj, clip: mxClips[key + 'L'] }; }
   }, undefined, () => console.warn('[double-agent] sword clip failed to load:', file));
 });
 // Acrobatic finishers (Kyle's 2026-11-11 uploads) — the meter special
@@ -939,8 +968,8 @@ function playMxCharClipOnce(char, key, timeScale = 1) {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
     if (!raw) return;
     const base = stripRootTravel(raw);
-    mxClips[key] = base;
-    mxClips[key + 'L'] = mirrorClip(base);
+    mxClips[key] = base; mxClipEntries[key] = { scene: obj, clip: raw };
+    mxClips[key + 'L'] = mirrorClip(base); mxClipEntries[key + 'L'] = { scene: obj, clip: mxClips[key + 'L'] };
   }, undefined, () => {});
 });
 // Knockdown + recovery + taunt (no health system — she is knocked down
@@ -956,7 +985,7 @@ function playMxCharClipOnce(char, key, timeScale = 1) {
  ['hitReact', 'Hit_Reaction.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
-    if (raw) mxClips[key] = stripRootTravel(raw);
+    if (raw) { mxClipEntries[key] = { scene: obj, clip: raw }; mxClips[key] = stripRootTravel(raw); }
   }, undefined, () => {});
 });
 function playClip(key) { if (!player.mixer) return; playMxCharClip(player, key); mixer = player.mixer; }
@@ -1116,10 +1145,7 @@ function attachKatana(side) {
 // capsule body.
 let playerIsTripo = false;
 const playerTripoClips = {};
-function playerClip(key) {
-  if (!playerIsTripo || !playerModel || !mxClips[key]) return mxClips[key];
-  return playerTripoClips[key] || (playerTripoClips[key] = convertClipForTripo(mxClips[key], playerModel));
-}
+function playerClip(key) { return charClip(player, key); }
 function loadPlayerCharacter(file, isFallback) {
   const f = DUEL_CHARACTER_ROSTER.has(file || '') ? file : 'Rochelle_combat.fbx';
   const isGlb = f.toLowerCase().endsWith('.glb');
@@ -1135,8 +1161,9 @@ function loadPlayerCharacter(file, isFallback) {
     obj.rotation.y = Math.PI;
     applyDuelTexture(f, obj);
     player.add(obj); playerModel = obj;
-    mixer = new THREE.AnimationMixer(obj); player.mixer = mixer; player._cur = null;
-    playerIsTripo = isTripoFile(f);
+    mixer = new THREE.AnimationMixer(obj); player.mixer = mixer;
+    setupCharRig(player, f, obj);
+    playerIsTripo = player.isTripo;
     handAxes = { R: measureHandAxes(obj, 'R'), L: measureHandAxes(obj, 'L') };
     attachKatana('R'); attachKatana('L');
   };
@@ -1161,9 +1188,7 @@ loadPlayerCharacter(duelCharacter());
 // gated behind duelAnyMode.
 function playDuelCharClip(char, key) {
   if (!char.mixer || !mxClips[key]) return;
-  const clip = char.isTripo
-    ? (char._tripoClips[key] || (char._tripoClips[key] = convertClipForTripo(mxClips[key], char.model)))
-    : mxClips[key];
+  const clip = charClip(char, key);
   const act = char.mixer.clipAction(clip);
   if (char._cur === act && act.isRunning()) return;
   if (char._cur && char._cur !== act) char._cur.fadeOut(0.15);
@@ -1171,9 +1196,7 @@ function playDuelCharClip(char, key) {
 }
 function playDuelCharClipOnce(char, key) {
   if (!char.mixer || !mxClips[key]) return;
-  const clip = char.isTripo
-    ? (char._tripoClips[key] || (char._tripoClips[key] = convertClipForTripo(mxClips[key], char.model)))
-    : mxClips[key];
+  const clip = charClip(char, key);
   const act = char.mixer.clipAction(clip);
   if (char._cur && char._cur !== act) char._cur.fadeOut(0.15);
   act.reset(); act.timeScale = key.startsWith('atk') ? clip.duration / Math.min(clip.duration, 1.25) : 1;
@@ -1212,7 +1235,7 @@ function loadDuelRemoteCharacter(file, isFallback) {
     applyDuelTexture(f, obj);
     duelRemoteModel = obj; duelRemote.add(obj);
     duelRemoteBody.visible = false; duelRemoteHead.visible = false;
-    duelRemoteChar.model = obj; duelRemoteChar.isTripo = isTripoFile(f);
+    setupCharRig(duelRemoteChar, f, obj);
     duelRemoteChar.mixer = new THREE.AnimationMixer(obj); duelRemoteMixer = duelRemoteChar.mixer;
     playDuelCharClip(duelRemoteChar, 'idle');
     const axes = { R: measureHandAxes(obj, 'R'), L: measureHandAxes(obj, 'L') };
@@ -1249,7 +1272,7 @@ function loadDuelBotCharacter(ent, file) {
     applyDuelTexture(f, obj);
     ent.model = obj; ent.group.add(obj);
     ent.body.visible = false; ent.head.visible = false;
-    ent.char.model = obj; ent.char.isTripo = isTripoFile(f);
+    setupCharRig(ent.char, f, obj);
     ent.char.mixer = new THREE.AnimationMixer(obj);
     playDuelCharClip(ent.char, 'idle');
     const axes = { R: measureHandAxes(obj, 'R'), L: measureHandAxes(obj, 'L') };
@@ -1347,11 +1370,11 @@ function duelBotDamage(n) {
   if (!ent || !ent.bot || ent.bot.dead) return;
   ent.bot.health = Math.max(0, ent.bot.health - n);
   spawnBlood(ent.group.position.x, ent.group.position.y + 1.4, ent.group.position.z);
-  playDuelCharClipOnce(ent.char, 'hitReact');
+  playDuelCharClipOnce(ent.char, ent.bot.health <= 0 ? 'knockedOut' : 'hitReact');
+  if (ent.bot.health <= 0) ent.slashUntil = performance.now() + 2400;
   updateDuelHud();
   if (ent.bot.health <= 0) {
     ent.bot.dead = true;
-    if (ent.model) ent.model.rotation.x = Math.PI / 2; // tip over
     showDuelEnd(true, 'Three hits — the duel is yours.');
   }
 }
@@ -1377,6 +1400,7 @@ function renderDuelShotEvent(ev) {
   }
   if (ev.hit && ev.point) {
     spawnBlood(ev.point.x, ev.point.y, ev.point.z);
+    if (isMine) { playDuelCharClipOnce(duelRemoteChar, 'hitReact'); duelRemoteSlashUntil = performance.now() + 600; }
     // The opponent's swing hitting me: the relay's event is the only
     // sound. My own swing's sound comes from the local onConnect, so
     // a relay sound here would double it.
@@ -1444,9 +1468,11 @@ function applyDuelState(message) {
   // draws blood once (the duel has no other damage source).
   if (me && me.health < duelPrevHealthMe) {
     spawnBlood(player.position.x, player.position.y + 1.4, player.position.z);
+    playMxCharClipOnce(player, me.health <= 0 ? 'knockedOut' : 'hitReact');
   }
   if (op && op.health < duelPrevHealthOp) {
     spawnBlood(duelRemote.position.x, duelRemote.position.y + 1.4, duelRemote.position.z);
+    if (op.health <= 0) { playDuelCharClipOnce(duelRemoteChar, 'knockedOut'); duelRemoteSlashUntil = performance.now() + 2400; }
   }
   if (me) duelPrevHealthMe = me.health;
   if (op) duelPrevHealthOp = op.health;
@@ -1491,6 +1517,7 @@ function updateDuelBot(dt) {
     ent.slashUntil = performance.now() + (mxClips[key] ? Math.min(mxClips[key].duration, 1.25) * 1000 : 600);
     if (!ev.hit) continue;
     duelPlayerHitsTaken++;
+    playMxCharClipOnce(player, duelPlayerHitsTaken >= DUEL_HITS ? 'knockedOut' : 'hitReact');
     spawnBlood(player.position.x, player.position.y + 1.4, player.position.z);
     playSlashHit();
     const flash = document.getElementById('dmgFlash');
@@ -3157,7 +3184,7 @@ function animate() {
     turnDir = _yd > 0.01 ? 1 : (_yd < -0.01 ? -1 : 0);
     if (mixer) {
       mixer.update(dt);
-      if (slashTimer <= 0 && !dash) playClip(moveClipKey(fx, fz, ml));
+      if (slashTimer <= 0 && !dash && performance.now() >= (player._oneShotUntil || 0)) playClip(moveClipKey(fx, fz, ml));
     }
     }
     if (defeated >= 8 && !bowPhase && !won && !slowMo) startBow();

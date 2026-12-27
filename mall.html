@@ -75,6 +75,7 @@ import { enableSoftShadows, addSoftKeyLight } from './assets/js/visual-lighting.
 import { DeathmatchClient } from './assets/js/deathmatch-client.js';
 import { DEATHMATCH_RELAY_URL } from './assets/js/deathmatch-config.js';
 import { createBot, updateBot, respawnBot, cleanBotCount, cleanDifficulty, BOT_DEFAULT_CHARACTERS, BOT_SCORE_TARGET, BOT_WEAPONS } from './assets/js/dm-bot-brain.js';
+import { isSnakeRig, snapshotRest, retargetCombatClip, curlSnakeFingers, scaleClipHipsForModel } from './assets/js/combat-retarget.js';
 // Deathmatch mode (?mode=deathmatch): 1v1 over the relay. The mission
 // (bombs, terrorists, shoppers, roof-climb intro) is hidden and
 // the arena is the mall ground floor. Single-player is untouched.
@@ -1215,6 +1216,7 @@ function modelBoneSet(model) {
 // A clip that fails to load simply never appears in mxClips, and
 // playNpcClip falls back — nothing crashes.
 const mxClips = {};
+const mxClipEntries = {}; // key -> {scene, clip} raw load, for snake-rig retarget
 [['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'],
  ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'],
  ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx'],
@@ -1227,6 +1229,12 @@ const mxClips = {};
  ['playerAimPistol', 'Pistol_Aim.fbx'], ['playerAimRifle', 'Rifle_Aiming_Idle.fbx'],
  ['playerAimWalkPistol', 'Pistol_Walk_Arc.fbx'], ['playerAimWalkRifle', 'Walking_While_Aiming_Rifle.fbx'],
  ['fireRifle', 'Firing_Rifle.fbx'], ['gunHold', 'Gunplay_Stand_Hold.fbx'],
+ ['run', 'Running.fbx'], ['firePistol', 'Shooting_Pistol.fbx'],
+ ['reloadPistol', 'Reloading_Walking.fbx'], ['reloadRifle', 'Reloading_Rifle.fbx'],
+ ['leadJab', 'Lead_Jab.fbx'], ['hook', 'Hook.fbx'], ['meleeHook', 'Melee_Hook.fbx'],
+ ['kick', 'Side_Kick.fbx'], ['throwGrenade', 'Run_And_Throw_Grenade.fbx'],
+ ['pickingUp', 'Picking_Up_Object.fbx'], ['hitReaction', 'Hit_Reaction.fbx'],
+ ['sneak', 'Sneaking_Forward.fbx'], ['roll', 'Run_To_Rolling.fbx'],
  ['pistolWalk', 'Pistol_Walk.fbx'],
  // Roof-climb intro (Tomb Raider-style descent down the south exterior wall).
  ['climbDown', 'Climbing_Down_Wall.fbx'], ['hang', 'Idle_To_Braced_Hang.fbx'],
@@ -1235,23 +1243,72 @@ const mxClips = {};
  ['climbTop', 'Climbing_To_Top.fbx'], ['land', 'Landing.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
-    if (raw) mxClips[key] = stripRootTravel(raw);
+    if (raw) { mxClipEntries[key] = { scene: obj, clip: raw }; mxClips[key] = stripRootTravel(raw); }
   }, undefined, () => {});
 });
+function charClip(char, key) {
+  if (!mxClips[key]) return null;
+  if (char.isSnake) {
+    char._snakeClips = char._snakeClips || {};
+    if (!char._snakeClips[key]) {
+      const entry = mxClipEntries[key];
+      char._snakeClips[key] = (entry && char._restPose)
+        ? (retargetCombatClip(THREE, char.model, char._restPose, entry) || mxClips[key])
+        : mxClips[key];
+    }
+    return char._snakeClips[key];
+  }
+  if (char.isTripo) return char._tripoClips[key] || (char._tripoClips[key] = convertClipForTripo(mxClips[key], char.model));
+  char._scaledClips = char._scaledClips || {};
+  if (!char._scaledClips[key]) char._scaledClips[key] = scaleClipHipsForModel(THREE, mxClips[key], char.model);
+  return char._scaledClips[key];
+}
+function setupCharRig(char, file, obj) {
+  char.model = obj;
+  char.isTripo = dmIsTripoFile(file);
+  char.isSnake = isSnakeRig(obj);
+  char._tripoClips = {}; char._snakeClips = {}; char._scaledClips = {}; char._cur = null; char._oneShotUntil = 0;
+  char._restPose = char.isSnake ? snapshotRest(THREE, obj) : null;
+  if (char.isSnake) curlSnakeFingers(THREE, obj);
+}
 function playCharClip(char, key) {
   if (!char.mixer || !mxClips[key]) return;
-  const clip = char.isTripo
-    ? (char._tripoClips[key] || (char._tripoClips[key] = convertClipForTripo(mxClips[key], char.model)))
-    : mxClips[key];
-  const act = char.mixer.clipAction(clip);
+  const act = char.mixer.clipAction(charClip(char, key));
   if (char._cur === act && act.isRunning()) return;
   if (char._cur && char._cur !== act) char._cur.fadeOut(0.15);
-  act.reset().fadeIn(0.15).play(); char._cur = act;
+  act.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(0.15).play(); char._cur = act;
+}
+function playCharClipOnce(char, key) {
+  if (!char.mixer || !mxClips[key]) return;
+  const clip = charClip(char, key);
+  const act = char.mixer.clipAction(clip);
+  if (char._cur && char._cur !== act) char._cur.fadeOut(0.10);
+  act.reset(); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true;
+  act.fadeIn(0.10).play(); char._cur = act;
+  char._oneShotUntil = performance.now() + clip.duration * 1000;
+}
+function dmWeaponAnim(weapon) {
+  if (weapon === 'Knife') return 'leadJab';
+  if (weapon === 'ThrowingKnife' || weapon === 'Grenade') return 'throwGrenade';
+  if (weapon === 'Claymore') return 'pickingUp';
+  if (['Glock','Walther','Makarov','Revolver'].includes(weapon)) return 'firePistol';
+  return 'fireRifle';
+}
+function dmMoveClip(group, lastPos, dt) {
+  if (!lastPos || !dt) return 'idle';
+  const vx = (group.position.x - lastPos.x) / dt, vz = (group.position.z - lastPos.z) / dt;
+  const speed = Math.hypot(vx, vz);
+  if (speed < 0.35) return 'idle';
+  const cy = Math.cos(-group.rotation.y), sy = Math.sin(-group.rotation.y);
+  const lx = vx * cy - vz * sy, lz = vx * sy + vz * cy;
+  if (Math.abs(lx) > Math.abs(lz) * 1.4) return lx > 0 ? 'strafeRight' : 'strafeLeft';
+  return speed >= 2.2 ? 'run' : 'walk';
 }
 // A clip only animates a model if at least one of its track bones exists
 // on that model; otherwise the mixer is left off and the character moves
 // in its bind pose (still walks, still shootable).
 function clipsFitModel(model) {
+  if (isSnakeRig(model)) return true;
   const clip = mxClips.idle || mxClips.walk;
   if (!clip || !model) return false;
   const bones = modelBoneSet(model);
@@ -1277,9 +1334,7 @@ function loadPlayerModel(file, onFail) {
     applyCombatPBR(file, obj);
     obj.rotation.y = Math.PI;
     player.add(obj); playerModel = obj;
-    playerChar.model = obj;
-    playerChar.isTripo = dmIsTripoFile(file);
-    playerChar._tripoClips = {};
+    setupCharRig(playerChar, file, obj);
     playerChar.mixer = new THREE.AnimationMixer(obj); mixer = playerChar.mixer;
     attachPlayerWeaponToCurrentModel();
   };
@@ -1820,7 +1875,7 @@ function nearestLiveBomb() {
   return best;
 }
 function stopTerrorist(npc, hit=null, dir=null, isHeadshot=false, countMission=true) {
-  npc.stopped = true; npc.fallT = 0;
+  npc.stopped = true; npc.fallT = 0; playCharClipOnce(npc, 'death');
   const shotDir = dir ? dir.clone().normalize() : new THREE.Vector3(0,0,1);
   npc.impactVel = shotDir.clone().setY(0).normalize().multiplyScalar(1.25);
   const facing = new THREE.Vector3(Math.sin(npc.outer.rotation.y),0,Math.cos(npc.outer.rotation.y));
@@ -2261,7 +2316,7 @@ function loadDmRemoteCharacter(file) {
     obj.rotation.y = Math.PI;
     dmRemoteModel = obj; dmRemote.add(obj);
     dmRemoteBody.visible = false; dmRemoteHead.visible = false;
-    dmRemoteChar.model = obj; dmRemoteChar.isTripo = dmIsTripoFile(f);
+    setupCharRig(dmRemoteChar, f, obj);
     dmRemoteChar.mixer = new THREE.AnimationMixer(obj); dmRemoteMixer = dmRemoteChar.mixer;
     playCharClip(dmRemoteChar, 'idle');
   };
@@ -2273,9 +2328,9 @@ function updateDmRemoteAnim(dt) {
   if (!dmRemoteMixer) return;
   dmRemoteMixer.update(dt);
   if (!dmRemote.visible) return;
-  const moved = dmRemoteLastPos ? dmRemote.position.distanceTo(dmRemoteLastPos) > 0.02 : false;
+  const clip = dmMoveClip(dmRemote, dmRemoteLastPos, dt);
   dmRemoteLastPos = dmRemote.position.clone();
-  playCharClip(dmRemoteChar, moved ? 'walk' : 'idle');
+  if (performance.now() >= (dmRemoteChar._oneShotUntil || 0)) playCharClip(dmRemoteChar, clip);
 }
 // ---------- Deathmatch bots (solo vs AI + co-op vs bots) ----------
 // Same shape as the courtyard's dmBots, adapted to the mall's helpers
@@ -2323,7 +2378,7 @@ function loadDmBotCharacter(ent, file){
     obj.rotation.y = Math.PI;
     ent.model = obj; ent.group.add(obj);
     ent.body.visible = false; ent.head.visible = false;
-    ent.char.model = obj; ent.char.isTripo = dmIsTripoFile(f);
+    setupCharRig(ent.char, f, obj);
     ent.char.mixer = new THREE.AnimationMixer(obj);
     playCharClip(ent.char, 'idle');
   };
@@ -2339,7 +2394,7 @@ function makeDmBotEnt(bot){
   head.position.y = 1.95; group.add(head);
   group.position.set(bot.x, CHAR_LIFT, bot.z); group.rotation.y = bot.yaw;
   scene.add(group);
-  const ent = { bot, group, body, head, model: null, char: { mixer: null, model: null, isTripo: false, _cur: null, _tripoClips: {} }, charFile: null, lastPos: null, lastShotAt: 0 };
+  const ent = { bot, group, body, head, model: null, char: { mixer: null, model: null, isTripo: false, _cur: null, _tripoClips: {} }, charFile: null, lastPos: null, lastShotAt: 0, deathUntil: 0, prevAmmo: null };
   loadDmBotCharacter(ent, bot.character);
   return ent;
 }
@@ -2370,7 +2425,7 @@ function syncDmBots(botStates){
     }
     ent.bot.x = s.x; ent.bot.z = s.z; ent.bot.yaw = s.yaw; ent.bot.health = s.health; ent.bot.score = s.score || 0; ent.bot.ammo = s.ammo; ent.bot.dead = !!s.dead; ent.bot.respawnAt = s.respawnAt || 0;
     loadDmBotCharacter(ent, s.character);
-    ent.group.visible = !ent.bot.dead;
+    ent.group.visible = !ent.bot.dead || performance.now() < (ent.deathUntil || 0);
     ent.group.position.set(s.x, CHAR_LIFT, s.z); ent.group.rotation.y = s.yaw;
     // The relay marks each bot shot with lastShotAt: draw its tracer so
     // a bot shooting reads on screen (the damage itself comes through
@@ -2380,6 +2435,7 @@ function syncDmBots(botStates){
     // it lands.
     if (s.lastShotAt && s.lastShotAt !== ent.lastShotAt){
       ent.lastShotAt = s.lastShotAt;
+      playCharClipOnce(ent.char, dmWeaponAnim(ent.bot.weapon));
       if (ent.bot.weapon === 'ThrowingKnife'){
         const m = dmBotMuzzle(ent, new THREE.Vector3());
         const dir = new THREE.Vector3(Math.sin(ent.bot.yaw), 0, Math.cos(ent.bot.yaw));
@@ -2429,7 +2485,7 @@ function updateDmBots(dt){
     for (const ent of dmBots){
       const b = ent.bot;
       if (b.dead){
-        if (now >= b.respawnAt){ const sp = dmBotSpawn(dmBots.indexOf(ent)); respawnBot(b, sp); ent.group.rotation.x = 0; ent.group.position.y = CHAR_LIFT; ent.group.visible = true; dmClearModelHoles(ent.group); }
+        if (now >= b.respawnAt){ const sp = dmBotSpawn(dmBots.indexOf(ent)); respawnBot(b, sp); ent.group.rotation.x = 0; ent.group.position.y = CHAR_LIFT; ent.group.visible = true; ent.char._cur = null; ent.char._oneShotUntil = 0; ent.deathUntil = 0; dmClearModelHoles(ent.group); }
         continue;
       }
       const events = updateBot(b, {
@@ -2443,6 +2499,7 @@ function updateDmBots(dt){
       });
       ent.group.position.set(b.x, CHAR_LIFT, b.z); ent.group.rotation.y = b.yaw;
       for (const ev of events){
+        playCharClipOnce(ent.char, dmWeaponAnim(b.weapon));
         const m = dmBotMuzzle(ent, new THREE.Vector3());
         const chest = new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z);
         const dir = chest.clone().sub(m).normalize();
@@ -2468,6 +2525,7 @@ function updateDmBots(dt){
         }
         if (ev.hit && dmHealth > 0){
           dmHealth -= ev.damage;
+          playCharClipOnce(playerChar, dmHealth <= 0 ? 'death' : 'hitReaction');
           dmSpawnBloodMist(chest.clone()); dmSpawnBloodSpatter(chest.clone());
           dmAddDecal(new THREE.Vector3(player.position.x, 0.02, player.position.z), new THREE.Vector3(0, 1, 0), 'blood');
           if (ent.bot.weapon !== 'Knife' && ent.bot.weapon !== 'ThrowingKnife') dmSpawnModelBulletHole(player, chest, dir.clone().negate());
@@ -2504,9 +2562,11 @@ function updateDmBots(dt){
   for (const ent of dmBots){
     if (!ent.char.mixer || !ent.group.visible) continue;
     ent.char.mixer.update(dt);
-    const moved = ent.lastPos ? ent.group.position.distanceTo(ent.lastPos) > 0.02 : false;
+    if (ent.prevAmmo !== null && ent.bot.ammo > ent.prevAmmo && !ent.bot.dead) playCharClipOnce(ent.char, ['Glock','Walther','Makarov','Revolver'].includes(ent.bot.weapon) ? 'reloadPistol' : 'reloadRifle');
+    ent.prevAmmo = ent.bot.ammo;
+    const clip = dmMoveClip(ent.group, ent.lastPos, dt);
     ent.lastPos = ent.group.position.clone();
-    playCharClip(ent.char, moved ? 'walk' : 'idle');
+    if (performance.now() >= (ent.char._oneShotUntil || 0)) playCharClip(ent.char, clip);
   }
 }
 // ---------- Deathmatch thrown / placed models + grenade / mine sync ----------
@@ -2713,9 +2773,11 @@ function dmHurtSoloBot(ent, dmg, point, dir, bullet){
     dmAddDecal(new THREE.Vector3(b.x, 0.02, b.z), new THREE.Vector3(0, 1, 0), 'blood');
     if (dir){ dmSpawnBloodOnWall(point, dir); if (bullet) dmSpawnModelBulletHole(ent.group, point, dir.clone().negate()); }
   }
+  if (b.health > 0) playCharClipOnce(ent.char, 'hitReaction');
   if (b.health <= 0){
     b.dead = true; b.respawnAt = performance.now() + 2500; dmPlayerScore++;
-    ent.group.rotation.x = -Math.PI / 2; ent.group.position.y = 0.4 + CHAR_LIFT;
+    ent.deathUntil = performance.now() + 2400; ent.group.visible = true;
+    playCharClipOnce(ent.char, 'death');
     updateDmScoreHud();
     if (dmPlayerScore >= BOT_SCORE_TARGET) endDmBotMatch(true);
   }
@@ -2750,10 +2812,10 @@ function soloShoot(){
   const st = DM_WEAPON_STATS[dmWeapon()];
   if (now - dmLastShot < st.rate) return;
   if (now < dmReloadUntil) return;
-  if (dmWeapon() === 'Knife'){ dmLastShot = now; dmSoloKnife(); return; }
+  if (dmWeapon() === 'Knife'){ dmLastShot = now; playCharClipOnce(playerChar, 'leadJab'); dmSoloKnife(); return; }
   if (dmWeapon() === 'Claymore'){
     if (dmAmmo <= 0) return;
-    dmLastShot = now; dmAmmo--;
+    dmLastShot = now; dmAmmo--; playCharClipOnce(playerChar, 'pickingUp'); playCharClipOnce(playerChar, 'pickingUp');
     const x = Math.max(-19, Math.min(19, player.position.x + Math.sin(yaw) * 1));
     const z = Math.max(-29, Math.min(29, player.position.z + Math.cos(yaw) * 1));
     const key = dmMineKey(-1, x, z);
@@ -2763,7 +2825,7 @@ function soloShoot(){
     return;
   }
   if (dmAmmo <= 0) return; // consumable spent — no reload
-  dmLastShot = now; dmAmmo--;
+  dmLastShot = now; dmAmmo--; playCharClipOnce(playerChar, dmWeaponAnim(dmWeapon()));
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
   if (dmWeapon() === 'Grenade'){
     // Landing point: the aim ray's floor intersection, or 25 m out.
@@ -2796,7 +2858,7 @@ function soloShoot(){
   const end = soloShootResolve(dir);
   spawnTracer(muzzlePos(), end.point);
   updateDmAmmoHud();
-  if (dmAmmo <= 0 && !DM_CONSUMABLES.has(dmWeapon())) dmReloadUntil = now + 1400;
+  if (dmAmmo <= 0 && !DM_CONSUMABLES.has(dmWeapon())) { dmReloadUntil = now + 1400; setTimeout(()=>playCharClipOnce(playerChar, ['Glock','Walther','Makarov','Revolver'].includes(dmWeapon()) ? 'reloadPistol' : 'reloadRifle'), 350); }
 }
 function soloShootResolve(dir){
   // Hitscan against the live bots: a hit damages the bot (the relay's
@@ -2851,7 +2913,7 @@ function dmShoot() {
   const now = performance.now();
   const st = DM_WEAPON_STATS[dmWeapon()];
   if (now - dmLastShot < st.rate) return;
-  if (dmWeapon() === 'Knife'){ dmLastShot = now; dmClient?.send('shoot', { weapon: 'Knife' }); return; }
+  if (dmWeapon() === 'Knife'){ dmLastShot = now; playCharClipOnce(playerChar, 'leadJab'); dmClient?.send('shoot', { weapon: 'Knife' }); return; }
   if (dmWeapon() === 'Claymore'){
     if (dmAmmo <= 0) return;
     dmLastShot = now; dmAmmo--;
@@ -2862,8 +2924,8 @@ function dmShoot() {
     updateDmAmmoHud();
     return;
   }
-  if (dmAmmo <= 0) { if (!DM_CONSUMABLES.has(dmWeapon())) dmClient?.send('reload'); return; }
-  dmLastShot = now; dmAmmo--;
+  if (dmAmmo <= 0) { if (!DM_CONSUMABLES.has(dmWeapon())) { dmClient?.send('reload'); playCharClipOnce(playerChar, ['Glock','Walther','Makarov','Revolver'].includes(dmWeapon()) ? 'reloadPistol' : 'reloadRifle'); } return; }
+  dmLastShot = now; dmAmmo--; playCharClipOnce(playerChar, dmWeaponAnim(dmWeapon()));
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
   if (dmWeapon() === 'Grenade'){
     let t = 25;
@@ -2906,7 +2968,7 @@ function dmShoot() {
 // is caught by the health-delta pass in applyDeathmatchState, deduped
 // by `bled` so one hit never bleeds twice. A kill leaves a bigger pool
 // under the victim.
-let dmPrevHealthMe = 100, dmPrevHealthOp = 100;
+let dmPrevHealthMe = 100, dmPrevHealthOp = 100, dmPrevAmmoOp = null;
 const dmPrevBotHealth = new Map();
 function renderDmShotEvent(ev, bled){
   if (!ev || ev.type !== 'shot') return;
@@ -2925,6 +2987,7 @@ function renderDmShotEvent(ev, bled){
   // The opponent's shot: their tracer (my own tracer is already in the
   // air from dmShoot; the mall has no muzzle-flash helper).
   if (!isMine){
+    playCharClipOnce(dmRemoteChar, dmWeaponAnim(ev.weapon));
     const mop = dmRemote.visible ? new THREE.Vector3(dmRemote.position.x + Math.sin(dmRemote.rotation.y) * 0.5, dmRemote.position.y + 1.45, dmRemote.position.z + Math.cos(dmRemote.rotation.y) * 0.5) : origin.clone();
     if (ev.weapon !== 'Knife') spawnTracer(mop, end);
   }
@@ -3016,6 +3079,8 @@ function applyDeathmatchState(message) {
     dmAddDecal(new THREE.Vector3(player.position.x, 0.02, player.position.z), new THREE.Vector3(0, 1, 0), 'blood');
     bled.add('me');
   }
+  if (me && me.health < dmPrevHealthMe) playCharClipOnce(playerChar, me.health <= 0 ? 'death' : 'hitReaction');
+  if (op && op.health < dmPrevHealthOp) playCharClipOnce(dmRemoteChar, op.health <= 0 ? 'death' : 'hitReaction');
   if (op && op.health < dmPrevHealthOp && !bled.has('op')){
     const chest = new THREE.Vector3(dmRemote.position.x, dmRemote.position.y + 1.4, dmRemote.position.z);
     dmSpawnBloodMist(chest); dmSpawnBloodSpatter(chest);
@@ -3030,11 +3095,14 @@ function applyDeathmatchState(message) {
       dmAddDecal(new THREE.Vector3(ent.group.position.x, 0.02, ent.group.position.z), new THREE.Vector3(0, 1, 0), 'blood');
       bled.add('bot:' + ent.bot.id);
     }
-    if (prev === 0 && ent.bot.health === 100) dmClearModelHoles(ent.group);
+    if (prev !== undefined && ent.bot.health < prev) { if (ent.bot.health <= 0) { ent.deathUntil = performance.now() + 2400; ent.group.visible = true; } playCharClipOnce(ent.char, ent.bot.health <= 0 ? 'death' : 'hitReaction'); }
+    if (prev === 0 && ent.bot.health === 100) { ent.char._cur = null; ent.char._oneShotUntil = 0; ent.deathUntil = 0; dmClearModelHoles(ent.group); }
     dmPrevBotHealth.set(ent.bot.id, ent.bot.health);
   }
   if (me && dmPrevHealthMe === 0 && me.health === 100) dmClearModelHoles(player);
-  if (op && dmPrevHealthOp === 0 && op.health === 100) dmClearModelHoles(dmRemote);
+  if (op && dmPrevHealthOp === 0 && op.health === 100) { dmRemoteChar._cur = null; dmRemoteChar._oneShotUntil = 0; dmClearModelHoles(dmRemote); }
+  if (op && dmPrevAmmoOp !== null && op.ammo > dmPrevAmmoOp && op.health > 0) playCharClipOnce(dmRemoteChar, ['Glock','Walther','Makarov','Revolver'].includes(op.weapon) ? 'reloadPistol' : 'reloadRifle');
+  if (op) dmPrevAmmoOp = op.ammo;
   if (me) dmPrevHealthMe = me.health;
   if (op) dmPrevHealthOp = op.health;
   const score = document.getElementById('dmScore'), status = document.getElementById('dmStatus');
@@ -3088,6 +3156,7 @@ function doShoot(ndcX, ndcY) {
   const nx = ndcX === undefined ? 0 : ndcX;
   const ny = ndcY === undefined ? 0 : ndcY;
   bulletTimeT = 1.0; // slow-mo on every shot
+  playCharClipOnce(playerChar, 'firePistol');
   allyCombatUntil = performance.now() + 3000; // the ally joins the fight
   const hit = raycastNpc(nx, ny);
   // Aimed shots resolve exactly on the aim ray (the laser dot is where
@@ -3599,7 +3668,9 @@ function animate() {
     if (mixer && !introActive) {
       mixer.update(dt);
       refreshAim();
-      if (aiming && equippedWeaponIsGun()) {
+      if (performance.now() < (playerChar._oneShotUntil || 0)) {
+        // combat one-shot (fire/reload/melee/hit/death) owns the pose
+      } else if (aiming && equippedWeaponIsGun()) {
         const rifle = equippedWeaponClass() === 'rifle';
         playPlayerClip(ml > 0.1
           ? (rifle ? 'playerAimWalkRifle' : 'playerAimWalkPistol')
