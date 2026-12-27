@@ -166,6 +166,7 @@ function applyHeroIdle(hero){
   });
   const clip=new THREE.AnimationClip(heroIdleClip.name,heroIdleClip.duration,tracks);
   const action=hero.mixer.clipAction(clip);action.setLoop(THREE.LoopRepeat,Infinity);action.play();
+  hero.mixer.update(0.001);hero.root.visible=true; // reveal posed, never T-pose
   hero.procedural=false;
 }
 const heroAnimLoader=new FBXLoader();
@@ -180,7 +181,7 @@ function loadHero(path,texturePath,x,scale,turn){
     root.add(actor);actor.add(model);
     const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
     model.position.sub(center);actor.scale.setScalar(scale/(size.y||1));
-    root.position.set(heroOffset+x,Math.max(0,scale*.5),0);root.rotation.y=turn;heroScene.add(root);
+    root.position.set(heroOffset+x,Math.max(0,scale*.5),0);root.rotation.y=turn;root.visible=false;heroScene.add(root);
     const hero={root,actor,model,mixer:null,phase:x*1.7,procedural:true};heroModels.push(hero);
     if(heroIdleClip)applyHeroIdle(hero);
     heroTextureLoader.load(texturePath,(texture)=>{

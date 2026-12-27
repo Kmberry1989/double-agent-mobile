@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%230b1321%27/%3E%3Cpath d=%27M16 15h32v8H24v7h19v8H24v11h-8z%27 fill=%27%23ffd27a%27/%3E%3C/svg%3E"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%230b1321%27/%3E%3Cpath d=%27M16 15h32v8H24v7h19v8H24v11h-8z%27 fill=%27%23ffd27a%27/%3E%3C/svg%3E"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover, maximum-scale=1, user-scalable=no"><script src="assets/js/app-feel.js"></script>
 <meta name="theme-color" content="#080d17"><title>Deathmatch — Undercover: Double Agent</title>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
@@ -120,6 +120,7 @@ import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { startIdleSmart, snapshotRest } from './assets/js/idle-retarget.js';
 const $ = id => document.getElementById(id), status = $('status');
 function setupNeeded(){status.innerHTML='Multiplayer relay is not configured yet. Deploy <code>workers/deathmatch</code>, then set its URL in <code>assets/js/deathmatch-config.js</code>.';}
 const MAP_PAGES={courtyard:'index.html',mall:'mall.html',theater:'theater.html',hq:'kai.html'};
@@ -172,6 +173,7 @@ function previewLoop(t) {
   if (!previewOK) return;
   const dt = Math.min(0.05, (t - previewLastT) / 1000 || 0); previewLastT = t;
   if (!previewDragging) previewGroup.rotation.y += dt * 0.35;
+  if (previewModel && previewModel.userData.idleMixer) previewModel.userData.idleMixer.update(dt);
   previewRenderer.render(previewScene, previewCamera);
 }
 if (previewOK) { previewResize(); requestAnimationFrame(previewLoop); }
@@ -447,6 +449,36 @@ function previewAttachWeapons() {
 // The masquerade enemies live in assets/theater/enemies/, not
 // assets/characters/ — resolve the path by filename prefix.
 function previewCharPath(file) { return file.indexOf('masquerade_') === 0 ? 'assets/theater/enemies/' + file : 'assets/characters/' + file; }
+
+// Idle pose (Kyle, Dec 26, 2026: no T-poses in the preview). The
+// Standing_Idle clip is retargeted onto whatever rig the pick uses —
+// Mixamo FBX or snake_case GLB — and the model stays hidden until the
+// idle is actually playing, so there is never a T-pose flash.
+let previewIdleEntry = null, previewIdlePromise = null;
+function previewLoadIdle() {
+  if (!previewIdlePromise) previewIdlePromise = new Promise((res) => {
+    previewFbx.load('assets/animations/Standing_Idle.fbx', (obj) => {
+      previewIdleEntry = obj.animations && obj.animations[0]
+        ? { scene: obj, clip: obj.animations[0] } : null;
+      res(previewIdleEntry);
+    }, undefined, () => res(null));
+  });
+  return previewIdlePromise;
+}
+previewLoadIdle();
+async function previewApplyIdle(obj, file, seq) {
+  if (obj.userData.idleMixer) { obj.visible = true; return true; }
+  const entry = await previewLoadIdle();
+  if (seq !== previewLoadSeq || previewModel !== obj) return false;
+  if (!entry) return false;
+  try {
+    const started = startIdleSmart(THREE, obj, entry, obj.userData.restPose, file.toLowerCase().endsWith('.glb'));
+    if (!started) return false;
+    obj.userData.idleMixer = started.mixer;
+    obj.visible = true;
+    return true;
+  } catch (e) { return false; }
+}
 function previewShowCharacter(file) {
   if (!previewOK) return;
   const seq = ++previewLoadSeq;
@@ -473,10 +505,16 @@ function previewShowCharacter(file) {
 function previewOnCharLoaded(obj, file, seq) {
   if (seq !== previewLoadSeq) return;
   previewModel = obj; previewModelFile = file;
+  previewGroup.rotation.y = 0;
+  obj.visible = false; // hidden until idle plays — no T-pose flash
   previewGroup.add(obj);
+  if (!obj.userData.restPose && !obj.userData.idleMixer) {
+    obj.updateMatrixWorld(true);
+    obj.userData.restPose = snapshotRest(THREE, obj);
+  }
   if (PREVIEW_PBR[file]) previewApplyPBR(obj, PREVIEW_PBR[file]);
   else if (PREVIEW_BASECOLOR[file]) previewApplyBasecolor(obj, PREVIEW_BASECOLOR[file]);
-  previewStatus.hidden = true;
+  previewStatus.textContent = 'Loading…'; previewStatus.hidden = false;
   // Duel mode needs both hands for the katanas — a pick without hand
   // bones falls back to Rochelle_combat (the theater's rule), so the
   // duelist is never weaponless.
@@ -485,6 +523,16 @@ function previewOnCharLoaded(obj, file, seq) {
     return;
   }
   previewAttachWeapons();
+  previewApplyIdle(obj, file, seq).then((ok) => {
+    if (ok && seq === previewLoadSeq && previewModel === obj) previewStatus.hidden = true;
+    if (!ok && seq === previewLoadSeq && previewModel === obj) {
+      // Idle could not drive this rig: show the model rather than an
+      // empty stage, and say so in the status line.
+      obj.visible = true;
+      previewStatus.textContent = 'Idle unavailable for this character';
+      previewStatus.hidden = false;
+    }
+  });
 }
 function refreshPreview() { previewShowCharacter($('character').value); }
 function refreshPreviewWeapon() { if (previewModel) previewAttachWeapons(); }

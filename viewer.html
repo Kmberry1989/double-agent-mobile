@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%230b1321%27/%3E%3Cpath d=%27M16 15h32v8H24v7h19v8H24v11h-8z%27 fill=%27%23ffd27a%27/%3E%3C/svg%3E">
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no"><script src="assets/js/app-feel.js"></script>
 <title>Double Agent — Model &amp; Animation Viewer</title>
 <style>
   * { box-sizing: border-box; }
@@ -212,6 +212,7 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { retargetClip, snapshotRest, curlSnakeFingers } from './assets/js/idle-retarget.js';
 
 const MODELS = [
   { group: 'Characters (FBX)', items: [
@@ -704,6 +705,7 @@ const weaponSelL = document.getElementById('weaponSelL');
   [...WEAPONS].sort((a, b) => alphaBy(a.name, b.name)).forEach(w => { const o = document.createElement('option'); o.value = w.name; o.textContent = w.name; weaponSelL.appendChild(o); }); }
 
 let model = null, mixer = null, action = null, clip = null, embeddedAnims = [];
+let modelRestPose = null, modelRetargetOnly = false; // snake_case GLB rig: clips retarget (no T-pose)
 let curIsGLB = false; // true when the current model was loaded as a GLB
 let playing = true, loop = true, stripRoot = true, showTarget = false;
 let camMode = 'orbit', yaw = 0, pitch = -0.1, freePos = new THREE.Vector3(2.5, 1.8, 4);
@@ -1705,14 +1707,22 @@ function afterModel(obj, info) {
   // embedded clips (ActionForge characters, props) gets no animations,
   // since the Mixamo clips would not move its bones.
   const mixamo = isMixamoRig(obj);
+  // Snake_case GLB rigs (Kyle tux/gown kin) have bones but no mixamorig
+  // names: shared clips retarget onto them (idle-retarget.js) instead
+  // of leaving a T-pose. Cats keep their embedded clips.
+  modelRetargetOnly = !mixamo && hasBones && !embeddedAnims.length && !isCat;
+  modelRestPose = hasBones ? snapshotRest(THREE, obj) : null;
+  if (modelRetargetOnly) curlSnakeFingers(THREE, obj);
   let names = embeddedAnims.map(a => a.name);
-  if (mixamo) names = names.concat(ANIMS.filter(n => names.indexOf(n) < 0));
+  if (mixamo || modelRetargetOnly) names = names.concat(ANIMS.filter(n => names.indexOf(n) < 0));
+  // Hidden until the first clip is playing — no T-pose flash on load.
+  obj.visible = !(mixamo || modelRetargetOnly || embeddedAnims.length);
   // Part 6: inside a character-type library, only that type's own
   // animations are offered — never another type's clips.
   if (libTypeActive()) names = names.filter(n => libTypeAnims(libTypeId).indexOf(n) >= 0);
   if (!hasBones && !names.length) setAnimOptions([]);
   else setAnimOptions(names);
-  if (mixamo && hasBones) { showAnimInList('Standing_Idle'); animSel.value = 'Standing_Idle'; playAnim('Standing_Idle'); }
+  if ((mixamo || modelRetargetOnly) && hasBones) { showAnimInList('Standing_Idle'); animSel.value = 'Standing_Idle'; playAnim('Standing_Idle'); }
   else if (embeddedAnims.length) { showAnimInList(embeddedAnims[0].name); animSel.value = embeddedAnims[0].name; playAnim(embeddedAnims[0].name); }
   resetView();
   if (weaponSel.value) loadWeapon(weaponSel.value);
@@ -1749,7 +1759,12 @@ function playAnim(name) {
   }
   setStatus('Loading animation ' + name + '…');
   fbxLoader.load('assets/animations/' + name + '.fbx?v=' + ASSET_V, obj => {
-    const raw = obj.animations && obj.animations[0]; if (!raw) { setStatus('No clip in ' + name); return; }
+    const raw = obj.animations && obj.animations[0]; if (!raw) { if (model) model.visible = true; setStatus('No clip in ' + name); return; }
+    if (modelRetargetOnly) {
+      const rc = retargetClip(THREE, model, modelRestPose, { scene: obj, clip: raw });
+      if (!rc) { model.visible = true; setStatus('Could not retarget ' + name + ' onto this rig'); return; }
+      clip = rc; startClip(name, raw); return;
+    }
     let c = raw;
     // Drive clips (bow + both sword attacks) are centimetres, not metres.
     if (DRIVE_CLIPS.indexOf(name) >= 0) c = fixDriveClip(c);
@@ -1758,7 +1773,7 @@ function playAnim(name) {
     // skeleton; the shared Y-up clips lay it flat without this.
     if (curIsGLB && isMixamoRig(model)) clip = convertClipForTripo(clip, model);
     startClip(name, raw);
-  }, undefined, () => setStatus('Failed to load animation ' + name));
+  }, undefined, () => { if (model) model.visible = true; setStatus('Failed to load animation ' + name); });
 }
 function startClip(name, raw) {
   if (action) action.stop();
@@ -1767,6 +1782,8 @@ function startClip(name, raw) {
   action.clampWhenFinished = !loop;
   action.timeScale = parseFloat(document.getElementById('speedSel').value);
   action.reset().play(); playing = true; document.getElementById('playBtn').textContent = 'Pause';
+  if (mixer) mixer.update(0.001); // pose applied before reveal — no T-pose flash
+  if (model) model.visible = true;
   setStatus(`${modelSel.value} — ${name}\nduration ${clip.duration.toFixed(2)} s, ${clip.tracks.length} tracks\n${rootTravel(clip)}${stripRoot ? ' (root XZ stripped)' : ' (root travel kept)'}`);
 }
 modelSel.addEventListener('change', () => loadModel(modelSel.value));
@@ -2028,6 +2045,7 @@ function danceLoadModel(def) {
     fitModel(obj, 1.8);
     obj.rotation.y = def.turn;
     const group = new THREE.Group();
+    group.visible = false; // no T-pose while dance clips load
     group.add(obj);
     group.position.set(def.home[0], def.home[1], def.home[2]);
     scene.add(group);
@@ -2109,6 +2127,7 @@ function danceStartFromTop() {
   danceTimer = danceDwell(DANCE_LINES[0][1]);
   danceShowLine(0);
   dancePlayBoth('rumba', false);
+  danceChars.forEach(ch => { ch.mixer.update(0.001); ch.group.visible = true; });
   dancePlaying = true;
   danceSyncButtons();
 }
@@ -2149,6 +2168,7 @@ function danceNextLine() {
   danceTimer = danceDwell(DANCE_LINES[danceLineIdx][1]);
   danceShowLine(danceLineIdx);
   dancePlayBoth('rumba', false);
+  danceChars.forEach(ch => { ch.mixer.update(0.001); ch.group.visible = true; });
   danceSyncButtons();
 }
 function danceStartWalkAway() {
