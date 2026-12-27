@@ -228,11 +228,32 @@ function heroNormalizedTracks(hero,clip){
     if(!/Hips\.position$/.test(track.name))return track;
     // Pin hips X/Z to the idle mark for every keyframe (Kyle, 2026-12-27:
     // "animations are just pushing the models away strangely") — gesture
-    // root motion must never walk a hero off their spot. Y keeps its bob,
-    // rebased onto the idle height so transitions stay level.
+    // root motion must never walk a hero off their spot.
+    // Hips Y: gesture clips are authored in different units than the idle
+    // clip and models (hips ~41.6 vs idle ~0.538, a ~77x mismatch), so
+    // rebasing by first frame alone left the bob at 77x scale — heroes
+    // sank/floated through the floor on every gesture (Kyle, 2026-12-27:
+    // "bobbing through the floor, up and down"). Scale the Y deviation by
+    // the clip's unit factor, anchored at the clip's highest hips height
+    // (full standing extension = feet on the floor; authored dips are
+    // knee bends with feet planted). Clip-agnostic: works for any clip
+    // fed to the menu, whatever units it was authored in. The clamp is
+    // a safety net for future clips with extreme vertical travel.
     const values=Float32Array.from(track.values);
-    const dy=heroIdleHips[1]-values[1];
-    for(let i=0;i<values.length;i+=3){values[i]=heroIdleHips[0];values[i+1]+=dy;values[i+2]=heroIdleHips[2];}
+    let yRef=-Infinity;
+    for(let i=1;i<values.length;i+=3)if(values[i]>yRef)yRef=values[i];
+    const unitScale=Math.abs(yRef)>1e-6?Math.abs(heroIdleHips[1]/yRef):1;
+    // Anchor to the hero's own bind hips height, not the idle clip's:
+    // idle hips (0.538) sit below both models' bind hips (Kyle 0.586,
+    // Rochelle 0.608), which left heroes sunk into the floor at idle.
+    const anchorY=(typeof hero.bindHipsY==='number')?hero.bindHipsY:heroIdleHips[1];
+    const MAX_HIPS_DEV=0.045; // model units (~0.17 scene units at hero scale)
+    for(let i=0;i<values.length;i+=3){
+      values[i]=heroIdleHips[0];
+      const dev=(values[i+1]-yRef)*unitScale;
+      values[i+1]=anchorY+Math.max(-MAX_HIPS_DEV,Math.min(MAX_HIPS_DEV,dev));
+      values[i+2]=heroIdleHips[2];
+    }
     const t=track.clone();t.values=values;return t;
   });
 }
@@ -292,6 +313,9 @@ function loadHero(path,texturePath,x,scale,turn){
     model.position.sub(center);actor.scale.setScalar(scale/(size.y||1));
     root.position.set(heroOffset+x,Math.max(0,scale*.5),0);root.rotation.y=turn;root.visible=false;heroScene.add(root);
     const hero={root,actor,model,mixer:null,phase:x*1.7,procedural:true,baseTurn:turn,markX:heroOffset+x,markY:Math.max(0,scale*.5)};heroModels.push(hero);
+    // Capture bind hips height before any animation applies — the floor
+    // anchor for hips-Y normalization (see heroNormalizedTracks).
+    model.traverse((o)=>{if(/Hips$/.test(o.name)&&typeof hero.bindHipsY!=='number')hero.bindHipsY=o.position.y;});
     if(heroIdleClip)applyHeroIdle(hero);
     heroTextureLoader.load(texturePath,(texture)=>{
       texture.colorSpace=THREE.SRGBColorSpace;
