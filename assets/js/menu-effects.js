@@ -275,9 +275,11 @@ heroAnimLoader.load('assets/animations/Standing_Idle.fbx',(fbx)=>{
   for(const hero of heroModels)applyHeroIdle(hero);
 },undefined,(error)=>console.warn('Could not load main menu idle animation:',error));
 // Menu character gestures (Kyle, 2026-12-27): heroes cycle between
-// idle and social clips, staggered so they are never both gesturing
-// constantly — one moves, the other holds, then they trade.
-const HERO_GESTURES=['Talking_2','Talking_4','Agreeing','Acknowledging','Being_Cocky_2','Happy_Hand_Gesture','Weight_Shift','Looking','Looking_Down','Relieved_Sigh','Head_Nod_Yes_2','Sarcastic_Head_Nod','Quick_Informal_Bow','Dismissing_Gesture','Idle_Transition','Neck_Stretching'];
+// idle and SUBTLE clips only — weight shift, looking around, sigh,
+// small gestures. No talking-to-camera, cocky, or big gestures.
+// Staggered so they are never both gesturing constantly — one moves,
+// the other holds, then they trade.
+const HERO_GESTURES=['Weight_Shift','Looking','Looking_2','Looking_Down','Relieved_Sigh','Look_Away_Gesture','Thoughtful_Head_Shake','Lengthy_Head_Nod','Acknowledging','Idle_Transition'];
 const heroGestureClips={};
 for(const name of HERO_GESTURES){
   heroAnimLoader.load('assets/animations/'+name+'.fbx',(fbx)=>{
@@ -394,7 +396,7 @@ function render(time){
         // Staggered gesture cycle: idle a while, gesture once, idle.
         hero.gestureT=(hero.gestureT??6)-dt;
         if(hero.gestureT<=0){
-          if(hero.gesturing>0){ hero.gesturing=0;heroPlayClip(hero,heroIdleClip,true);hero.gestureT=5+Math.random()*7; }
+          if(hero.gesturing>0){ hero.gesturing=0;heroPlayClip(hero,heroIdleClip,true);hero.gestureT=6+Math.random()*8; }
           else{
             const names=Object.keys(heroGestureClips);
             const other=heroModels.find(h=>h!==hero);
