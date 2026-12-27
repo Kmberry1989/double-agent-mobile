@@ -1080,9 +1080,10 @@ wetMats.push(ground.material);
 // courtyard's industrial textures + its skyline pattern (canvas facade
 // texture, two depth rings, fog:false so the silhouette reads through
 // the rain haze).
-// No helicopter model exists in the repo (vehicles are cars/motorcycle),
-// so there is no parked helicopter — the painted circle + H is the
-// centerpiece. No crawl duct on a helipad — the stub below keeps the
+// The painted circle + H is the centerpiece; a parked attack
+// helicopter (Kyle's vehicle pack, Dec 27, 2026) sits along the north
+// edge as set dressing — see heliDecor below. No crawl duct on a
+// helipad — the stub below keeps the
 // duct checks elsewhere (inDuct, guard/camera vision, collides)
 // working: it always returns false, so inDuct stays false.
 function inDuctZone(x, z){ return false; }
@@ -1174,6 +1175,39 @@ const kaiFloodlights = []; // {pole, head, lamp, light, spot, baseLight, baseSpo
 // and command platform are gone — this is all the cover the duel gets.
 const kaiCrates = [box(-15,-4,1.2,4,1.0,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]}), box(15,4,1.2,4,1.0,0x8a7a5a,undefined,{material:'wood',texture:'assets/textures/props/prop_crate_wood_pine_diagonal_brace_1024.webp',texRepeat:[1,1]})]; // breaking-point smash targets
 box(-15,8,1.5,1.0,0.8,0x2e3438); box(15,-8,1.5,1.0,0.8,0x2e3438);
+// Parked attack helicopter (Kyle's military vehicle pack, split Dec 27,
+// 2026): the Apache whose main + tail rotors he separated so they can
+// spin. Set dressing only — cinematics unchanged, no arrival/extraction
+// beats. Parked along the north edge, nose west, clear of Kai's hold
+// (0,-13), the DM HQ spawns (0,±14), the bot loop/spawns (z=-12 leg),
+// the crates/cases and the painted circle. Fuselage 12.6 m; the ~15.2 m
+// rotor disc sits 4.3 m up, overhanging the north railing above head
+// height everywhere on the deck.
+const HELI_MAIN_ROTOR_SPEED = 2.2; // rad/s, gentle idle spin
+const HELI_TAIL_ROTOR_SPEED = 9.9; // rad/s
+let heliMainRotor = null, heliTailRotor = null;
+(function heliDecor(){
+  // Collision footprint: fuselage core only (stub wings + rotor disc
+  // overhang above head height). mesh stays null so the camera occluder
+  // never hides the body and leaves floating rotors; the body mesh joins
+  // losMeshes on load so shots/LOS respect the hull (rotor blades stay
+  // out of LOS — shots pass through them).
+  obstacles.push({ mesh: null, cx: 10, cz: -15.2, ow: 12.6, od: 4.5, oh: 5.33,
+    minX: 10 - 6.3, maxX: 10 + 6.3, minZ: -15.2 - 2.25, maxZ: -15.2 + 2.25,
+    h: 5.33, material: 'metal', destructible: false, hp: 0, maxHp: 0, baseColor: 0x2e3438, textured: true });
+  gltfLoader.load('assets/vehicles/helicopter.glb', (gltf)=>{
+    const g = gltf.scene;
+    g.position.set(10, 0, -15.2);
+    g.rotation.y = Math.PI / 2; // nose west, tail toward the NE corner
+    g.traverse((n)=>{
+      if (n.isMesh){ n.castShadow = true; n.receiveShadow = true; }
+      if (n.name === 'main_rotor') heliMainRotor = n;
+      if (n.name === 'tail_rotor') heliTailRotor = n;
+      if (n.name === 'body' && n.isMesh) losMeshes.push(n);
+    });
+    scene.add(g);
+  }, undefined, (err)=>console.warn('[double-agent] helicopter.glb failed to load:', err));
+})();
 // Distant city skyline across the bay: dark buildings with lit windows,
 // two depth rings, bases sunk to the sea level (-6) so they read as a
 // far shore. MeshBasicMaterial with fog:false (the courtyard's trick)
@@ -5963,6 +5997,10 @@ function animate(){
   document.body.classList.toggle('kill-cam', !!(takedownCine || execution));
   const realDt = Math.max(0, clock.getDelta());
   const rawDt = Math.min(0.05, realDt); const now = performance.now();
+  // Parked helicopter idle rotor spin (set dressing; real time so
+  // slow-mo and cinematics don't stall it).
+  if (heliMainRotor) heliMainRotor.rotation.y += HELI_MAIN_ROTOR_SPEED * realDt;
+  if (heliTailRotor) heliTailRotor.rotation.x += HELI_TAIL_ROTOR_SPEED * realDt;
   pollGamepad(rawDt); // PS4 controller: sticks, look, buttons (no-op with no gamepad)
   // Gun-battle / headshot slow motion: ramp the time scale smoothly
   // toward its target (real-time ramp, ~0.5 s each way). The headshot

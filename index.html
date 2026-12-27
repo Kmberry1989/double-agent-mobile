@@ -1814,6 +1814,18 @@ addGLBToObstacle(lamboBase, 'assets/vehicles/white_lambo.glb', 2.0, 1.2, 4.5, [[
     if (o.geometry && o.geometry.attributes && o.geometry.attributes.position && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();
   } });
 });
+// 1b. TANK + ARMORED TRUCK — Kyle's military vehicle pack (split Dec
+// 27, 2026), exported at real scale under assets/vehicles/. Tank on the
+// east side, barrel north: clear of the G2/G4 patrol legs, the olive
+// building and the DM spawns/bot loop, with a walkable gap behind it to
+// the east wall. Truck along the south wall, nose west: clear of the G2
+// z=28 leg and the olive building. Boxes are collision/LOS and go
+// invisible once the GLBs load (same pattern as the Lambo), so both
+// vehicles work as cover.
+const tankBase = box(35, 2, 4.6, 8.8, 2.9, 0x2e3438, undefined, { material: 'metal' });
+addGLBToObstacle(tankBase, 'assets/vehicles/tank.glb', 4.34, 2.92, 8.62, [[0, 0, 0, 0]]);
+const truckBase = box(24, 36, 7.8, 3.3, 3.19, 0x2e3438, undefined, { material: 'metal' });
+addGLBToObstacle(truckBase, 'assets/vehicles/armored-truck.glb', 2.95, 3.19, 7.42, [[0, 0, 0, Math.PI / 2]]);
 // ?debug=lambo overlay (2026-11-07): shows every GLB load status plus the
 // Lambo child state, so the live load failure can be read on screen — the
 // browser checker cannot open DevTools. ONLY when ?debug=lambo is in the

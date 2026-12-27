@@ -12,7 +12,7 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 - Weapons — player gear, suppressors — 2 files, 78.8 KB
 - Weapons — player gear, accessories — 9 files, 472.1 KB
 - Weapons — enemy (unprefixed) — 9 files, 1.2 MB
-- Vehicles — 3 files, 203.6 KB
+- Vehicles — 14 files, 2.5 MB
 - Ballroom & office props — 20 files, 781.4 KB
 - Animations — locomotion & poses — 21 files, 9.0 MB
 - Animations — combat — 22 files, 10.0 MB
@@ -175,10 +175,21 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 | `weapons/saber.glb` | 1.3 MB | Kai's saber in the Kai mission (`kai.html`, KAI_WEAPONS); blade along local +Y, ~1.0 m — fitWeapon rotates Y-longest models about X by +90 deg so the blade points forward; supplied by Kyle 2026-12-07 |
 | `weapons/suppressor.glb` | 27.4 KB | Enemy weapons; unprefixed = enemies |
 
-## Vehicles (3 files, 203.6 KB)
+## Vehicles (14 files, 2.5 MB)
 
 | File | Size | Note |
 | --- | --- | --- |
+| `vehicles/apc.glb` | 394.1 KB | Kyle's military vehicle pack, split 2026-12-27; 8-wheel APC, 7.4 m, nose -Z; not placed yet |
+| `vehicles/armored-truck.glb` | 433.1 KB | Kyle's military vehicle pack, split 2026-12-27; 7.4 m box truck, nose -Z; courtyard decor/cover along the south wall (`index.html`) |
+| `vehicles/black_lambo.glb` | 50.6 KB |  |
+| `vehicles/car_sedan_grey.glb` | 89.5 KB |  |
+| `vehicles/car_suv_navy.glb` | 47.9 KB |  |
+| `vehicles/drone.glb` | 299.3 KB | Kyle's military vehicle pack, split 2026-12-27; MQ-9-style drone, 10.5 m span, nose -Z; not placed yet |
+| `vehicles/helicopter.glb` | 200.3 KB | Kyle's military vehicle pack, split 2026-12-27; Apache with separate `main_rotor`/`tail_rotor` nodes for spinning, 12.6 m fuselage, nose -Z; parked decor on the Kai helipad (`kai.html`) |
+| `vehicles/helicopter-apache-static.glb` | 278.9 KB | Kyle's military vehicle pack, split 2026-12-27; second Apache, no rotor meshes; not placed yet |
+| `vehicles/helicopter-transport.glb` | 206.1 KB | Kyle's military vehicle pack, split 2026-12-27; transport helicopter body, no main rotor mesh; not placed yet |
+| `vehicles/motorcycle_sport_black.glb` | 66.0 KB |  |
+| `vehicles/tank.glb` | 320.4 KB | Kyle's military vehicle pack, split 2026-12-27; MBT 8.6 m incl. barrel, nose -Z; courtyard decor/cover on the east side (`index.html`) |
 | `vehicles/tire.glb` | 62.1 KB | white_lambo is the curbside Lambo in the handoff exterior |
 | `vehicles/tire2.glb` | 64.0 KB | white_lambo is the curbside Lambo in the handoff exterior |
 | `vehicles/white_lambo.glb` | 77.4 KB | white_lambo is the curbside Lambo in the handoff exterior |
