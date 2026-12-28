@@ -29,7 +29,7 @@
   body[data-effect]:not([data-effect="none"]) #fxCanvas{opacity:1}
   body[data-effect="night"] main{filter:saturate(.35) hue-rotate(75deg) contrast(1.12)}
   body[data-effect="thermal"] main{filter:saturate(1.35) sepia(.3) contrast(1.08)}
-  #effectsToggle{position:fixed;right:14px;bottom:14px;z-index:6;border:1px solid rgba(255,210,122,.55);border-radius:999px;padding:11px 16px;background:rgba(7,12,22,.9);color:#ffd27a;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 20px #0008}
+  #effectsToggle{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;border:1px solid rgba(255,210,122,.55);border-radius:999px;padding:11px 16px;background:rgba(7,12,22,.9);color:#ffd27a;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 20px #0008}
   #effectsPanel{position:fixed;right:14px;bottom:70px;z-index:7;width:min(370px,calc(100vw - 28px));max-height:min(78vh,680px);overflow:auto;padding:16px;border:1px solid rgba(255,210,122,.4);border-radius:16px;background:rgba(7,11,20,.96);box-shadow:0 18px 55px #000b;backdrop-filter:blur(16px)}
   #effectsPanel[hidden]{display:none}
   .effectsHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
@@ -53,7 +53,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 32px 16px 40px;
+    padding: 32px 16px calc(104px + env(safe-area-inset-bottom));
   }
   h1.title {
     margin: 0 0 8px;
@@ -129,7 +129,7 @@
     outline: none;
   }
   @media (max-width: 680px) {
-    main { padding:24px 12px 34px;justify-content:flex-start; }
+    main { padding:24px 12px calc(104px + env(safe-area-inset-bottom));justify-content:flex-start; }
     .title,.missions,.extras{align-self:center;margin-left:0}
     h1.title { margin-top: 12px;text-align:center!important }
     .missions { margin-top: 20px; gap: 10px; }
@@ -198,7 +198,6 @@
     </nav>
 
     <nav class="extras" aria-label="More">
-      <a href="kyle-tux-preview.html">Kyle White Tie</a>
       <a href="viewer.html">Viewer</a>
       <a href="wishlist.html">Wishlist</a>
       <a href="stage-editor.html">Stage Editor</a>
