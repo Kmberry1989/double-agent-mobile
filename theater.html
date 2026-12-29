@@ -76,7 +76,7 @@ import { enableSoftShadows, addSoftKeyLight } from './assets/js/visual-lighting.
 import { DeathmatchClient } from './assets/js/deathmatch-client.js';
 import { DEATHMATCH_RELAY_URL } from './assets/js/deathmatch-config.js';
 import { createBot, updateBot, cleanBotCount, cleanDifficulty } from './assets/js/dm-bot-brain.js';
-import { isSnakeRig, snapshotRest, retargetCombatClip, curlSnakeFingers, scaleClipHipsForModel } from './assets/js/combat-retarget.js';
+import { isSnakeRig, snapshotRest, retargetCombatClip, curlSnakeFingers, scaleClipHipsForModel, normalizeCmClip } from './assets/js/combat-retarget.js';
 // Katana Duel mode (?mode=katana-duel over the relay, ?mode=solo-duel
 // vs a bot, local). The theater is Rochelle's sword arena — the duel
 // wires it the way mall.html wired deathmatch: the duel HUD, the relay
@@ -739,6 +739,9 @@ function applyPBR(obj, set) {
   }); } });
 }
 function stripRootTravel(clip) {
+  // Cm-authored clips (Dec 27/28 sets) fling characters ~75 m up if
+  // played raw; convert Hips units first (no-op for metre clips).
+  clip = normalizeCmClip(THREE, clip);
   const tracks = clip.tracks.map((t) => {
     const nt = t.clone();
     const bone = t.name.split('.')[0].toLowerCase();

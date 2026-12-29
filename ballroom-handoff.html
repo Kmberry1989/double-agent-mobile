@@ -92,6 +92,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createGamepad, GP } from './assets/js/gamepad.js';
 import { enableSoftShadows, addSoftKeyLight } from './assets/js/visual-lighting.js';
+import { normalizeCmClip } from './assets/js/combat-retarget.js';
 
 // Human characters stand 5 cm off the floor (feet less likely to clip
 // into / sink below it). Added to every human character's standing Y,
@@ -1397,6 +1398,9 @@ let playerModel = null, mixer = null;
 const fbxLoader = new FBXLoader(missionLoadManager);
 const mxClips = {};
 function stripRootTravel(clip) {
+  // Cm-authored clips (Dec 27/28 sets) fling characters ~75 m up if
+  // played raw; convert Hips units first (no-op for metre clips).
+  clip = normalizeCmClip(THREE, clip);
   const tracks = clip.tracks.map((t) => {
     const nt = t.clone();
     const bone = t.name.split('.')[0].toLowerCase();

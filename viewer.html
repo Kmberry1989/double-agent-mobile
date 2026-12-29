@@ -743,18 +743,18 @@ function stripRootTravel(c, hipsY = bindHipsY) {
       // Centimetre-authored clips (the Dec 27 ambient set + Dec 28 hostage
       // set: Hips Y ~40 instead of ~0.54) declare a different FBX unit
       // scale, so the loader leaves Hips ~77x too big and the model is
-      // flung out of frame. Normalize like the menu heroes: anchor the
-      // clip's highest Hips height (full standing extension) to the
-      // standard standing height and scale the deviation by the unit
-      // factor, so kneels/crouches keep their drop. XZ pins scaled too.
+      // flung out of frame. Convert with the FIXED unit factor
+      // 0.538/41.586 (the set's standing Hips height), so kneel/crouch-
+      // only clips (Ninja_Idle_2, Kneeling_Pointing) keep their low
+      // hips instead of floating at standing height. XZ pins scaled too.
       let yMax = -Infinity;
       for (let i = 1; i < nt.values.length; i += 3) if (nt.values[i] > yMax) yMax = nt.values[i];
-      if (yMax > 3) {
-        const unit = MIXAMO_STAND_HIPS_Y / yMax;
+      if (yMax > 3 && yMax < 60) {
+        const unit = MIXAMO_STAND_HIPS_Y / 41.586;
         const x0 = nt.values[0] * unit, z0 = nt.values[2] * unit;
         for (let i = 0; i + 2 < nt.values.length; i += 3) {
           nt.values[i] = x0;
-          nt.values[i + 1] = MIXAMO_STAND_HIPS_Y + (nt.values[i + 1] - yMax) * unit;
+          nt.values[i + 1] = nt.values[i + 1] * unit;
           nt.values[i + 2] = z0;
         }
       } else {

@@ -89,6 +89,40 @@ export function curlSnakeFingers(THREE, model) {
   });
 }
 
+// Centimetre-authored clips (Kyle's Dec 27 ambient set + Dec 28 hostage
+// set) declare a different FBX unit scale, so the loader leaves Hips
+// positions ~77x too big (standing Hips Y ~41.586 instead of the repo
+// clips' 0.538) and any character playing one raw is flung tens of
+// metres up (theater masquerade Offensive_Idle measured hips at 75 m,
+// ballroom guest Talking_2 at 74 m). Convert with the FIXED unit factor
+// 0.538/41.586 — not a per-clip yMax anchor, which would raise
+// crouch/kneel-only clips (Ninja_Idle_2 yMax 31.9, Kneeling_Pointing
+// yMax 16.6) to standing height and float them. Only the Hips position
+// track carries the unit scale in these clips; rotations are unitless.
+// Clips outside the cm band (metre clips yMax ~0.54, true-cm Drive
+// clips like Melee_Hook yMax ~96, handled by their own loaders) pass
+// through untouched. Returns the original clip when no conversion ran.
+export const CM_CLIP_STAND_Y = 41.586;
+export const REPO_STAND_HIPS_Y = 0.538;
+export function normalizeCmClip(THREE, clip) {
+  if (!clip || !clip.tracks) return clip;
+  const track = clip.tracks.find(t =>
+    /(^|:|mixamorig)hips\.position$/i.test(t.name) && t.values && t.values.length >= 3);
+  if (!track) return clip;
+  let yMax = -Infinity;
+  for (let i = 1; i < track.values.length; i += 3)
+    if (track.values[i] > yMax) yMax = track.values[i];
+  if (!(yMax > 3 && yMax < 60)) return clip;
+  const unit = REPO_STAND_HIPS_Y / CM_CLIP_STAND_Y;
+  const tracks = clip.tracks.map(t => {
+    const nt = t.clone();
+    if (/(^|:|mixamorig)hips\.position$/i.test(t.name) && nt.values)
+      for (let i = 0; i < nt.values.length; i++) nt.values[i] *= unit;
+    return nt;
+  });
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
+
 // entry: { scene, clip } — a loaded Mixamo clip file (FBX object + its
 // first animation). Returns a clip retargeted onto model, or null if
 // no bones matched. The entry's source rest pose is cached on it, so
@@ -126,6 +160,10 @@ export function retargetCombatClip(THREE, model, restPose, entry) {
   if (!pairs.length) return null;
   const hipsPair = pairs.find(p => p.norm === 'pelvis');
   const srcMixer = new THREE.AnimationMixer(src);
+  // NOTE: cm-authored source clips are safe here WITHOUT normalizeCmClip:
+  // the clip scene's bind Hips is cm too (~42), so the dy scale below
+  // (target rest / source rest) already converts the delta. Normalizing
+  // the track first would double-shrink and collapse the hips.
   const srcAction = srcMixer.clipAction(entry.clip);
   srcAction.play();
   const dur = entry.clip.duration;
@@ -192,10 +230,18 @@ export function scaleClipHipsForModel(THREE, clip, model) {
   const track = clip.tracks.find(t =>
     /(^|:|mixamorig)hips\.position$/i.test(t.name) && t.values && t.values.length >= 3);
   if (!track || bindY < 1e-6) return clip;
-  const restY = Math.abs(track.values[1]);
-  if (restY < 1e-6) return clip;
-  const ratio = bindY / restY;
-  if (ratio > 0.5 && ratio < 2) return clip;
+  let yMax = -Infinity;
+  for (let i = 1; i < track.values.length; i += 3)
+    if (track.values[i] > yMax) yMax = track.values[i];
+  // Fixed unit factors, never first-frame anchoring: a kneel/crouch-first
+  // clip anchored on frame 1 floats when it stands. Cm clip (Dec 27/28
+  // set, standing Hips ~41.586) onto any model: scale so standing lands
+  // on the model's bind height. Metre clip onto a cm model: scale by
+  // bind/0.538 (the repo standing height), same reasoning.
+  let ratio;
+  if (yMax > 3 && yMax < 60) ratio = bindY / CM_CLIP_STAND_Y;
+  else if (bindY > 3 && yMax > 0 && yMax < 3) ratio = bindY / REPO_STAND_HIPS_Y;
+  else return clip;
   const tracks = clip.tracks.map(t => {
     const nt = t.clone();
     if (/(^|:|mixamorig)hips\.position$/i.test(t.name) && nt.values)

@@ -1223,24 +1223,24 @@ const mxCmClips = new Set(); // keys authored in centimetres (see normalizeCmCli
 // the loader leaves Hips ~77x too big. Mixamo terrorists survived via
 // scaleClipHipsForModel's first-frame anchor, but Tripo shoppers were
 // flung out of the mall (praying huddles included). Normalize at load
-// like the viewer/menu: anchor the clip's highest Hips height (full
-// standing extension) to the standard 0.538 and scale the deviation
-// by the unit factor, so kneels keep their drop. charClip then scales
-// cm clips to each Mixamo model's own bind Hips height.
+// with the FIXED unit factor 0.538/41.586 (the set's standing Hips
+// height), so kneel/crouch-only clips keep their low hips instead of
+// floating at standing height. charClip then scales cm clips to each
+// Mixamo model's own bind Hips height.
 function normalizeCmClip(clip) {
   const track = clip.tracks.find((t) => /hips\.position$/i.test(t.name) && t.values && t.values.length >= 3);
   if (!track) return clip;
   let yMax = -Infinity;
   for (let i = 1; i < track.values.length; i += 3) if (track.values[i] > yMax) yMax = track.values[i];
-  if (!(yMax > 3)) return clip;
-  const unit = 0.538 / yMax;
+  if (!(yMax > 3 && yMax < 60)) return clip;
+  const unit = 0.538 / 41.586;
   const tracks = clip.tracks.map((t) => {
     const nt = t.clone();
     if (/hips\.position$/i.test(t.name) && nt.values) {
       const x0 = nt.values[0] * unit, z0 = nt.values[2] * unit;
       for (let i = 0; i + 2 < nt.values.length; i += 3) {
         nt.values[i] = x0;
-        nt.values[i + 1] = 0.538 + (nt.values[i + 1] - yMax) * unit;
+        nt.values[i + 1] = nt.values[i + 1] * unit;
         nt.values[i + 2] = z0;
       }
     }

@@ -227,7 +227,15 @@ function processClip(clip, model) {
     let bindY = 0;
     model.traverse((o) => { if (o.isBone && boneKey(o.name) === rootKey) bindY = o.position.y; });
     const hips = clip.tracks.find((t) => boneKey(t.name) === rootKey && t.name.endsWith('.position'));
-    if (bindY > 0 && hips && hips.values.length >= 3 && hips.values[1] / bindY > 5) unitScale = bindY / hips.values[1];
+    if (bindY > 0 && hips && hips.values.length >= 3) {
+      let yMax = -Infinity;
+      for (let i = 1; i < hips.values.length; i += 3)
+        if (hips.values[i] > yMax) yMax = hips.values[i];
+      // Dec 27/28 cm set: fixed unit factor (standing Hips ~41.586);
+      // true-cm Drive clips (Melee_Hook) keep the first-frame anchor.
+      if (yMax > 3 && yMax < 60) unitScale = bindY / 41.586;
+      else if (hips.values[1] / bindY > 5) unitScale = bindY / hips.values[1];
+    }
   }
   const tracks = clip.tracks.map((t) => {
     const nt = t.clone();

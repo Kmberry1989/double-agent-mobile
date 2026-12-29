@@ -512,7 +512,16 @@ function processClip(clip, model){
     const hipsTrack = clip.tracks.find((t)=> boneKey(t.name) === root && t.name.endsWith('.position'));
     if (bindHipsY > 0 && hipsTrack && hipsTrack.values && hipsTrack.values.length >= 3) {
       const restY = hipsTrack.values[1];
-      if (restY > 0 && restY / bindHipsY > 5) unitScale = bindHipsY / restY;
+      let yMax = -Infinity;
+      for (let i = 1; i < hipsTrack.values.length; i += 3)
+        if (hipsTrack.values[i] > yMax) yMax = hipsTrack.values[i];
+      // Dec 27/28 cm set (standing Hips ~41.586): FIXED unit factor, so
+      // crouch/kneel-only clips (Ninja_Idle_2, Kneeling_Pointing) keep
+      // their low hips instead of floating at standing height, and
+      // kneel-first clips don't float when they stand. True-cm Drive
+      // clips (Melee_Hook, yMax ~96) keep the first-frame anchor.
+      if (yMax > 3 && yMax < 60) unitScale = bindHipsY / 41.586;
+      else if (restY > 0 && restY / bindHipsY > 5) unitScale = bindHipsY / restY;
     }
   }
   const tracks = clip.tracks.map((t)=>{
