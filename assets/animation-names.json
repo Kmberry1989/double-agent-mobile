@@ -1,7 +1,7 @@
 {
   "version": 1,
   "convention": "assets/animations/NAMING.md",
-  "generated": "2026-12-27",
+  "generated": "2026-12-28",
   "naming": "<Action>_<Equip>_[<Modifier>_]<Direction|Position>[_<Variant>].fbx \u2014 see NAMING.md",
   "missing": [],
   "slots": {
@@ -1253,12 +1253,14 @@
     },
     "Hostage_Situation_Idle_Hostage": {
       "file": "Hostage_Situation_Idle_Hostage.fbx",
-      "category": "Unwired gestures & dance",
+      "category": "Hostage (2026-12-28)",
       "slot": null,
       "slotType": null,
-      "status": "unwired",
-      "note": "",
-      "previousNames": []
+      "status": "wired",
+      "note": "Re-supplied by Kyle 2026-12-28 as 'Hostage_Situation_Idle_-_Hostage.fbx' (same 5.0s clip; repo copy kept). Mall hostage pair: held shopper's idle.",
+      "previousNames": [
+        "Hostage_Situation_Idle_-_Hostage.fbx"
+      ]
     },
     "Idle_Crouching": {
       "file": "Idle_Crouching.fbx",
@@ -3430,7 +3432,7 @@
       "slot": null,
       "slotType": null,
       "status": "wired",
-      "note": "Uploaded by Kyle 2026-12-27 as 'Idle Transition.fbx'; 2.87s.",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Idle Transition.fbx'; 2.87s. Re-supplied 2026-12-28 (identical motion). Wired: mall freed-hostage bridge into huddle; courtyard guard ambient; menu heroes.",
       "previousNames": [
         "Idle Transition.fbx"
       ]
@@ -3595,7 +3597,7 @@
       "slot": null,
       "slotType": null,
       "status": "wired",
-      "note": "Uploaded by Kyle 2026-12-27 as 'Offensive Idle.fbx'; 10.57s.",
+      "note": "Uploaded by Kyle 2026-12-27 as 'Offensive Idle.fbx'; 10.57s. Re-supplied 2026-12-28 (identical motion). Wired: mall terrorists' guard stance + hostage holder after release; theater stance.",
       "previousNames": [
         "Offensive Idle.fbx"
       ]
@@ -3928,6 +3930,39 @@
       "note": "Uploaded by Kyle 2026-12-27 as 'weight shift.fbx'; 9.37s.",
       "previousNames": [
         "weight shift.fbx"
+      ]
+    },
+    "Taken_Hostage_Victim": {
+      "file": "Taken_Hostage_Victim.fbx",
+      "category": "Hostage (2026-12-28)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-28 as 'Taken_Hostage_-_Victim.fbx'; 2.17s. Mall hostage pair: plays once on the held shopper at mission start, into Hostage_Situation_Idle_Hostage.",
+      "previousNames": [
+        "Taken_Hostage_-_Victim.fbx"
+      ]
+    },
+    "Hostage_Situation_Idle_Villain": {
+      "file": "Hostage_Situation_Idle_Villain.fbx",
+      "category": "Hostage (2026-12-28)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-28 as 'Hostage_Situation_Idle_-_Villain.fbx'; 5.0s loop. Mall hostage pair: the holding terrorist's idle.",
+      "previousNames": [
+        "Hostage_Situation_Idle_-_Villain.fbx"
+      ]
+    },
+    "Release_Hostage_Villain": {
+      "file": "Release_Hostage_Villain.fbx",
+      "category": "Hostage (2026-12-28)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-28 as 'Release_Hostage_-_Villain.fbx'; 3.07s. Mall hostage pair: holder releases the shopper when the player closes in, then Offensive_Idle.",
+      "previousNames": [
+        "Release_Hostage_-_Villain.fbx"
       ]
     }
   }

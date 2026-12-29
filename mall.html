@@ -1217,6 +1217,37 @@ function modelBoneSet(model) {
 // playNpcClip falls back — nothing crashes.
 const mxClips = {};
 const mxClipEntries = {}; // key -> {scene, clip} raw load, for snake-rig retarget
+const mxCmClips = new Set(); // keys authored in centimetres (see normalizeCmClip)
+// Centimetre-authored clips (Dec 27 ambient set + Dec 28 hostage set:
+// Hips Y ~40 instead of ~0.54) declare a different FBX unit scale, so
+// the loader leaves Hips ~77x too big. Mixamo terrorists survived via
+// scaleClipHipsForModel's first-frame anchor, but Tripo shoppers were
+// flung out of the mall (praying huddles included). Normalize at load
+// like the viewer/menu: anchor the clip's highest Hips height (full
+// standing extension) to the standard 0.538 and scale the deviation
+// by the unit factor, so kneels keep their drop. charClip then scales
+// cm clips to each Mixamo model's own bind Hips height.
+function normalizeCmClip(clip) {
+  const track = clip.tracks.find((t) => /hips\.position$/i.test(t.name) && t.values && t.values.length >= 3);
+  if (!track) return clip;
+  let yMax = -Infinity;
+  for (let i = 1; i < track.values.length; i += 3) if (track.values[i] > yMax) yMax = track.values[i];
+  if (!(yMax > 3)) return clip;
+  const unit = 0.538 / yMax;
+  const tracks = clip.tracks.map((t) => {
+    const nt = t.clone();
+    if (/hips\.position$/i.test(t.name) && nt.values) {
+      const x0 = nt.values[0] * unit, z0 = nt.values[2] * unit;
+      for (let i = 0; i + 2 < nt.values.length; i += 3) {
+        nt.values[i] = x0;
+        nt.values[i + 1] = 0.538 + (nt.values[i + 1] - yMax) * unit;
+        nt.values[i + 2] = z0;
+      }
+    }
+    return nt;
+  });
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
 [['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'],
  ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'],
  ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx'],
@@ -1242,12 +1273,20 @@ const mxClipEntries = {}; // key -> {scene, clip} raw load, for snake-rig retarg
  ['wallJump', 'Jump_From_Wall.fbx'], ['dropFree', 'Drop_To_Freehang.fbx'],
  // Ambient set (Kyle, 2026-12-27): hostages pray, terrorists idle off-duty at patrol pauses.
  ['pray1', 'Praying.fbx'], ['pray2', 'Praying_2.fbx'], ['pray3', 'Praying_3.fbx'],
+ ['hostageTaken', 'Taken_Hostage_Victim.fbx'], ['hostageIdle', 'Hostage_Situation_Idle_Hostage.fbx'],
+ ['villainIdle', 'Hostage_Situation_Idle_Villain.fbx'], ['villainRelease', 'Release_Hostage_Villain.fbx'],
+ ['offensiveIdle', 'Offensive_Idle.fbx'], ['idleTransition', 'Idle_Transition.fbx'],
  ['ambYawn', 'Yawn_2.fbx'], ['ambStretch', 'Arm_Stretching.fbx'], ['ambTablet', 'Standing_Using_Touchscreen_Tablet.fbx'],
  ['ambLooking', 'Looking.fbx'], ['ambNeck', 'Neck_Stretching.fbx'], ['ambSmoke', 'Smoking.fbx'],
  ['climbTop', 'Climbing_To_Top.fbx'], ['land', 'Landing.fbx']].forEach(([key, file]) => {
   fbxLoader.load('assets/animations/' + file, (obj) => {
     const raw = (obj.animations && obj.animations[0]) ? obj.animations[0] : null;
-    if (raw) { mxClipEntries[key] = { scene: obj, clip: raw }; mxClips[key] = stripRootTravel(raw); }
+    if (raw) {
+      mxClipEntries[key] = { scene: obj, clip: raw };
+      const norm = normalizeCmClip(raw);
+      if (norm !== raw) mxCmClips.add(key);
+      mxClips[key] = stripRootTravel(norm);
+    }
   }, undefined, () => {});
 });
 function charClip(char, key) {
@@ -1264,7 +1303,26 @@ function charClip(char, key) {
   }
   if (char.isTripo) return char._tripoClips[key] || (char._tripoClips[key] = convertClipForTripo(mxClips[key], char.model));
   char._scaledClips = char._scaledClips || {};
-  if (!char._scaledClips[key]) char._scaledClips[key] = scaleClipHipsForModel(THREE, mxClips[key], char.model);
+  if (!char._scaledClips[key]) {
+    char._scaledClips[key] = scaleClipHipsForModel(THREE, mxClips[key], char.model);
+    // cm clips were normalized to the standard 0.538 Hips anchor;
+    // scale to this model's own bind Hips height so feet stay planted.
+    if (mxCmClips.has(key) && char._scaledClips[key] === mxClips[key]) {
+      let hips = null;
+      char.model.traverse((o) => { if (!hips && o.isBone && /hips$/i.test(o.name || '')) hips = o; });
+      const bindY = hips ? Math.abs(hips.position.y) : 0;
+      if (bindY > 0.1 && Math.abs(bindY / 0.538 - 1) > 0.02) {
+        const f = bindY / 0.538;
+        const tracks = mxClips[key].tracks.map((t) => {
+          const nt = t.clone();
+          if (/hips\.position$/i.test(t.name) && nt.values)
+            for (let i = 0; i < nt.values.length; i++) nt.values[i] *= f;
+          return nt;
+        });
+        char._scaledClips[key] = new THREE.AnimationClip(mxClips[key].name + '_cmScaled', mxClips[key].duration, tracks);
+      }
+    }
+  }
   return char._scaledClips[key];
 }
 function setupCharRig(char, file, obj) {
@@ -1672,7 +1730,7 @@ function registerHitMeshes(npc, root) {
 // 2-3, not wandering the mall (see updatePatroller). The huddles keep
 // 2 m clear of the bombs and stay off the terrorist patrol lanes.
 const SHOPPER_ROSTER = [
-  { file: 'shopper1.glb', spot: [-12, 36] },
+  { file: 'shopper1.glb', spot: [-12.2, 32.45], hostagePair: true }, // held by santa (below)
   { file: 'shopper2.glb', spot: [-9, 40.5] },
   { file: 'shopper3.glb', spot: [-15, 40.5] },
   { file: 'shopper4.glb', spot: [15, 48] },
@@ -1693,7 +1751,8 @@ function makeShopper(spec, idx) {
   const npc = {
     kind: 'shopper', file: spec.file, outer, inner,
     model: null, mixer: null, isTripo: true, _cur: null, _tripoClips: {},
-    hostageClip: HOSTAGE_CLIP_KEYS[idx % HOSTAGE_CLIP_KEYS.length],
+    hostageClip: spec.hostagePair ? 'pray1' : HOSTAGE_CLIP_KEYS[idx % HOSTAGE_CLIP_KEYS.length],
+    hostagePair: !!spec.hostagePair, pairState: spec.hostagePair ? 'held' : null,
     speed: 0, waypoints: [[spec.spot[0], spec.spot[1]]], pauses: [0],
     wpIdx: 0, wpDir: 1, pauseT: 0, stopped: false, fallT: 0, animOk: false,
   };
@@ -1710,7 +1769,7 @@ function makeShopper(spec, idx) {
   npcs.push(npc);
   return npc;
 }
-SHOPPER_ROSTER.forEach((spec, i) => makeShopper(spec, i));
+SHOPPER_ROSTER.forEach((spec, i) => { const n = makeShopper(spec, i); if (spec.hostagePair) n.outer.rotation.y = 0; });
 // Terrorists: 5 real enemy FBXs in Christmas disguises. They patrol /
 // stand guard near the bombs. They do not attack. Shooting one stops it
 // (same tip-over/sink/fade outcome as the Halloween shoot). The elf
@@ -1724,7 +1783,7 @@ SHOPPER_ROSTER.forEach((spec, i) => makeShopper(spec, i));
 // patrols the food-court lane; the lights patrols the west side at
 // x=-7 (moved off x=-5 so it does not walk through the huddle).
 const TERRORIST_ROSTER = [
-  { file: 'enemy-santa.fbx', speed: 1.4, guardClip: 'aimPistol', waypoints: [[-12, 30], [9, -9], [-9, -9], [-9, 9]], pauses: [4, 1, 1, 1] },
+  { file: 'enemy-santa.fbx', speed: 1.4, guardClip: 'aimPistol', holder: true, waypoints: [[-12, 31.8]], pauses: [4] }, // holds shopper1 hostage
   { file: 'enemy-elf.fbx', speed: 1.4, y: UPPER_Y_W, guardClip: 'aimGun', waypoints: [[-30, -12], [-45, -18], [-45, -30]], pauses: [4, 2, 2] },
   { file: 'enemy-reindeer.fbx', speed: 1.4, guardClip: 'gunHold', waypoints: [[12, 42], [45, 18], [45, 30]], pauses: [4, 2, 2] },
   { file: 'enemy-xmassweater.fbx', speed: 1.5, guardClip: 'aimPistol', waypoints: [[18, -30], [-24, -66], [24, -66]], pauses: [4, 1, 1] },
@@ -1740,6 +1799,7 @@ function makeTerrorist(spec) {
     kind: 'terrorist', file: spec.file, outer, inner,
     model: null, mixer: null, isTripo: false, _cur: null, _tripoClips: {},
     speed: spec.speed, guardClip: spec.guardClip, waypoints: spec.waypoints, pauses: spec.pauses,
+    holder: !!spec.holder, pairState: spec.holder ? 'held' : null,
     wpIdx: 1, wpDir: 1, pauseT: 0, stopped: false, fallT: 0, animOk: false,
   };
   fbxLoader.load('assets/characters/' + spec.file, (obj) => {
@@ -1755,7 +1815,7 @@ function makeTerrorist(spec) {
   npcs.push(npc);
   return npc;
 }
-TERRORIST_ROSTER.forEach((spec) => makeTerrorist(spec));
+TERRORIST_ROSTER.forEach((spec) => { const n = makeTerrorist(spec); if (spec.holder) n.outer.rotation.y = Math.PI; });
 
 // ---- NPC movement ----
 function faceToward(npc, dx, dz, dt) {
@@ -1780,6 +1840,70 @@ function playNpcClip(npc, key, fallback) {
   const k = mxClips[key] ? key : (fallback && mxClips[fallback] ? fallback : 'idle');
   playCharClip(npc, k);
 }
+// Hostage pair (Kyle, 2026-12-28): santa holds shopper1 at (-12,32),
+// both facing the player's approach from the south entrance. The
+// victim's Taken_Hostage_Victim plays once when the player first gets
+// within 30 m, then both loop their Hostage_Situation_Idle clips.
+// When the player closes within 7 m the holder plays
+// Release_Hostage_Villain and settles into Offensive_Idle (still a
+// live terrorist — objectives/difficulty unchanged); the freed
+// shopper bridges through Idle_Transition into her huddle clip. If
+// the holder is shot first he falls as normal (no release clip on a
+// corpse) and she is freed the same way. No fail state; auto-lock
+// already never targets shoppers.
+function playNpcOnce(npc, key) {
+  if (!npc.mixer || !mxClips[key]) return false;
+  if (!npc.animOk) { if (!clipsFitModel(npc.model)) return false; npc.animOk = true; }
+  playCharClipOnce(npc, key);
+  return true;
+}
+function pairNpc(kind) { return npcs.find((n) => kind === 'holder' ? n.holder : n.hostagePair); }
+function freeHostage() {
+  const shopper = pairNpc('shopper');
+  if (!shopper || shopper.pairState === 'free') return;
+  shopper.pairState = 'freeing';
+  shopper._freeUntil = performance.now() + 2900;
+  playNpcOnce(shopper, 'idleTransition');
+}
+function updateHostagePair(npc) {
+  const shopper = pairNpc('shopper'), holder = pairNpc('holder');
+  if (!shopper || !holder) return false;
+  const dPlayer = Math.hypot(player.position.x - holder.outer.position.x, player.position.z - holder.outer.position.z);
+  if (npc === shopper) {
+    if (shopper.pairState === 'held') {
+      if (!shopper._takenPlayed && dPlayer < 30 && playNpcOnce(shopper, 'hostageTaken')) {
+        shopper._takenPlayed = true;
+        shopper._takenUntil = performance.now() + 2200;
+      } else if (!shopper._takenUntil || performance.now() > shopper._takenUntil) {
+        playNpcClip(shopper, 'hostageIdle', 'crouch');
+      }
+      return true;
+    }
+    if (shopper.pairState === 'freeing') {
+      if (performance.now() > (shopper._freeUntil || 0)) shopper.pairState = 'free';
+      return true;
+    }
+    return false; // free: normal huddle clip below
+  }
+  if (npc === holder) {
+    if (holder.pairState === 'held') {
+      if (!dmAnyMode && dPlayer < 7 && Math.abs(player.position.y - holder.outer.position.y) < 2) {
+        holder.pairState = 'releasing';
+        holder._releaseUntil = performance.now() + 3100;
+        playNpcOnce(holder, 'villainRelease');
+        freeHostage();
+      } else {
+        playNpcClip(holder, 'villainIdle', 'aimPistol');
+      }
+      return true;
+    }
+    if (holder.pairState === 'releasing' && performance.now() < (holder._releaseUntil || 0)) return true;
+    holder.pairState = 'released';
+    playNpcClip(holder, 'offensiveIdle', 'aimPistol');
+    return true;
+  }
+  return false;
+}
 // Patrol: ping-pong between waypoints, pausing at each. Hostages do
 // not patrol at all — they crouch/kneel in place, cowering.
 // Terrorists guard (paused at a waypoint) with their weapon raised
@@ -1787,9 +1911,11 @@ function playNpcClip(npc, key, fallback) {
 function updatePatroller(npc, dt) {
   if (npc.stopped) return;
   if (npc.kind === 'shopper') {
+    if (npc.hostagePair && updateHostagePair(npc)) return;
     playNpcClip(npc, npc.hostageClip || 'crouch', 'idle');
     return;
   }
+  if (npc.holder && updateHostagePair(npc)) return;
   if (npc.pauseT > 0) {
     npc.pauseT -= dt;
     // Off-duty moment at a patrol pause (Kyle, 2026-12-27): sometimes
@@ -1797,7 +1923,7 @@ function updatePatroller(npc, dt) {
     // terrorists have no sensing/alarm system to blind.
     if (npc.ambientKey && npc.ambientT > 0){ npc.ambientT -= dt; playNpcClip(npc, npc.ambientKey, 'idle'); return; }
     if (npc.pauseT > 1.2 && Math.random() < 0.25 * dt){
-      npc.ambientKey = ['ambYawn','ambStretch','ambTablet','ambLooking','ambNeck','ambSmoke'][Math.floor(Math.random()*6)];
+      npc.ambientKey = ['ambYawn','ambStretch','ambTablet','ambLooking','ambNeck','ambSmoke','offensiveIdle'][Math.floor(Math.random()*7)];
       npc.ambientT = Math.min(npc.pauseT, 5);
       playNpcClip(npc, npc.ambientKey, 'idle'); return;
     }
@@ -1889,6 +2015,8 @@ function nearestLiveBomb() {
 }
 function stopTerrorist(npc, hit=null, dir=null, isHeadshot=false, countMission=true) {
   npc.stopped = true; npc.fallT = 0; playCharClipOnce(npc, 'death');
+  if (npc.holder) freeHostage();
+  if (npc.hostagePair) { const h = pairNpc('holder'); if (h && h.pairState === 'held') h.pairState = 'released'; }
   const shotDir = dir ? dir.clone().normalize() : new THREE.Vector3(0,0,1);
   npc.impactVel = shotDir.clone().setY(0).normalize().multiplyScalar(1.25);
   const facing = new THREE.Vector3(Math.sin(npc.outer.rotation.y),0,Math.cos(npc.outer.rotation.y));
@@ -3799,6 +3927,7 @@ if (new URLSearchParams(location.search).has('test')) {
     get aiming() { return aiming; }, refreshAim, equippedWeaponName, equippedWeaponFile,
     get playerWeaponPivot() { return playerWeaponPivot; },
     get autolockTarget() { return autolockTarget; }, updateAutoLock, updateLaserDot, laserDot,
+    get yaw() { return yaw; }, set yaw(v) { yaw = v; modelYaw = v; }, stopTerrorist,
   };
 }
 animate();
