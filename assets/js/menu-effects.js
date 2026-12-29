@@ -82,9 +82,11 @@ const dracoLoader=new DRACOLoader();
 dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
 loader.setDRACOLoader(dracoLoader);
 
-// Full-page character tableau. The menu uses the existing story models,
-// arranged as a quiet two-shot in a deep, shadowed 3D space. Model loading
-// is independent so a missing character never blocks mission navigation.
+// Full-page character tableau (Kyle, 2026-12-28): Kyle and Rochelle
+// stand back to back in a held pose — no gesture cycling — while the
+// camera orbits them in closeup against a psychedelic shifting
+// animated background. Model loading is independent so a missing
+// character never blocks mission navigation.
 const heroRenderer=new THREE.WebGLRenderer({canvas:heroCanvas,alpha:true,antialias:true,powerPreference:'low-power'});
 heroRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
 heroRenderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -93,17 +95,19 @@ heroRenderer.toneMappingExposure=1.12;
 heroRenderer.shadowMap.enabled=true;heroRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const heroScene=new THREE.Scene();
 heroScene.background=null;
-heroScene.fog=new THREE.FogExp2(0x080b12,0.026);
-const heroCamera=new THREE.PerspectiveCamera(34,1,.1,40);
-const heroOffset=3.2;
-heroCamera.position.set(heroOffset,2.35,9.3);heroCamera.lookAt(heroOffset,2.0,0);
+const heroCamera=new THREE.PerspectiveCamera(34,1,.1,60);
+const heroOffset=3.2; // heroes stand right of the title/cards on desktop
+const HERO_CENTER=new THREE.Vector3(heroOffset,2.55,0);
 heroScene.add(new THREE.HemisphereLight(0xbfd2ee,0x2a2f3a,2.4));
 heroScene.add(new THREE.AmbientLight(0x8fa3c4,.65));
-// Camera fill so faces/outfits read at every point of the pan/zoom.
-const heroFill=new THREE.DirectionalLight(0xfff1dd,1.35);heroFill.position.set(heroOffset-2,3.2,9);heroScene.add(heroFill);
-// Face lights: warm on Kyle, cool on Rochelle.
+// Camera fill follows the orbit so the camera-facing side always
+// reads — faces/outfits stay bright at every point of the circle.
+const heroFill=new THREE.DirectionalLight(0xfff1dd,1.5);
+heroFill.target.position.copy(HERO_CENTER);
+heroScene.add(heroFill);heroScene.add(heroFill.target);
+// Face lights: warm on Kyle's side, cool on Rochelle's.
 const heroFaceKyle=new THREE.PointLight(0xffd9a8,16,7,1.6);heroFaceKyle.position.set(heroOffset-1.7,2.6,2.6);heroScene.add(heroFaceKyle);
-const heroFaceRochelle=new THREE.PointLight(0xbcd4ff,16,7,1.6);heroFaceRochelle.position.set(heroOffset+1.7,2.6,2.6);heroScene.add(heroFaceRochelle);
+const heroFaceRochelle=new THREE.PointLight(0xbcd4ff,16,7,1.6);heroFaceRochelle.position.set(heroOffset+1.7,2.6,-2.6);heroScene.add(heroFaceRochelle);
 function makeHeroSpot(color, x, z, targetX, targetY, targetZ, intensity){
   const target=new THREE.Object3D();target.position.set(targetX,targetY,targetZ);heroScene.add(target);
   const spot=new THREE.SpotLight(color,intensity,15,.48,.72,1.2);
@@ -111,105 +115,105 @@ function makeHeroSpot(color, x, z, targetX, targetY, targetZ, intensity){
   spot.shadow.mapSize.set(512,512);spot.shadow.camera.near=.35;spot.shadow.camera.far=16;
   spot.shadow.bias=-.00035;spot.shadow.normalBias=.035;spot.shadow.radius=5;
   heroScene.add(spot);
-  // A faint cone makes the focused pool legible in the dark set without
-  // washing the title or the models out.
+  // A faint cone makes the focused pool legible without washing the
+  // title or the models out.
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.07,1.45,6.3,32,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.045,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
   const source=new THREE.Vector3(x,7.4,z),destination=new THREE.Vector3(targetX,targetY,targetZ),axis=destination.clone().sub(source);
   beam.position.copy(source).add(destination).multiplyScalar(.5);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());heroScene.add(beam);
   return {spot,beam};
 }
-const heroWarmSpot=makeHeroSpot(0xffd29a,heroOffset-1.55,2.1,heroOffset-.85,1.55,0,46);
-const heroCoolSpot=makeHeroSpot(0x9ab9f1,heroOffset+1.8,-1.1,heroOffset+.95,1.65,-.1,36);
+const heroWarmSpot=makeHeroSpot(0xffd29a,heroOffset-1.55,2.1,heroOffset-.45,1.55,.1,46);
+const heroCoolSpot=makeHeroSpot(0x9ab9f1,heroOffset+1.8,-1.1,heroOffset+.45,1.65,-.1,36);
 const heroKey=new THREE.DirectionalLight(0xe5d4b3,3.4);heroKey.position.set(heroOffset-1.2,7,5);heroScene.add(heroKey);
 const heroRim=new THREE.DirectionalLight(0x6f93c4,5.2);heroRim.position.set(heroOffset+1.3,4,-4);heroScene.add(heroRim);
+// Accent practicals — their colors drift with the psychedelic cycle.
 const heroWarm=new THREE.PointLight(0xd39155,58,13,2);heroWarm.position.set(heroOffset-2.1,2.4,2);heroScene.add(heroWarm);
 const heroCold=new THREE.PointLight(0x4a6ea8,62,15,2);heroCold.position.set(heroOffset+1.1,3,-2);heroScene.add(heroCold);
-const heroRing=new THREE.Mesh(new THREE.TorusGeometry(3.12,.018,8,80),new THREE.MeshBasicMaterial({color:0x976b37,transparent:true,opacity:.48}));heroRing.rotation.x=Math.PI/2;heroRing.position.set(heroOffset,.03,0);heroScene.add(heroRing);
-// Mission-location backdrops (Kyle, 2026-12-27): the menu background
-// fades gently between locations from the missions — courtyard, Kai
-// helipad, ballroom, theater, mall, Halloween — built from the levels'
-// own textures on a curved cyclorama + floor. Two layers crossfade;
-// textures lazy-load after first paint so the menu opens fast. The old
-// 16 MB ballroom-stage GLB and panel wall are gone ("background's crazy").
-const MENU_LOCATIONS=[
-  {name:'Courtyard',wall:'assets/textures/walls/wall_metal_cladding_sage_green_corrugated_1024.webp',wallRepeat:[7,2],floor:'assets/textures/ground/ground_concrete_slab_1024.webp',floorRepeat:9,fog:0x0a0f14,warm:0xd39155,cold:0x4a6ea8,tint:.82},
-  {name:'Kai helipad',wall:'assets/textures/theater/theater_backdrop_dusk_skyline.webp',wallRepeat:[2,1],floor:'assets/textures/ground/ground_asphalt_tire_marks_oil_stains_1024.webp',floorRepeat:8,fog:0x0b1018,warm:0xc7d4e8,cold:0x3d5a86,tint:.9},
-  {name:'Ballroom',wall:'assets/textures/ballroom/ballroom_wall_damask_burgundy_gold_1024.webp',wallRepeat:[6,2],floor:'assets/textures/ballroom/ballroom_floor_polished_wood_honey_brown_1024.webp',floorRepeat:7,fog:0x140a0e,warm:0xe0a458,cold:0x7a4a5e,tint:.78},
-  {name:'Theater',wall:'assets/textures/theater/theater_red_velvet_curtain_1024.webp',wallRepeat:[6,2],floor:'assets/textures/theater/theater_stage_wood_floor_1024.webp',floorRepeat:7,fog:0x120608,warm:0xd98a4a,cold:0x5e3a4a,tint:.85},
-  {name:'Mall',wall:'assets/textures/mall-sunset-skybox.jpg',wallRepeat:[2,1],floor:'assets/textures/ballroom/ballroom_floor_herringbone_marble_border_1024.webp',floorRepeat:8,fog:0x14100c,warm:0xe8b06a,cold:0x6a7a9e,tint:.88},
-  {name:'Halloween',wall:'assets/textures/exterior/exterior_mansion_facade_windows_1024.webp',wallRepeat:[4,2],floor:'assets/textures/exterior/exterior_drive_cobblestone_1024.webp',floorRepeat:9,fog:0x0a0d12,warm:0xd88a3a,cold:0x3a4a6e,tint:.8},
-];
-const MENU_BACKDROP_HOLD=9, MENU_BACKDROP_FADE=2.8;
-const backdropLayers=[];
-for(let i=0;i<2;i++){
-  const wall=new THREE.Mesh(
-    new THREE.CylinderGeometry(15,15,12.5,48,1,true),
-    new THREE.MeshBasicMaterial({transparent:true,opacity:i===0?1:0,side:THREE.BackSide,fog:false,depthWrite:false}));
-  wall.position.set(heroOffset,4.4,0);wall.renderOrder=-2;wall.frustumCulled=false;heroScene.add(wall);
-  const floor=new THREE.Mesh(
-    new THREE.CircleGeometry(15,48),
-    new THREE.MeshStandardMaterial({transparent:true,opacity:i===0?1:0,roughness:.85,metalness:.05,depthWrite:false}));
-  floor.rotation.x=-Math.PI/2;floor.position.set(heroOffset,0,0);floor.receiveShadow=true;floor.renderOrder=-1;floor.frustumCulled=false;heroScene.add(floor);
-  backdropLayers.push({wall,floor,loc:-1});
-}
-const backdropTexLoader=new THREE.TextureLoader();
-const backdropLoaded=MENU_LOCATIONS.map(()=>null);
-function loadBackdropLocation(index,done){
-  if(backdropLoaded[index]){done&&done();return;}
-  const loc=MENU_LOCATIONS[index];let pending=2;const entry={};
-  const finish=()=>{if(--pending===0){backdropLoaded[index]=entry;done&&done();}};
-  const prep=(tex,repeat)=>{tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(repeat[0]??repeat,repeat[1]??repeat);tex.anisotropy=4;return tex;};
-  backdropTexLoader.load(loc.wall,(t)=>{entry.wall=prep(t,loc.wallRepeat);finish();},undefined,finish);
-  backdropTexLoader.load(loc.floor,(t)=>{entry.floor=prep(t,[loc.floorRepeat,loc.floorRepeat]);finish();},undefined,finish);
-}
-function applyBackdropLayer(layer,index){
-  const loc=MENU_LOCATIONS[index],entry=backdropLoaded[index];if(!entry)return false;
-  if(entry.wall){layer.wall.material.map=entry.wall;layer.wall.material.color.setScalar(loc.tint);layer.wall.material.needsUpdate=true;}
-  if(entry.floor){layer.floor.material.map=entry.floor;layer.floor.material.color.setScalar(Math.min(1,loc.tint+.12));layer.floor.material.needsUpdate=true;}
-  layer.loc=index;return true;
-}
-let backdropCurrent=0,backdropNext=-1,backdropT=0,backdropFading=false;
-loadBackdropLocation(0,()=>{
-  applyBackdropLayer(backdropLayers[0],0);
-  heroScene.fog.color.setHex(MENU_LOCATIONS[0].fog);
-  // Lazy-load the rest one at a time after first paint.
-  let i=1;const chain=()=>{if(i<MENU_LOCATIONS.length)loadBackdropLocation(i++,chain);};
-  setTimeout(chain,600);
-});
-const _fogA=new THREE.Color(),_fogB=new THREE.Color(),_warmA=new THREE.Color(),_warmB=new THREE.Color(),_coldA=new THREE.Color(),_coldB=new THREE.Color();
-function updateBackdrop(dt){
-  if(reducedMotion)return; // static first location
-  backdropT+=dt;
-  if(!backdropFading){
-    if(backdropT<MENU_BACKDROP_HOLD)return;
-    const next=(backdropCurrent+1)%MENU_LOCATIONS.length;
-    if(!backdropLoaded[next])return; // wait for its textures
-    backdropNext=next;backdropFading=true;backdropT=0;
-    applyBackdropLayer(backdropLayers[1],next);
-    const a=MENU_LOCATIONS[backdropCurrent],b=MENU_LOCATIONS[next];
-    _fogA.setHex(a.fog);_fogB.setHex(b.fog);_warmA.setHex(a.warm);_warmB.setHex(b.warm);_coldA.setHex(a.cold);_coldB.setHex(b.cold);
-    return;
+const heroRing=new THREE.Mesh(new THREE.TorusGeometry(2.1,.018,8,80),new THREE.MeshBasicMaterial({color:0x976b37,transparent:true,opacity:.48}));heroRing.rotation.x=Math.PI/2;heroRing.position.set(heroOffset,.03,0);heroScene.add(heroRing);
+
+// Psychedelic shifting background (Kyle, 2026-12-28): one procedural
+// shader on a curved cyclorama + floor — domain-warped plasma flowing
+// through a spy-noir palette (deep purple, magenta, teal, gold).
+// Smooth continuous shifts only, no strobe; luminance is held down
+// so the heroes' silhouettes and lit faces pop against it.
+// Reduced motion gets the same field frozen.
+const PSYCHE_UNIFORMS={uTime:{value:0},uFloor:{value:0}};
+const psycheVertex=`
+  varying vec3 vWorld;
+  void main(){
+    vec4 wp=modelMatrix*vec4(position,1.0);
+    vWorld=wp.xyz;
+    gl_Position=projectionMatrix*viewMatrix*wp;
+  }`;
+const psycheFragment=`
+  precision highp float;
+  varying vec3 vWorld;
+  uniform float uTime;
+  uniform float uFloor;
+  vec3 palette(float t){
+    // Cosine palette tuned to deep purple -> magenta -> teal -> gold.
+    vec3 a=vec3(0.30,0.16,0.38);
+    vec3 b=vec3(0.42,0.30,0.40);
+    vec3 c=vec3(1.0,0.85,0.65);
+    vec3 d=vec3(0.75,0.45,0.15);
+    return a+b*cos(6.28318*(c*t+d));
   }
-  const p=Math.min(1,backdropT/MENU_BACKDROP_FADE);
-  const ease=p*p*(3-2*p);
-  // Soft flicker at the heart of the transition — a gentle dip, no strobe.
-  const flicker=1-.10*Math.sin(p*Math.PI)*(.5+.5*Math.sin(backdropT*36));
-  backdropLayers[0].wall.material.opacity=(1-ease)*flicker;
-  backdropLayers[0].floor.material.opacity=1-ease;
-  backdropLayers[1].wall.material.opacity=ease*flicker;
-  backdropLayers[1].floor.material.opacity=ease;
-  heroScene.fog.color.copy(_fogA).lerp(_fogB,ease);
-  heroWarm.color.copy(_warmA).lerp(_warmB,ease);
-  heroCold.color.copy(_coldA).lerp(_coldB,ease);
-  if(p>=1){
-    // Swap layers so layer 0 is always the settled location.
-    const settled=backdropLayers[1],old=backdropLayers[0];
-    backdropLayers[0]=settled;backdropLayers[1]=old;
-    settled.wall.material.opacity=1;settled.floor.material.opacity=1;
-    old.wall.material.opacity=0;old.floor.material.opacity=0;
-    backdropCurrent=backdropNext;backdropNext=-1;backdropFading=false;backdropT=0;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){
+    vec2 i=floor(p),f=fract(p);
+    vec2 u=f*f*(3.0-2.0*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),
+               mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);
   }
+  float fbm(vec2 p){
+    float v=0.0,a=0.55;
+    for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(17.3,9.1);a*=0.5;}
+    return v;
+  }
+  void main(){
+    vec3 rel=vWorld-vec3(${heroOffset.toFixed(1)},0.0,0.0);
+    // Seamless around the cyclorama: angle + height on the wall,
+    // planar distance/angle on the floor.
+    float ang=atan(rel.z,rel.x);
+    vec2 p=mix(vec2(ang*1.6,rel.y*0.32),
+               vec2(ang*1.6,length(rel.xz)*0.30),uFloor);
+    float t=uTime*0.045;
+    // Domain warp: the field folds into itself, liquid and slow.
+    vec2 warp=vec2(fbm(p+vec2(t*1.4,t*0.7)),
+                   fbm(p+vec2(5.2-t*0.9,1.3+t*1.1)));
+    float flow=fbm(p+warp*2.6+vec2(-t*1.8,t*1.2));
+    float bands=0.5+0.5*sin((flow*5.2+warp.x*2.2-t*2.6)*3.14159);
+    vec3 col=palette(flow*0.85+warp.y*0.35+t*0.55);
+    col*=0.42+0.62*bands;                    // flowing light bands
+    col+=vec3(0.55,0.38,0.12)*pow(bands,6.0)*0.35; // gold crest glints
+    // Hold luminance down behind the heroes; floor dimmer + radial fade.
+    float dim=mix(0.78,0.42,uFloor);
+    float fade=mix(1.0,clamp(1.15-length(rel.xz)*0.055,0.15,1.0),uFloor);
+    float horizon=mix(clamp(1.12-abs(rel.y-2.6)*0.075,0.30,1.0),1.0,uFloor);
+    gl_FragColor=vec4(col*dim*fade*horizon,1.0);
+  }`;
+function makePsycheMaterial(isFloor){
+  return new THREE.ShaderMaterial({
+    uniforms:{uTime:PSYCHE_UNIFORMS.uTime,uFloor:{value:isFloor?1:0}},
+    vertexShader:psycheVertex,fragmentShader:psycheFragment,
+    side:isFloor?THREE.FrontSide:THREE.BackSide,depthWrite:false});
 }
+const psycheWall=new THREE.Mesh(new THREE.CylinderGeometry(15,15,13,48,1,true),makePsycheMaterial(false));
+psycheWall.position.set(heroOffset,4.6,0);psycheWall.renderOrder=-2;psycheWall.frustumCulled=false;heroScene.add(psycheWall);
+const psycheFloor=new THREE.Mesh(new THREE.CircleGeometry(15,48),makePsycheMaterial(true));
+psycheFloor.rotation.x=-Math.PI/2;psycheFloor.position.set(heroOffset,0,0);psycheFloor.renderOrder=-1;psycheFloor.frustumCulled=false;heroScene.add(psycheFloor);
+// Soft grounding shadow under the pair (shader floor can't take the
+// spot shadow map): one radial-gradient disc, drawn once.
+{
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d'),grad=g.createRadialGradient(64,64,4,64,64,62);
+  grad.addColorStop(0,'rgba(0,0,0,0.55)');grad.addColorStop(0.65,'rgba(0,0,0,0.30)');grad.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=grad;g.fillRect(0,0,128,128);
+  const blob=new THREE.Mesh(new THREE.CircleGeometry(1.9,40),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
+  blob.rotation.x=-Math.PI/2;blob.position.set(heroOffset,0.015,0);blob.renderOrder=0;heroScene.add(blob);
+}
+
 const heroModels=[];
 const heroLoader=new FBXLoader();
 const heroTextureLoader=new THREE.TextureLoader();
@@ -226,26 +230,15 @@ function heroNormalizedTracks(hero,clip){
   if(!heroIdleHips)return tracks;
   return tracks.map((track)=>{
     if(!/Hips\.position$/.test(track.name))return track;
-    // Pin hips X/Z to the idle mark for every keyframe (Kyle, 2026-12-27:
-    // "animations are just pushing the models away strangely") — gesture
-    // root motion must never walk a hero off their spot.
-    // Hips Y: gesture clips are authored in different units than the idle
-    // clip and models (hips ~41.6 vs idle ~0.538, a ~77x mismatch), so
-    // rebasing by first frame alone left the bob at 77x scale — heroes
-    // sank/floated through the floor on every gesture (Kyle, 2026-12-27:
-    // "bobbing through the floor, up and down"). Scale the Y deviation by
-    // the clip's unit factor, anchored at the clip's highest hips height
-    // (full standing extension = feet on the floor; authored dips are
-    // knee bends with feet planted). Clip-agnostic: works for any clip
-    // fed to the menu, whatever units it was authored in. The clamp is
-    // a safety net for future clips with extreme vertical travel.
+    // Pin hips X/Z to the idle mark for every keyframe — root motion
+    // must never walk a hero off their spot (Kyle, 2026-12-27).
+    // Hips Y: scale deviation by the clip's unit factor, anchored at
+    // the hero's own bind hips height, so feet stay planted and
+    // heroes never bob through the floor (Kyle, 2026-12-27).
     const values=Float32Array.from(track.values);
     let yRef=-Infinity;
     for(let i=1;i<values.length;i+=3)if(values[i]>yRef)yRef=values[i];
     const unitScale=Math.abs(yRef)>1e-6?Math.abs(heroIdleHips[1]/yRef):1;
-    // Anchor to the hero's own bind hips height, not the idle clip's:
-    // idle hips (0.538) sit below both models' bind hips (Kyle 0.586,
-    // Rochelle 0.608), which left heroes sunk into the floor at idle.
     const anchorY=(typeof hero.bindHipsY==='number')?hero.bindHipsY:heroIdleHips[1];
     const MAX_HIPS_DEV=0.045; // model units (~0.17 scene units at hero scale)
     for(let i=0;i<values.length;i+=3){
@@ -264,7 +257,6 @@ function applyHeroIdle(hero){
   const tracks=heroNormalizedTracks(hero,heroIdleClip);
   const clip=new THREE.AnimationClip(heroIdleClip.name,heroIdleClip.duration,tracks);
   const action=hero.mixer.clipAction(clip);action.setLoop(THREE.LoopRepeat,Infinity);action.play();
-  hero.currentAction=action;hero.gestureT=3+Math.random()*5+(heroModels.length*4);hero.gesturing=0;
   hero.mixer.update(0.001);hero.idleReady=true;heroReveal(hero); // reveal posed+textured, never T-pose/gray
   hero.procedural=false;
 }
@@ -274,47 +266,15 @@ heroAnimLoader.load('assets/animations/Standing_Idle.fbx',(fbx)=>{
   if(heroIdleClip){const ht=heroHipsTrack(heroIdleClip);if(ht)heroIdleHips=[ht.values[0],ht.values[1],ht.values[2]];}
   for(const hero of heroModels)applyHeroIdle(hero);
 },undefined,(error)=>console.warn('Could not load main menu idle animation:',error));
-// Menu character gestures (Kyle, 2026-12-27): heroes cycle between
-// idle and SUBTLE clips only — weight shift, looking around, sigh,
-// small gestures. No talking-to-camera, cocky, or big gestures.
-// Staggered so they are never both gesturing constantly — one moves,
-// the other holds, then they trade.
-const HERO_GESTURES=['Weight_Shift','Looking','Looking_2','Looking_Down','Relieved_Sigh','Look_Away_Gesture','Thoughtful_Head_Shake','Lengthy_Head_Nod','Acknowledging','Idle_Transition'];
-const heroGestureClips={};
-for(const name of HERO_GESTURES){
-  heroAnimLoader.load('assets/animations/'+name+'.fbx',(fbx)=>{
-    if(fbx.animations?.[0])heroGestureClips[name]=fbx.animations[0];
-  },undefined,()=>{});
-}
-function heroPlayClip(hero,clip,loop){
-  if(!hero.mixer||!clip)return false;
-  hero.actions=hero.actions||{};
-  const key=clip.name+(loop?'|loop':'|once');
-  let action=hero.actions[key];
-  if(!action){
-    const tracks=heroNormalizedTracks(hero,clip);
-    if(!tracks.length)return false;
-    action=hero.mixer.clipAction(new THREE.AnimationClip(clip.name,clip.duration,tracks));
-    action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
-    action.clampWhenFinished=!loop;
-    hero.actions[key]=action;
-  }
-  if(hero.currentAction===action)return true;
-  const FADE=.7;
-  action.reset();action.setEffectiveWeight(1);action.fadeIn(FADE).play();
-  if(hero.currentAction)hero.currentAction.fadeOut(FADE);
-  hero.currentAction=action;
-  return true;
-}
-function loadHero(path,texturePath,x,scale,turn){
+function loadHero(path,texturePath,x,z,scale,turn){
   heroLoader.load(path,(fbx)=>{
     const root=new THREE.Group(), actor=new THREE.Group();
     const model=fbx;model.traverse((o)=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
     root.add(actor);actor.add(model);
     const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
     model.position.sub(center);actor.scale.setScalar(scale/(size.y||1));
-    root.position.set(heroOffset+x,Math.max(0,scale*.5),0);root.rotation.y=turn;root.visible=false;heroScene.add(root);
-    const hero={root,actor,model,mixer:null,phase:x*1.7,procedural:true,baseTurn:turn,markX:heroOffset+x,markY:Math.max(0,scale*.5)};heroModels.push(hero);
+    root.position.set(heroOffset+x,Math.max(0,scale*.5),z);root.rotation.y=turn;root.visible=false;heroScene.add(root);
+    const hero={root,actor,model,mixer:null,procedural:true,markX:heroOffset+x,markY:Math.max(0,scale*.5),markZ:z,baseTurn:turn};heroModels.push(hero);
     // Capture bind hips height before any animation applies — the floor
     // anchor for hips-Y normalization (see heroNormalizedTracks).
     model.traverse((o)=>{if(/Hips$/.test(o.name)&&typeof hero.bindHipsY!=='number')hero.bindHipsY=o.position.y;});
@@ -326,32 +286,52 @@ function loadHero(path,texturePath,x,scale,turn){
     },undefined,(error)=>{console.warn('Could not load main menu character texture:',texturePath,error);hero.textureReady=true;heroReveal(hero);});
   },undefined,(error)=>console.warn('Could not load main menu character:',path,error));
 }
-loadHero('assets/characters/Kyle_combat.fbx','assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',-.85,3.8,.20);
-loadHero('assets/characters/Rochelle_combat.fbx','assets/characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG',.85,3.8,-.20);
+// Back to back (Kyle, 2026-12-28): Kyle faces camera-side turned a
+// touch, Rochelle faces away turned the other way, shoulders close so
+// both read in the orbiting closeup. Held Standing_Idle only — the
+// camera and background carry the motion now. (Neither combat model
+// carries weapon meshes, so nothing is invented for their hands.)
+loadHero('assets/characters/Kyle_combat.fbx','assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',-.42,.14,3.8,.32);
+loadHero('assets/characters/Rochelle_combat.fbx','assets/characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG',.42,-.14,3.8,Math.PI-.32);
 let heroTime=0;
-const heroCamBase={x:0.35,y:2.35,z:9.3,lookX:0.35,lookY:2.0};
+// Orbiting closeup camera (Kyle, 2026-12-28): slow full 360° orbit
+// around the back-to-back pair, upper bodies/faces prominent, gentle
+// radius breathing and vertical drift so it feels cinematic, not
+// mechanical. On desktop the look target is offset along the camera's
+// right vector so the pair stays right of the title/cards at every
+// point of the circle; portrait centers them (canvas is dimmed there).
+const MENU_ORBIT_PERIOD=38;      // seconds per full orbit
+const MENU_ORBIT_RADIUS=5.3;     // closeup distance (desktop)
+const MENU_ORBIT_RADIUS_PORTRAIT=7.4;
+const MENU_ORBIT_START=0.55;     // opening three-quarter angle
+let heroPortrait=false;
 function resizeHero(){
   const w=innerWidth,h=innerHeight;
   heroRenderer.setSize(w,h,false);heroCamera.aspect=w/h;
-  heroCamera.fov=w/h<.8?42:34;
-  heroCamBase.x=w/h<.8?heroOffset:0.35;heroCamBase.z=w/h<.8?12.4:9.3;heroCamBase.lookX=heroCamBase.x;
-  heroCamera.position.set(heroCamBase.x,heroCamBase.y,heroCamBase.z);
-  heroCamera.lookAt(heroCamBase.lookX,heroCamBase.lookY,0);heroCamera.updateProjectionMatrix();
+  heroPortrait=w/h<.8;
+  heroCamera.fov=heroPortrait?42:34;
+  heroCamera.updateProjectionMatrix();
+  updateHeroCamera(heroTime);
 }
-// Artistic camera drift (Kyle, 2026-12-27): slow pan across the set
-// and gentle zoom in/out, independent of the standing characters.
-// Long eased cycles, small amplitudes — cinematic, never nauseating,
-// menu UI (DOM, above the canvas) always readable and clickable.
-const MENU_CAM_PAN_PERIOD=46, MENU_CAM_ZOOM_PERIOD=34;
+const _camRight=new THREE.Vector3(),_lookTarget=new THREE.Vector3();
 function updateHeroCamera(t){
-  const pan=Math.sin(t*Math.PI*2/MENU_CAM_PAN_PERIOD);
-  const zoom=Math.sin(t*Math.PI*2/MENU_CAM_ZOOM_PERIOD+1.3);
-  const lift=Math.sin(t*Math.PI*2/58+.6);
+  const angle=MENU_ORBIT_START+(reducedMotion?0:t*Math.PI*2/MENU_ORBIT_PERIOD);
+  const breathe=reducedMotion?0:Math.sin(t*Math.PI*2/47+1.0)*.5;
+  const radius=(heroPortrait?MENU_ORBIT_RADIUS_PORTRAIT:MENU_ORBIT_RADIUS)+breathe;
+  const lift=reducedMotion?0:Math.sin(t*Math.PI*2/53+.6)*.45;
   heroCamera.position.set(
-    heroCamBase.x+pan*1.15,
-    heroCamBase.y+lift*.28,
-    heroCamBase.z-zoom*1.5);
-  heroCamera.lookAt(heroCamBase.lookX+pan*.55,heroCamBase.lookY+lift*.12,0);
+    HERO_CENTER.x+Math.sin(angle)*radius,
+    2.95+lift,
+    HERO_CENTER.z+Math.cos(angle)*radius);
+  // Screen-space offset: shift the look target left of the pair so
+  // they compose right-of-center on desktop, all the way around.
+  _camRight.set(Math.cos(angle),0,-Math.sin(angle));
+  const sideOffset=heroPortrait?0:1.55;
+  _lookTarget.copy(HERO_CENTER).addScaledVector(_camRight,-sideOffset);
+  _lookTarget.y=2.55+(reducedMotion?0:Math.sin(t*Math.PI*2/61+.3)*.10);
+  heroCamera.lookAt(_lookTarget);
+  // Fill light rides with the camera.
+  heroFill.position.copy(heroCamera.position).y+=2.2;
 }
 resizeHero();
 let currentModel=null, modelRequest=0, dragX=null, spin=0;
@@ -391,32 +371,16 @@ function render(time){
   previewRenderer.render(previewScene,previewCamera);
   if(!reducedMotion){
     for(const hero of heroModels){
-      if(hero.mixer){
-        hero.mixer.update(dt);
-        // Staggered gesture cycle: idle a while, gesture once, idle.
-        hero.gestureT=(hero.gestureT??6)-dt;
-        if(hero.gestureT<=0){
-          if(hero.gesturing>0){ hero.gesturing=0;heroPlayClip(hero,heroIdleClip,true);hero.gestureT=6+Math.random()*8; }
-          else{
-            const names=Object.keys(heroGestureClips);
-            const other=heroModels.find(h=>h!==hero);
-            if(names.length&&!(other&&other.gesturing>0)){
-              const clip=heroGestureClips[names[Math.floor(Math.random()*names.length)]];
-              if(heroPlayClip(hero,clip,false)){ hero.gesturing=1;hero.gestureT=Math.max(1.2,Math.min(clip.duration,7)-.7); }
-              else hero.gestureT=3;
-            }else hero.gestureT=2.5; // partner is gesturing — hold idle
-          }
-        }
-      }
-      else hero.actor.position.y=Math.sin(heroTime*.82+hero.phase)*.035;
-      // Absolute sway around the base turn — never accumulate rotation
-      // per frame (that spun heroes off their marks, ~7°/s). Root stays
-      // pinned to its mark through unlimited gesture cycles.
-      hero.root.rotation.y=hero.baseTurn+Math.sin(heroTime*.24+hero.phase)*.045;
-      hero.root.position.set(hero.markX,hero.markY,0);
+      if(hero.mixer)hero.mixer.update(dt); // held idle only — no cycling
+      // Root pinned to its mark, facing fixed: back to back, held.
+      hero.root.rotation.y=hero.baseTurn;
+      hero.root.position.set(hero.markX,hero.markY,hero.markZ);
     }
-    updateBackdrop(dt);
+    PSYCHE_UNIFORMS.uTime.value=heroTime;
     updateHeroCamera(heroTime);
+    // Accent practicals drift through the psychedelic palette.
+    heroWarm.color.setHSL((heroTime*.008+.08)%1,.72,.55);
+    heroCold.color.setHSL((heroTime*.008+.55)%1,.72,.55);
     heroWarm.intensity=54+Math.sin(heroTime*.55)*4;
     heroCold.intensity=58+Math.sin(heroTime*.4+1.2)*5;
     heroWarmSpot.spot.intensity=44+Math.sin(heroTime*.43)*2.5;
