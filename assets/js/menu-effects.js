@@ -106,8 +106,8 @@ const heroFill=new THREE.DirectionalLight(0xfff1dd,1.5);
 heroFill.target.position.copy(HERO_CENTER);
 heroScene.add(heroFill);heroScene.add(heroFill.target);
 // Face lights: warm on Kyle's side, cool on Rochelle's.
-const heroFaceKyle=new THREE.PointLight(0xffd9a8,16,7,1.6);heroFaceKyle.position.set(heroOffset-1.7,2.6,2.6);heroScene.add(heroFaceKyle);
-const heroFaceRochelle=new THREE.PointLight(0xbcd4ff,16,7,1.6);heroFaceRochelle.position.set(heroOffset+1.7,2.6,-2.6);heroScene.add(heroFaceRochelle);
+const heroFaceKyle=new THREE.PointLight(0xffd9a8,16,8,1.6);heroFaceKyle.position.set(heroOffset-2.4,2.6,2.8);heroScene.add(heroFaceKyle);
+const heroFaceRochelle=new THREE.PointLight(0xbcd4ff,16,8,1.6);heroFaceRochelle.position.set(heroOffset+2.4,2.6,-2.8);heroScene.add(heroFaceRochelle);
 function makeHeroSpot(color, x, z, targetX, targetY, targetZ, intensity){
   const target=new THREE.Object3D();target.position.set(targetX,targetY,targetZ);heroScene.add(target);
   const spot=new THREE.SpotLight(color,intensity,15,.48,.72,1.2);
@@ -122,14 +122,14 @@ function makeHeroSpot(color, x, z, targetX, targetY, targetZ, intensity){
   beam.position.copy(source).add(destination).multiplyScalar(.5);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());heroScene.add(beam);
   return {spot,beam};
 }
-const heroWarmSpot=makeHeroSpot(0xffd29a,heroOffset-1.55,2.1,heroOffset-.45,1.55,.1,46);
-const heroCoolSpot=makeHeroSpot(0x9ab9f1,heroOffset+1.8,-1.1,heroOffset+.45,1.65,-.1,36);
+const heroWarmSpot=makeHeroSpot(0xffd29a,heroOffset-2.3,2.4,heroOffset-1.25,1.55,.4,46);
+const heroCoolSpot=makeHeroSpot(0x9ab9f1,heroOffset+2.5,-1.4,heroOffset+1.25,1.65,-.4,36);
 const heroKey=new THREE.DirectionalLight(0xe5d4b3,3.4);heroKey.position.set(heroOffset-1.2,7,5);heroScene.add(heroKey);
 const heroRim=new THREE.DirectionalLight(0x6f93c4,5.2);heroRim.position.set(heroOffset+1.3,4,-4);heroScene.add(heroRim);
 // Accent practicals — their colors drift with the psychedelic cycle.
 const heroWarm=new THREE.PointLight(0xd39155,58,13,2);heroWarm.position.set(heroOffset-2.1,2.4,2);heroScene.add(heroWarm);
 const heroCold=new THREE.PointLight(0x4a6ea8,62,15,2);heroCold.position.set(heroOffset+1.1,3,-2);heroScene.add(heroCold);
-const heroRing=new THREE.Mesh(new THREE.TorusGeometry(2.1,.018,8,80),new THREE.MeshBasicMaterial({color:0x976b37,transparent:true,opacity:.48}));heroRing.rotation.x=Math.PI/2;heroRing.position.set(heroOffset,.03,0);heroScene.add(heroRing);
+const heroRing=new THREE.Mesh(new THREE.TorusGeometry(2.65,.018,8,80),new THREE.MeshBasicMaterial({color:0x976b37,transparent:true,opacity:.48}));heroRing.rotation.x=Math.PI/2;heroRing.position.set(heroOffset,.03,0);heroScene.add(heroRing);
 
 // Psychedelic shifting background (Kyle, 2026-12-28): one procedural
 // shader on a curved cyclorama + floor — domain-warped plasma flowing
@@ -209,7 +209,7 @@ psycheFloor.rotation.x=-Math.PI/2;psycheFloor.position.set(heroOffset,0,0);psych
   const g=c.getContext('2d'),grad=g.createRadialGradient(64,64,4,64,64,62);
   grad.addColorStop(0,'rgba(0,0,0,0.55)');grad.addColorStop(0.65,'rgba(0,0,0,0.30)');grad.addColorStop(1,'rgba(0,0,0,0)');
   g.fillStyle=grad;g.fillRect(0,0,128,128);
-  const blob=new THREE.Mesh(new THREE.CircleGeometry(1.9,40),
+  const blob=new THREE.Mesh(new THREE.CircleGeometry(2.55,40),
     new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
   blob.rotation.x=-Math.PI/2;blob.position.set(heroOffset,0.015,0);blob.renderOrder=0;heroScene.add(blob);
 }
@@ -286,13 +286,15 @@ function loadHero(path,texturePath,x,z,scale,turn){
     },undefined,(error)=>{console.warn('Could not load main menu character texture:',texturePath,error);hero.textureReady=true;heroReveal(hero);});
   },undefined,(error)=>console.warn('Could not load main menu character:',path,error));
 }
-// Back to back (Kyle, 2026-12-28): Kyle faces camera-side turned a
-// touch, Rochelle faces away turned the other way, shoulders close so
-// both read in the orbiting closeup. Held Standing_Idle only — the
+// Back to back, a few steps apart (Kyle, 2026-12-29): Kyle faces
+// camera-side turned a touch, Rochelle faces away turned the other
+// way, centers ~1.32 m apart (hero height 3.8 units = 1.8 m, so
+// 2.78 units between marks) with clear floor between them, both
+// reading in the orbiting closeup. Held Standing_Idle only — the
 // camera and background carry the motion now. (Neither combat model
 // carries weapon meshes, so nothing is invented for their hands.)
-loadHero('assets/characters/Kyle_combat.fbx','assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',-.42,.14,3.8,.32);
-loadHero('assets/characters/Rochelle_combat.fbx','assets/characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG',.42,-.14,3.8,Math.PI-.32);
+loadHero('assets/characters/Kyle_combat.fbx','assets/characters/textures/tactical_combat_suit_3d_model_basecolor.JPEG',-1.32,.44,3.8,.32); // menu-heroes-few-steps-apart
+loadHero('assets/characters/Rochelle_combat.fbx','assets/characters/textures/cyberpunk_warrior_3d_model_basecolor.JPEG',1.32,-.44,3.8,Math.PI-.32);
 let heroTime=0;
 // Orbiting closeup camera (Kyle, 2026-12-28): slow full 360° orbit
 // around the back-to-back pair, upper bodies/faces prominent, gentle
@@ -301,8 +303,8 @@ let heroTime=0;
 // right vector so the pair stays right of the title/cards at every
 // point of the circle; portrait centers them (canvas is dimmed there).
 const MENU_ORBIT_PERIOD=38;      // seconds per full orbit
-const MENU_ORBIT_RADIUS=5.3;     // closeup distance (desktop)
-const MENU_ORBIT_RADIUS_PORTRAIT=7.4;
+const MENU_ORBIT_RADIUS=10.2;     // closeup distance (desktop), widened so the few-steps pair fits right of the cards
+const MENU_ORBIT_RADIUS_PORTRAIT=11.5;
 const MENU_ORBIT_START=0.55;     // opening three-quarter angle
 let heroPortrait=false;
 function resizeHero(){
@@ -326,7 +328,7 @@ function updateHeroCamera(t){
   // Screen-space offset: shift the look target left of the pair so
   // they compose right-of-center on desktop, all the way around.
   _camRight.set(Math.cos(angle),0,-Math.sin(angle));
-  const sideOffset=heroPortrait?0:1.55;
+  const sideOffset=heroPortrait?0:2.65*radius/MENU_ORBIT_RADIUS; // scales with breathing so the pair holds its screen spot
   _lookTarget.copy(HERO_CENTER).addScaledVector(_camRight,-sideOffset);
   _lookTarget.y=2.55+(reducedMotion?0:Math.sin(t*Math.PI*2/61+.3)*.10);
   heroCamera.lookAt(_lookTarget);
