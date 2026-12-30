@@ -274,7 +274,7 @@ const ANIM_MAP = {
   crouchIdle:'Crouch_Idle.fbx', crouchWalk:'Crouched_Walking.fbx', aimIdle:'Rifle_Aiming_Idle.fbx',
   aimWalk:'Walking_While_Aiming_Rifle.fbx', aimPistol:'Pistol_Aim.fbx', fireRifle:'Firing_Rifle.fbx',
   fireRifleCrouch:'Firing_Rifle_Crouch_Walking.fbx', reloadRifle:'Reloading_Rifle.fbx',
-  firePistol:'Shooting_Pistol.fbx', reloadPistol:'Reloading_Walking.fbx', sneak:'Sneaking_Forward.fbx',
+  firePistol:'Pistol_Shooting.fbx', reloadPistol:'Reloading_Walking.fbx', sneak:'Sneaking_Forward.fbx',
   crawl:'Low_Crawl.fbx', crawlBack:'Moving_Backward_In_Crawl_Position.fbx', crawlIdle:'Prone_Firing_Rifle.fbx',
   roll:'Run_To_Rolling.fbx',
   cover:'Taking_Cover_Idle.fbx', punch:'Punching.fbx', kick:'Side_Kick.fbx',
@@ -334,7 +334,12 @@ const ANIM_MAP = {
   standingUp:'Standing_Up.fbx', typing:'Typing.fbx',
   // Corner shooting (kept, not yet triggered — no lean/peek mechanic yet):
   // the old pistol-fire clip, renamed; the current fire clip is Pistol_Fire_Recoil.
-  firePistolCorner:'Shooting_Pistol_Corner.fbx'
+  firePistolCorner:'Shooting_Pistol_Corner.fbx',
+  // Dec 29 clip supply (Kyle): draw/cover/stance/dodge/inspect/gather/disarm/slip.
+  drawGun:'Drawing_Gun.fbx', takingCover:'Taking_Cover.fbx', coverToStand:'Cover_To_Stand.fbx',
+  crouchingClip:'Crouching.fbx', dodgeBack:'Dodging_Back.fbx', cautiousBack:'Cautious_Backward_Walk.fbx',
+  ambKneelInspect:'Kneeling_Inspecting.fbx', gather:'Gathering_Objects.fbx', disarmed:'Disarmed.fbx',
+  ambSlipping:'Slipping.fbx',
 };
 // ---------- Real player animation system (Mixamo clips on Agent_Kyle.fbx) ----------
 // Loops crossfade; one-shots play once and return to the current loop;
@@ -417,11 +422,12 @@ const fbxClipLoading = {};  // action -> Promise<clip|null>
 const ANIM_LOOPS = new Set(['idle','walk','run','sprint','crouchIdle','crouchWalk','sneak','crawl','crawlBack','crawlIdle','cover','strafeLeft','strafeRight','turnLeft','turnRight',
   'aimIdle','aimWalk','aimPistol','fall','drive','pistolIdle','pistolWalk','pistolRun','pistolWalkArc',
   'pistolKneelingIdle','rifleIdle','rifleWalk','rifleRun','rifleSprint','rifleCrouchWalk','idleCrouchingRifle',
-  'sittingIdle','typing']);
+  'sittingIdle','typing','cautiousBack']);
 const ANIM_ONESHOTS = new Set(['fireRifle','fireRifleCrouch','reloadRifle','firePistol','reloadPistol','jump','land','roll',
   'punch','kick','hitReaction','death','deathRifle','deathFallBack','deathForward','deathHeadshot','deathBack','deathCrouch','knockedOut','climb','vault','enterCar','exitCar',
   'toRun','turn','wave','talk','talkPhone','pickingUp','grabPistol','headNodYes','honkingHorn','lookingAround',
-  'openingDoor','pointingForward','shakingHeadNo','shrugging','standingUp']);
+  'openingDoor','pointingForward','shakingHeadNo','shrugging','standingUp',
+  'drawGun','takingCover','coverToStand','crouchingClip','dodgeBack','gather','disarmed']);
 const ANIM_HELD = new Set(['maleCrouchPose','femaleCrouchPose','carryHold']);
 // ---------- Random death pick (7-clip pool, guards + player) ----------
 // Existing: Death, Rifle_Death, Falling_Back_Death. New (2026-10-29):
@@ -492,7 +498,7 @@ const CORE_PRELOAD = ['idle','walk','run','sprint','crouchIdle','crouchWalk','sn
   // on-demand bug as roll/aim/fire — the first reload played with no
   // animation. The cover loop (Taking_Cover_Idle) would too, the first
   // time the player took cover. All three preload with the rest.
-  'reloadRifle','reloadPistol','cover',
+  'reloadRifle','reloadPistol','cover','drawGun','takingCover','coverToStand','crouchingClip',
   // Heavy kick (2026-11-22, Kyle: slow strong and heavy kick): the kick
   // is a combat move now, not an emote — it preloads with the rest so
   // the first kick plays with animation, not on demand.
@@ -796,8 +802,11 @@ function resolveLoopClip(state, weap, isAiming, isCrouching){
   if (state === 'fall') return 'fall';
   return state;
 }
+let prevAimingAnim = false;
 function updatePlayerAnimation(state, weap, isAiming, isCrouching){
   if (!playerMixer || !playerRigOk) return;
+  if (isAiming && !prevAimingAnim && weap === 'pistol' && !inCover && !playerOneShot) playPlayerOneShot('drawGun', { rate: 2.2 });
+  prevAimingAnim = !!isAiming;
   if (playerHeldPose) { playerDesiredLoop = resolveLoopClip(state, weap, isAiming, isCrouching); return; }
   const want = resolveLoopClip(state, weap, isAiming, isCrouching);
   playerDesiredLoop = want;
@@ -1680,7 +1689,7 @@ const ROLL_MOVE_T = 1.0, ROLL_SPEED = 5.5; // roll travels ~5.5 m over 1 s
 function cycleStance(){
   // C cycles stand -> crouch -> crawl (prone) -> stand. crouching stays
   // true while crawling, so every existing crouching check still holds.
-  if (!crouching && !crawling) crouching = true;
+  if (!crouching && !crawling){ crouching = true; playPlayerOneShot('crouchingClip', { rate: 3 }); }
   else if (crouching && !crawling) crawling = true;
   else { const wasCrawl = crawling; crawling = false; crouching = false; if (wasCrawl) playPlayerOneShot('standingUp'); }
 }
@@ -5627,7 +5636,7 @@ function tryRoll(){
   const sin = Math.sin(yaw), cos = Math.cos(yaw);
   rollDirX = fx * cos - fz * sin; rollDirZ = -fx * sin - fz * cos;
   rolling = true; rollT = ROLL_MOVE_T;
-  playPlayerOneShot('roll');
+  playPlayerOneShot((fz < 0 && fx === 0) ? 'dodgeBack' : 'roll', (fz < 0 && fx === 0) ? { rate: 2.2 } : undefined);
 }
 // ---------- Stealth: takedown affordance, carry/drop, hiding bodies ----------
 // Takedowns (Kyle's picks): behind an unaware guard, both silent, no
@@ -5846,12 +5855,14 @@ function tryEnterCover(){
   // Face away from the wall: forward (-sin yaw, -cos yaw) = the outward normal.
   coverYaw = Math.atan2(-w.nx, -w.nz);
   yaw = coverYaw; modelYaw = coverYaw;
+  playPlayerOneShot('takingCover', { rate: 1.8 }); // Dec 29: settle into cover, then the cover loop
   noteActivity();
   return true;
 }
 function exitCover(){
   if (!inCover) return;
   inCover = false; coverNx = 0; coverNz = 0;
+  playPlayerOneShot('coverToStand', { rate: 1.6 }); // Dec 29: rise out of cover
 }
 function tryInteract(){
   if (gameOver || won || dmAnyMode || execution || kaiScriptActive()) return;
@@ -6050,7 +6061,7 @@ function animStateName(moving, sprinting, fx, fz, turnDir){
   // Take cover: pressed flat to a wall, back to it — the Taking_Cover_Idle
   // loop plays whether still or sliding along the wall.
   if (inCover) return 'cover';
-  if (aiming) return moving?'aimWalk':'aimIdle';
+  if (aiming) return moving ? (fz < 0 && fx === 0 ? 'cautiousBack' : 'aimWalk') : 'aimIdle';
   // Sneak mode (Z): the quiet walk. It shares the Sneaking_Forward clip
   // with crouch-walk (resolveLoopClip maps crouchWalk -> 'sneak'), so
   // sneak composes with crouch instead of duplicating it.

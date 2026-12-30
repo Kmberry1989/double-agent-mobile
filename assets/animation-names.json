@@ -1,7 +1,7 @@
 {
   "version": 1,
   "convention": "assets/animations/NAMING.md",
-  "generated": "2026-12-28",
+  "generated": "2026-12-29",
   "naming": "<Action>_<Equip>_[<Modifier>_]<Direction|Position>[_<Variant>].fbx \u2014 see NAMING.md",
   "missing": [],
   "slots": {
@@ -126,9 +126,9 @@
       "note": ""
     },
     "firePistol": {
-      "file": "Pistol_Fire_Recoil.fbx",
+      "file": "Pistol_Shooting.fbx",
       "status": "filled",
-      "note": ""
+      "note": "Kyle Dec 29: pistol shooting everywhere a pistol fires."
     },
     "fireRifle": {
       "file": "Firing_Rifle.fbx",
@@ -443,11 +443,11 @@
     },
     "Cautious_Backward_Walk": {
       "file": "Cautious_Backward_Walk.fbx",
-      "category": "Unwired movement",
+      "category": "Kyle movement & stealth",
       "slot": null,
       "slotType": null,
-      "status": "unwired",
-      "note": "",
+      "status": "wired",
+      "note": "Re-supplied by Kyle 2026-12-29 (same clip, repo copy kept). Aiming backpedal loop (courtyard/Kai).",
       "previousNames": []
     },
     "Climbing": {
@@ -474,7 +474,7 @@
       "slot": null,
       "slotType": null,
       "status": "unwired",
-      "note": "",
+      "note": "Re-supplied by Kyle 2026-12-29 (same clip, repo copy kept). Viewer-only: mall descent uses hang/shimmy system; no ladder-descent spot.",
       "previousNames": []
     },
     "Climbing_Down_Wall": {
@@ -533,11 +533,11 @@
     },
     "Cover_To_Stand": {
       "file": "Cover_To_Stand.fbx",
-      "category": "Unwired combat",
+      "category": "Kyle combat",
       "slot": null,
       "slotType": null,
-      "status": "unwired",
-      "note": "",
+      "status": "wired",
+      "note": "Re-supplied by Kyle 2026-12-29 (same clip, repo copy kept). Cover-exit transition (courtyard/Kai).",
       "previousNames": []
     },
     "Cover_To_Stand_2": {
@@ -735,16 +735,16 @@
       "slot": null,
       "slotType": null,
       "status": "unwired",
-      "note": "",
+      "note": "Re-supplied by Kyle 2026-12-29 (same clip, repo copy kept). Viewer-only: no wall-run geometry in any level.",
       "previousNames": []
     },
     "Disarmed": {
       "file": "Disarmed.fbx",
-      "category": "Unwired combat",
+      "category": "Kyle combat",
       "slot": null,
       "slotType": null,
-      "status": "unwired",
-      "note": "",
+      "status": "wired",
+      "note": "Re-supplied by Kyle 2026-12-29 (same clip, repo copy kept). Stunned-takedown disarm flavor: guard loses weapon and drops.",
       "previousNames": []
     },
     "Dodging": {
@@ -2771,7 +2771,7 @@
       "slot": "standingUp",
       "slotType": "extra",
       "status": "extra",
-      "note": "",
+      "note": "Re-supplied by Kyle 2026-12-29 as a shorter 3.93s take; repo 6.07s copy kept (already wired crawl->stand).",
       "previousNames": []
     },
     "Step_Backward": {
@@ -3140,7 +3140,7 @@
       "slot": "vault",
       "slotType": "action",
       "status": "wired",
-      "note": "",
+      "note": "Re-supplied by Kyle 2026-12-29 (same clip, repo copy kept); already wired as vault.",
       "previousNames": []
     },
     "Walk_Carry_Heavy_Front": {
@@ -3960,10 +3960,95 @@
       "slot": null,
       "slotType": null,
       "status": "wired",
-      "note": "Uploaded by Kyle 2026-12-28 as 'Release_Hostage_-_Villain.fbx'; 3.07s. Mall hostage pair: holder releases the shopper when the player closes in, then Offensive_Idle.",
+      "note": "Uploaded by Kyle 2026-12-28 as 'Release_Hostage_-_Villain.fbx'; 3.07s. Mall hostage pair: holder releases the shopper when the player closes in, then Offensive_Idle. Re-supplied by Kyle 2026-12-29 as 'Release_Hostage_-_Villain__1.fbx' (identical motion, verified); repo copy kept.",
       "previousNames": [
         "Release_Hostage_-_Villain.fbx"
       ]
+    },
+    "Pistol_Shooting": {
+      "file": "Pistol_Shooting.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-29 as 'pistol_Shooting.fbx'; 1.17s. THE pistol fire clip everywhere (Kyle: 'use pistol shooting', 'should be used everywhere'): courtyard/Kai/mall player, deathmatch pistols, takedown killshot.",
+      "previousNames": [
+        "pistol_Shooting.fbx"
+      ]
+    },
+    "Release_Hostage_Hostage": {
+      "file": "Release_Hostage_Hostage.fbx",
+      "category": "Hostage (2026-12-29)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-29 as 'Release_Hostage_-_Hostage.fbx'; 3.07s. Mall freed shopper's half of the release pair, into praying huddle.",
+      "previousNames": [
+        "Release_Hostage_-_Hostage.fbx"
+      ]
+    },
+    "Drawing_Gun": {
+      "file": "Drawing_Gun.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-29; 2.0s. Pistol draw on aim raise (courtyard/Kai/mall).",
+      "previousNames": []
+    },
+    "Kneeling_Inspecting": {
+      "file": "Kneeling_Inspecting.fbx",
+      "category": "Ambient / social (2026-12-29)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-29; 4.93s. Guard ambient investigate behavior (sense-blind window).",
+      "previousNames": []
+    },
+    "Crouching": {
+      "file": "Crouching.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-29; 4.07s. Stand->crouch stance transition (sped up).",
+      "previousNames": []
+    },
+    "Dodging_Back": {
+      "file": "Dodging_Back.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-29; 2.67s. Pure-backward dodge variant (courtyard/Kai).",
+      "previousNames": []
+    },
+    "Slipping": {
+      "file": "Slipping.fbx",
+      "category": "Ambient / social (2026-12-29)",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-29; 2.93s. Guard ambient mishap (sense-blind window).",
+      "previousNames": []
+    },
+    "Taking_Cover": {
+      "file": "Taking_Cover.fbx",
+      "category": "Kyle combat",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-29; 2.27s. Cover-enter transition into Taking_Cover_Idle loop (courtyard/Kai).",
+      "previousNames": []
+    },
+    "Gathering_Objects": {
+      "file": "Gathering_Objects.fbx",
+      "category": "Kyle movement & stealth",
+      "slot": null,
+      "slotType": null,
+      "status": "wired",
+      "note": "Uploaded by Kyle 2026-12-29; 5.97s. Intel pickup (sped up).",
+      "previousNames": []
     }
   }
 }

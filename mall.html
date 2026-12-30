@@ -152,11 +152,18 @@ function equippedWeaponFile(){
 // finished / dead deathmatch state.
 let aiming = false, mouseAim = false, padAim = false, touchAim = false;
 let defusingActive = false;
+let prevAimingDraw = false;
 function refreshAim(){
   aiming = !!(started && !won && !failed && !introActive && !defusingActive &&
     (mouseAim || padAim || touchAim) &&
     (!dmAnyMode || (dmStarted && !dmPaused && !dmFinished && dmHealth > 0)));
   if (!aiming) autolockTarget = null;
+  // Dec 29: Drawing_Gun on the aim raise (pistol-class weapons).
+  if (aiming && !prevAimingDraw && typeof playerChar !== 'undefined' && playerChar &&
+      ['Glock','Walther','Makarov','Revolver'].includes(equippedWeaponName()) &&
+      !(playerChar._oneShotUntil && performance.now() < playerChar._oneShotUntil))
+    playCharClipOnce(playerChar, 'drawGun');
+  prevAimingDraw = aiming;
   return aiming;
 }
 const AIM_SENS_SCALE = 0.45;
@@ -1260,7 +1267,7 @@ function normalizeCmClip(clip) {
  ['playerAimPistol', 'Pistol_Aim.fbx'], ['playerAimRifle', 'Rifle_Aiming_Idle.fbx'],
  ['playerAimWalkPistol', 'Pistol_Walk_Arc.fbx'], ['playerAimWalkRifle', 'Walking_While_Aiming_Rifle.fbx'],
  ['fireRifle', 'Firing_Rifle.fbx'], ['gunHold', 'Gunplay_Stand_Hold.fbx'],
- ['run', 'Running.fbx'], ['firePistol', 'Shooting_Pistol.fbx'],
+ ['run', 'Running.fbx'], ['firePistol', 'Pistol_Shooting.fbx'], ['drawGun', 'Drawing_Gun.fbx'],
  ['reloadPistol', 'Reloading_Walking.fbx'], ['reloadRifle', 'Reloading_Rifle.fbx'],
  ['leadJab', 'Lead_Jab.fbx'], ['hook', 'Hook.fbx'], ['meleeHook', 'Melee_Hook.fbx'],
  ['kick', 'Side_Kick.fbx'], ['throwGrenade', 'Run_And_Throw_Grenade.fbx'],
@@ -1275,6 +1282,7 @@ function normalizeCmClip(clip) {
  ['pray1', 'Praying.fbx'], ['pray2', 'Praying_2.fbx'], ['pray3', 'Praying_3.fbx'],
  ['hostageTaken', 'Taken_Hostage_Victim.fbx'], ['hostageIdle', 'Hostage_Situation_Idle_Hostage.fbx'],
  ['villainIdle', 'Hostage_Situation_Idle_Villain.fbx'], ['villainRelease', 'Release_Hostage_Villain.fbx'],
+ ['hostageRelease', 'Release_Hostage_Hostage.fbx'],
  ['offensiveIdle', 'Offensive_Idle.fbx'], ['idleTransition', 'Idle_Transition.fbx'],
  ['ambYawn', 'Yawn_2.fbx'], ['ambStretch', 'Arm_Stretching.fbx'], ['ambTablet', 'Standing_Using_Touchscreen_Tablet.fbx'],
  ['ambLooking', 'Looking.fbx'], ['ambNeck', 'Neck_Stretching.fbx'], ['ambSmoke', 'Smoking.fbx'],
@@ -1862,8 +1870,9 @@ function freeHostage() {
   const shopper = pairNpc('shopper');
   if (!shopper || shopper.pairState === 'free') return;
   shopper.pairState = 'freeing';
-  shopper._freeUntil = performance.now() + 2900;
-  playNpcOnce(shopper, 'idleTransition');
+  // Dec 29: her half of the release pair, then the praying huddle.
+  shopper._freeUntil = performance.now() + 3100;
+  if (!playNpcOnce(shopper, 'hostageRelease')) playNpcOnce(shopper, 'idleTransition');
 }
 function updateHostagePair(npc) {
   const shopper = pairNpc('shopper'), holder = pairNpc('holder');
