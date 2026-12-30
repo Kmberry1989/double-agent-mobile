@@ -98,10 +98,18 @@ const EXFIL = { x: 0, z: -56, r: 2.5 };
 // A sniper shoots across the whole street, so SHOOT_RANGE is ~the
 // street length.
 const NEST_MODE = true;
-const NEST_SPAWN = { x: -3, z: 60.5 };
+// sniper-nest-behind-rifle (Kyle, Dec 30, 2026): Kyle stands BEHIND the
+// rifle stock, feet flat on the nest floor (z 58..64) with clear margin
+// from the window wall — the old spawn z 60.5 sat outside STREET.zMax
+// (58), so the movement clamp dragged him to z 58 every frame: inside
+// the rifle's centre, on the sill edge. The nest mark is now pinned in
+// animate() and never street-clamped. Rifle centre z 58.55 (stock rear
+// z 59.13, muzzle z 57.98 in the window opening); Kyle's mark z 59.45.
+const NEST_SPAWN = { x: -3, z: 59.45 };
 const NEST_CAM_BACK = 3.0;
+const NEST_SCOPE_CAM = new THREE.Vector3(-3, 1.45, 59.0); // at the scope
 const SHOOT_RANGE = 200;
-const MUZZLE = new THREE.Vector3(-3, 1.25, 57.5); // rifle muzzle on the sill, north
+const MUZZLE = new THREE.Vector3(-3, 1.32, 57.98); // rifle muzzle in the window opening, north
 const TERRORIST_COUNT = 5;
 // Houses: [x, z] — west side x=-16 (front faces +X), east side x=+16
 // (front faces -X). Door is on the street-facing side at x=+-11.
@@ -436,7 +444,7 @@ loadProp('assets/props/nightstand_lantern_cream.glb', 11.5, 0, -29.5, 0.5, 0.7, 
 // A nest at the south end of the street, z +58..+64, x -7..+7, walls
 // 3.5 m tall. The north wall (z=58) has a wide window opening x -6..0,
 // y 1.0..2.6 — the sightline down the street. The player stands at
-// (-3, 60.5), centred in the opening. The facade panel covers the east
+// (-3, 59.45), behind the rifle stock, centred in the opening. The facade panel covers the east
 // pier (x +1..+6) so the window stays clear. All props are real GLBs
 // from the Nov 20 intake; the rifle rests on the window sill, muzzle
 // north. The motorcycle is parked at the south end of the street,
@@ -472,10 +480,17 @@ loadProp('assets/props/chair_office_gray.glb', -5.5, 0.5, 61, 0.63, 1.0, 0.62, M
 loadProp('assets/props/grille_vent_strip.glb', 0, 0.065, 63.5, 1.5, 0.07, 0.17, 0);
 // Glass server-rack door leaned against the west wall, glass facing east.
 loadProp('assets/props/server_rack_door_glass.glb', -6.7, 1.0, 59.5, 1.03, 2.0, 0.17, Math.PI / 2);
-// Sniper rifle on the window sill, muzzle north down the street. The
-// sill top is y 1.0; the rifle centre sits at 1.2 so the bipod rests on
-// it. Barrel pokes ~0.4 m out the window, stock stays in the room.
-loadProp('assets/weapons/sniper_rifle.glb', -3, 1.2, 58, 0.29, 0.41, 1.15, Math.PI);
+// Shooting bench under the window: top slab y 0.92..0.98, z 58.2..59.15,
+// side panels to the floor. The rifle bipod rests on the bench (the old
+// sill top is only y 0.4, so the rifle floated 0.6 m above it).
+box(-3, 0.95, 58.675, 1.6, 0.06, 0.95, 0x3a2f28); // bench top
+box(-3.74, 0.46, 58.675, 0.08, 0.92, 0.85, 0x2e2620); // bench west panel
+box(-2.26, 0.46, 58.675, 0.08, 0.92, 0.85, 0x2e2620); // bench east panel
+// Sniper rifle on the bench, muzzle north down the street. Centre
+// (-3, 1.2, 58.55): bipod feet (bbox bottom y 0.995) rest on the bench
+// top, muzzle z 57.98 sits in the window opening clear of the frame,
+// stock rear z 59.13 stays in the room in front of Kyle (z 59.45).
+loadProp('assets/weapons/sniper_rifle.glb', -3, 1.2, 58.55, 0.29, 0.41, 1.15, Math.PI);
 // Motorcycle parked at the south end of the street, east edge, facing
 // the building — visible from the nest, clear of every NPC route.
 loadProp('assets/vehicles/motorcycle_sport_black.glb', 5.5, 0.57, 52, 0.79, 1.14, 2.0, 0.1);
@@ -579,7 +594,7 @@ function modelBoneSet(model) {
 // pure sideways step plays a strafe clip instead of a forward walk, so
 // the feet no longer slide on strafes.
 const mxClips = {};
-[['idle', 'Standing_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'],
+[['idle', 'Standing_Idle.fbx'], ['rifleAim', 'Rifle_Aiming_Idle.fbx'], ['walk', 'Walk_Unarmed_Forward.fbx'],
  ['strafeLeft', 'Strafe_Left.fbx'], ['strafeRight', 'Strafe_Right.fbx'],
  ['turnLeft', 'Turn_Left.fbx'], ['turnRight', 'Turn_Right.fbx'],
  ['death', 'Death.fbx'], ['deathRifle', 'Rifle_Death.fbx'], ['deathFallBack', 'Falling_Back_Death.fbx'], ['deathForward', 'Standing_React_Death_Forward.fbx'],
@@ -1055,7 +1070,7 @@ const AUTOLOCK_OVERRIDE_MS = 120;
 let autolockTarget = null;
 let autolockLookAt = -1e9;
 function noteLookInput(mag){ if (mag > 3) autolockLookAt = performance.now(); }
-const _alNest = new THREE.Vector3(-3, 1.7, 58.5); // scoped camera position
+const _alNest = NEST_SCOPE_CAM; // scoped camera position
 function _alAngles(npc){
   const dx = npc.outer.position.x - _alNest.x;
   const dy = (npc.outer.position.y + 1.2) - _alNest.y;
@@ -1306,12 +1321,19 @@ function animate() {
     const dx = fx * Math.cos(yaw) - fz * Math.sin(yaw);
     const dz = -fx * Math.sin(yaw) - fz * Math.cos(yaw);
     const speed = (keys['shift'] ? 5.5 : 4) * dt;
-    player.position.x = Math.max(STREET.xMin, Math.min(STREET.xMax, player.position.x + dx * speed));
-    player.position.z = Math.max(STREET.zMin, Math.min(STREET.zMax, player.position.z + dz * speed));
-    player.position.y = CHAR_LIFT;
-    for (const c of colliders) {
-      const ddx = player.position.x - c.x, ddz = player.position.z - c.z, d = Math.hypot(ddx, ddz);
-      if (d < c.r && d > 0.01) { player.position.x = c.x + ddx / d * c.r; player.position.z = c.z + ddz / d * c.r; }
+    if (NEST_MODE) {
+      // Fixed nest mark behind the rifle stock. Never street-clamp this:
+      // STREET.zMax (58) is the window wall, and clamping dragged Kyle
+      // into the rifle's centre on the sill edge (Kyle, Dec 30, 2026).
+      player.position.set(NEST_SPAWN.x, 0.03, NEST_SPAWN.z);
+    } else {
+      player.position.x = Math.max(STREET.xMin, Math.min(STREET.xMax, player.position.x + dx * speed));
+      player.position.z = Math.max(STREET.zMin, Math.min(STREET.zMax, player.position.z + dz * speed));
+      player.position.y = CHAR_LIFT;
+      for (const c of colliders) {
+        const ddx = player.position.x - c.x, ddz = player.position.z - c.z, d = Math.hypot(ddx, ddz);
+        if (d < c.r && d > 0.01) { player.position.x = c.x + ddx / d * c.r; player.position.z = c.z + ddz / d * c.r; }
+      }
     }
     // SMOOTH TURNING: the model yaw lerps toward camera yaw along the
     // shortest arc, so the body visibly turns instead of snapping to the
@@ -1319,12 +1341,16 @@ function animate() {
     // deg turn is ~90% done in ~0.23 s, a 180 in ~0.35 s — fast enough
     // to feel responsive, slow enough to read as a turn. The walk loop
     // below keeps playing while the body turns into the new facing.
-    { let dyaw = yaw - modelYaw; while (dyaw>Math.PI) dyaw-=Math.PI*2; while (dyaw<-Math.PI) dyaw+=Math.PI*2;
-      modelYaw += dyaw * Math.min(1, dt*10); }
+    if (NEST_MODE) {
+      modelYaw = 0; // body stays behind the rifle, facing the street; only the camera looks around
+    } else {
+      let dyaw = yaw - modelYaw; while (dyaw>Math.PI) dyaw-=Math.PI*2; while (dyaw<-Math.PI) dyaw+=Math.PI*2;
+      modelYaw += dyaw * Math.min(1, dt*10);
+    }
     player.rotation.y = modelYaw;
     if (mixer) {
       mixer.update(dt);
-      playPlayerClip(ml > 0.1 ? moveClipKey(fx, fz, ml) : 'idle');
+      playPlayerClip(NEST_MODE ? (mxClips.rifleAim ? 'rifleAim' : 'idle') : (ml > 0.1 ? moveClipKey(fx, fz, ml) : 'idle'));
     }
     // Win is immediate on the 5th stop (see stopTerrorist) — no EXFIL walk.
   } else if (mixer) {
@@ -1343,7 +1369,7 @@ function animate() {
       camera.position.set(-9+6*k,7.0-5.3*k,55+7.7*k);
       camera.lookAt(-3,1.45,58-31*k);
     }
-    player.visible=true;
+    player.visible = !NEST_MODE || !!(mxClips.rifleAim || mxClips.idle); // no bind-pose flash while the aim clip loads
   } else if (idleOrbitActive(dt, started && !won && !failed && !NEST_MODE)) {
     const op = orbitCamPos(new THREE.Vector3());
     camera.position.lerp(op, Math.min(1, dt * 3));
@@ -1356,14 +1382,20 @@ function animate() {
     const cp = Math.cos(aimPitch), sp = Math.sin(aimPitch);
     const fwdX = -Math.sin(aimYaw) * cp, fwdY = sp, fwdZ = -Math.cos(aimYaw) * cp;
     if (scoped) {
-      // First-person at the nest window: the player model would fill the
-      // zoomed view, so hide it and put the camera at the rifle.
+      // First-person at the rifle scope: the player model would fill the
+      // zoomed view, so hide it and put the camera at the scope.
       player.visible = false;
-      camera.position.set(-3, 1.7, 58.5);
+      camera.position.copy(NEST_SCOPE_CAM);
     } else {
-      player.visible = true;
+      player.visible = !NEST_MODE || !!(mxClips.rifleAim || mxClips.idle); // hide until posed, never T-pose
       const camBack = NEST_MODE ? NEST_CAM_BACK : 5; // nest: camera stays inside the room
-      camera.position.set(player.position.x + back.x * camBack, NEST_MODE ? 1.7 : player.position.y + 2.6, player.position.z + back.z * camBack);
+      // Nest: offset to Kyle's right shoulder so Kyle AND the rifle on
+      // the bench both read in frame instead of Kyle blocking the rifle.
+      const side = NEST_MODE ? (camera.aspect < 1 ? 0.35 : 0.9) : 0; // portrait: keep Kyle in frame
+      camera.position.set(
+        player.position.x + back.x * camBack + back.z * side,
+        NEST_MODE ? 1.75 : player.position.y + 2.6,
+        player.position.z + back.z * camBack - back.x * side);
     }
     camera.lookAt(camera.position.x + fwdX * 10, camera.position.y + fwdY * 10, camera.position.z + fwdZ * 10);
   }
