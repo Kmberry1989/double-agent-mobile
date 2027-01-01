@@ -76,6 +76,7 @@ import { DeathmatchClient } from './assets/js/deathmatch-client.js';
 import { DEATHMATCH_RELAY_URL } from './assets/js/deathmatch-config.js';
 import { createBot, updateBot, respawnBot, cleanBotCount, cleanDifficulty, BOT_DEFAULT_CHARACTERS, BOT_SCORE_TARGET, BOT_WEAPONS } from './assets/js/dm-bot-brain.js';
 import { isSnakeRig, snapshotRest, retargetCombatClip, curlSnakeFingers, scaleClipHipsForModel } from './assets/js/combat-retarget.js';
+import { MALL_PROP_STOCK, MALL_PROP_TABLES, MALL_PROP_COUNTERS, MALL_PROP_STANDS } from './assets/js/mall-prop-stock.js';
 // Deathmatch mode (?mode=deathmatch): 1v1 over the relay. The mission
 // (bombs, terrorists, shoppers, roof-climb intro) is hidden and
 // the arena is the mall ground floor. Single-player is untouched.
@@ -896,6 +897,92 @@ MANNEQUINS.forEach(([file, x, z, tw, th, td, ry, fy, r]) => {
   loadProp('assets/props/mall/' + file, x, fy + th / 2, z, tw, th, td, ry);
   addCol(x, z, r, fy ? 1 : 0);
 });
+
+
+// ---- Mall prop stock (2027-01-01 props audit) ----
+// The 233 previously unreferenced assets/props/mall GLBs that verified
+// as real mall merchandise, placed thematically (tech / clothing /
+// boutique / book / food court / atrium / Christmas) on procedural
+// display tables, checkout counters and garment stands, plus floor
+// fixtures, wall boards and hanging decor. Placement data lives in
+// assets/js/mall-prop-stock.js. Loading is lazy and off the mission
+// load card so it never blocks mission start: after the mission
+// starts, a proximity pass every 0.3 s loads the nearest unloaded
+// props within 11 layout metres (33 m world) of the player, at most
+// 3 per pass, plus one background trickle load per pass so the whole
+// mall stocks itself over the first minute. Large floor fixtures get
+// colliders; small shelf/table items get none. Nothing sits on the
+// hostage pair, bomb spots, escalators or terrorist patrol lanes.
+const _stockTableMat = new THREE.MeshStandardMaterial({ color: 0x5a4230 });
+const _stockTopMat = new THREE.MeshStandardMaterial({ color: 0x8a7a68 });
+const _stockTrimMat = new THREE.MeshStandardMaterial({ color: 0xc9a227 });
+function _stockBox(x, y, z, w, h, d, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; level.add(m); return m;
+}
+MALL_PROP_TABLES.forEach(([x, z, fy, rot, len]) => {
+  const alongX = Math.abs(Math.sin(rot)) > 0.5;
+  const bw = alongX ? len : 0.92, bd = alongX ? 0.92 : len;
+  _stockBox(x, fy + 0.36, z, bw - 0.14, 0.72, bd - 0.14, _stockTableMat);
+  _stockBox(x, fy + 0.81, z, bw, 0.08, bd, _stockTopMat);
+  _stockBox(x, fy + 0.755, z, bw + 0.02, 0.03, bd + 0.02, _stockTrimMat);
+  const off = len / 2 - 0.55, fl = fy ? 1 : 0;
+  addCol(x + (alongX ? -off : 0), z + (alongX ? 0 : -off), 0.72, fl);
+  addCol(x + (alongX ? off : 0), z + (alongX ? 0 : off), 0.72, fl);
+});
+MALL_PROP_COUNTERS.forEach(([x, z, fy, rot]) => {
+  _stockBox(x, fy + 0.5, z, 0.95, 1.0, 2.3, _stockTableMat);
+  _stockBox(x, fy + 1.04, z, 1.08, 0.08, 2.45, _stockTopMat);
+  _stockBox(x, fy + 0.98, z, 1.1, 0.03, 2.47, _stockTrimMat);
+  const fl = fy ? 1 : 0;
+  addCol(x, z - 0.7, 0.78, fl); addCol(x, z + 0.7, 0.78, fl);
+});
+const _standMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a });
+MALL_PROP_STANDS.forEach(([x, z, fy]) => {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.58, 8), _standMat);
+  pole.position.set(x, fy + 0.79, z); pole.castShadow = true; level.add(pole);
+  _stockBox(x, fy + 1.58, z, 0.05, 0.05, 0.78, _standMat);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.04, 14), _standMat);
+  base.position.set(x, fy + 0.02, z); base.receiveShadow = true; level.add(base);
+});
+// Reuse the mission GLTFLoader (one Draco worker pool). Stock loading
+// only begins after the mission starts, so it never delays the load
+// card; the preload helper's finish() is idempotent once shown.
+const _stockLoader = gltfLoader;
+const mallPropStock = MALL_PROP_STOCK.map(([file, x, y, z, w, h, d, rot, col, floor]) =>
+  ({ file, x, y, z, w, h, d, rot, col, floor, state: 0 }));
+let mallPropsLoaded = 0;
+function _loadStockProp(p) {
+  p.state = 1;
+  if (p.col) addCol(p.x, p.z, p.col, p.floor);
+  _stockLoader.load('assets/props/mall/' + p.file, (gltf) => {
+    const m = fitProp(gltf.scene, p.w, p.h, p.d); if (!m) { p.state = 2; return; }
+    const holder = new THREE.Group();
+    holder.add(m); holder.position.set(p.x, p.y, p.z);
+    if (p.rot) holder.rotation.y = p.rot;
+    level.add(holder); p.state = 2; mallPropsLoaded++;
+  }, undefined, () => { p.state = 2; });
+}
+let _stockNextAt = 0, _stockForceAll = false;
+function updateMallPropStock() {
+  if (!started && !_stockForceAll) return;
+  const now = performance.now();
+  if (now < _stockNextAt) return;
+  _stockNextAt = now + (_stockForceAll ? 50 : 300);
+  const px = player.position.x / LEVEL_SCALE, py = player.position.y / LEVEL_SCALE, pz = player.position.z / LEVEL_SCALE;
+  const pending = mallPropStock.filter((p) => p.state === 0);
+  if (!pending.length) return;
+  pending.sort((a, b) =>
+    ((a.x - px) ** 2 + (a.y - py) ** 2 + (a.z - pz) ** 2) -
+    ((b.x - px) ** 2 + (b.y - py) ** 2 + (b.z - pz) ** 2));
+  let budget = _stockForceAll ? 6 : 3, trickle = _stockForceAll ? 0 : 1;
+  for (const p of pending) {
+    const dist = Math.hypot(p.x - px, p.y - py, p.z - pz);
+    if (_stockForceAll || dist < 11) { if (budget-- <= 0) break; _loadStockProp(p); }
+    else if (trickle-- > 0) _loadStockProp(p);
+    else break;
+  }
+}
 
 // ---- Escalators (UP at x=4, DOWN at x=8; ground z=4 -> upper z=12) ----
 // Two moving inclined walkways side by side in the atrium, rising
@@ -3746,6 +3833,7 @@ function animate() {
   updateGlassShards(rawDt); // glass canopy shards fall + fade
   if (dmAnyMode){ updateDmEffects(rawDt); updateDmProjectiles(rawDt); }
   updateEscalatorSteps(dt); // escalator steps cycle along the incline
+  updateMallPropStock(); // lazy mall prop stock by proximity
   // Bomb blink lights (live bombs only; defused ones stay green).
   // Skipped in deathmatch (the bombs are hidden).
   if (!dmAnyMode) {
@@ -3971,7 +4059,7 @@ updateBombCount();
 if (new URLSearchParams(location.search).has('test')) {
   window.__mall = {
     player, npcs, bombs, camera, escalators, UPPER_Y,
-    get playerFloor() { return playerFloor; },
+    get playerFloor() { return playerFloor; }, set playerFloor(v) { playerFloor = v; },
     get riding() { return riding; },
     get defused() { return defused; }, get won() { return won; }, get failed() { return failed; },
     get started() { return started; },
@@ -3984,6 +4072,8 @@ if (new URLSearchParams(location.search).has('test')) {
     get playerWeaponPivot() { return playerWeaponPivot; },
     get autolockTarget() { return autolockTarget; }, updateAutoLock, updateLaserDot, laserDot,
     get yaw() { return yaw; }, set yaw(v) { yaw = v; modelYaw = v; }, stopTerrorist,
+    get propStock() { return { total: mallPropStock.length, loaded: mallPropsLoaded, pending: mallPropStock.filter((p) => p.state === 0).length }; },
+    loadAllProps() { _stockForceAll = true; },
   };
 }
 animate();

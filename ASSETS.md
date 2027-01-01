@@ -481,3 +481,131 @@ Generated from `assets/` in Kmberry1989/double-agent-mobile. 274 files, 211.6 MB
 | File | Size | Note |
 | --- | --- | --- |
 | `animation-manifest.json` | 5.1 KB | Clip manifest for the animation library |
+
+## Non-prop asset audit (2027-01-01)
+
+Kyle asked that `assets/` (especially `props/`) files actually be used,
+with questionable items left out but named. This section covers the
+non-prop leftovers; the inventory above predates it (274 files then,
+1,385 asset files at audit time). Nothing was deleted.
+
+### Wired in this pass
+
+| File | Where it plays/shows now |
+| --- | --- |
+| `audio/codec_call.mp3` (0.75 s) | First Kyle earpiece line, ballroom / ballroom-rochelle / ballroom-handoff intro |
+| `audio/codec_blip.mp3` (0.12 s) | Later earpiece lines on those pages; guard radio-in chirp in index.html (within 30 m) |
+| `audio/door-open-electric.m4a` (1.52 s) | Moon/note/rose passcode accepted — north door lock release, all three ballroom pages (fills the wishlist door-unlock slot) |
+| `audio/step-floor.m4a` (0.58 s) | Indoor footsteps inside the courtyard security office (index.html `surfaceAt` → `floor`); Kyle's water-on-concrete/asphalt pick unchanged |
+| `audio/typing.m4a` (1.77 s) | Security-office ambience in index.html: soft bursts on an irregular timer within 7 m of the desk |
+| `textures/theater/theater_sandbag_canvas_1024.webp` | Stage-editor procedural sandbag wall bags (`matSand`); the theater's hanging bags are the textured `sandbag.glb` already |
+
+### Already used under another form (not questionable, just duplicated)
+
+- `textures/effects/blood_spatter{,_2,_3}.png` and
+  `bullet_hole{,_2,_3}.png` are the PNG masters of the `.webp` files
+  the impact system loads in index/kai/mall/halloween. Keep as
+  masters; do not wire the heavier PNGs.
+- `NEW RENAME AND IMPLEMENT/object_0 (63).glb` is byte-identical to
+  `vehicles/black_lambo.glb` (md5 match), which the handoff page
+  loads. `object_0 (63) (1).glb` is the same black Lamborghini at a
+  smaller export size. Both already implemented.
+- `NEW RENAME AND IMPLEMENT/object_3 (34).glb` / `(35).glb` are the
+  server-rack glass-door panel, same bounds (0.516 × 1.0 × 0.086) as
+  `props/server_rack_door_glass.glb`. Already implemented as a prop.
+- `theater/objects/{audience_seats,chandelier,crates_barrel,
+  footlights,main_curtain,sandbag_rope,spotlight}.png` are alpha
+  cutouts of the same pieces that exist as GLBs in
+  `theater/models/` (seats, footlights, spotlight, curtain, crates,
+  barrel, sandbag) or procedural builds (chandelier) in theater.html
+  and stage-editor.html. `set_flat.png` from the same set is wired as
+  the stage-editor set-flat texture. The rest are source/reference
+  cutouts; wiring them as billboards would regress the 3D pieces.
+- `audio/HANDOFF_TTS_TEMPORARY.md` documents the six handoff TTS
+  stand-ins the handoff page plays. Documentation, working as intended.
+
+### Questionable — left out, Kyle's call
+
+- `env/menu/ballroom-stage.glb` (16.4 MB, 152 meshes, 26.1 × 4.8 ×
+  28.8 m): a complete furnished ballroom (balcony, piano, bar, spiral
+  stair). The ballroom pages load `env/ballroom/ballroom.glb`
+  (10.3 MB, 146 meshes) instead and menu.html loads no GLB, so this
+  looks like the superseded menu/stage pack. Biggest single dead
+  file in the repo; keep only if a menu backdrop is wanted.
+- `theater/enemies/enemy_woman4.png` (1280×1920): navy-gown masked
+  woman cutout. The theater roster is all 3D now; woman1/woman6
+  remain only as fallback billboards for pending slots (none pending),
+  and woman4's slot went 3D. Reference for a future 3D model.
+- `previews/kyle-white-tux-study.png`: "Kyle White Tie" character
+  study card. `kyle-tux-preview.html` is now a redirect to menu.html,
+  so nothing shows it. Reference/preview only.
+- `audio/strayshot.m4a` (0.45 s): retired on purpose (see the SFX
+  comment in index.html/kai.html). Left retired.
+- `.DS_Store` × 5 (`NEW RENAME AND IMPLEMENT/`, `characters/`,
+  `models/`, `textures/`, `theater/`): macOS folder metadata, no game
+  use. Recommend removal + a `.gitignore` entry; not deleted here.
+
+### Broken-reference scan (2027-01-01)
+
+453 literal `assets/…` paths across all HTML/JS/JSON resolve on disk —
+zero broken. Dynamic constructions enumerated (animations, characters,
+weapons, props, cats, audio, effects, theater textures, stage-editor
+`realTex`, painting textures): every enumerable filename exists.
+Known intentional non-files: `Agent.fbx` (fallback probe after
+`Agent_Kyle.fbx`, failure swallowed) and the lowercase character
+comparisons in `applyCombatPBR` (compared after `toLowerCase()`).
+
+### Animation registry check (2027-01-01)
+
+408 FBX clips on disk in `assets/animations/` (+ 5 Thriller GLBs in
+`animations/thriller/`, loaded by constructed name). viewer.html's
+ANIMS list matches disk exactly, both directions.
+`animation-names.json`: 49 slots, all files exist.
+`animation-manifest.json`: 346 clip references, all exist, but 62
+on-disk clips are not catalogued in it yet (mostly the Dec 27 ambient
+set and Dec 29 supply: Acknowledging, Agreeing, Angry, Crouching,
+Drawing_Gun, Gathering_Objects, Pistol_Shooting, Taking_Cover, …).
+The manifest is a catalogue, not a loader, so nothing 404s; it wants
+a refresh when someone next edits it.
+
+## Props usage audit 2027-01-01 (Kyle direction)
+
+1,385 files under `assets/`; 783 referenced in game/viewer code before
+this pass (incl. 5 Thriller clips loaded by constructed name). Props:
+521 GLBs, 316 unreferenced (246 in `props/mall/`, 70 top-level + 3
+wishlist-only). Every unused prop was rendered and identified by eye —
+many mall filenames lie (e.g. `bench_wood_7` is a muffin,
+`bag_clutch_gold` is a sweater); placement follows the verified model.
+
+Placed/wired this pass: 233 mall props stocked into the four stores,
+food court, Christmas tree and atrium (`assets/js/mall-prop-stock.js`,
+proximity lazy-load after mission start, 14.2 MiB total, none blocking
+the load card); 70 level props (ballroom bar/buffet dressing identical
+on all four ballroom pages, Halloween background houses/cars/lamps,
+courtyard security office, theater piano/drums/backstage stored sets,
+sniper-nest cot); 6 non-prop files wired (codec_call, codec_blip,
+door-open-electric, step-floor, typing, theater sandbag canvas).
+
+Questionable, left in repo untouched for Kyle's call:
+- Mall (13): cushion_black_ottoman (unidentifiable black blob),
+  gate_metal_black (prison barred gate), giftbow_red_large (arched
+  bridge), giftbow_red_large_3 + keyboard_long (escalator segments),
+  giftbox_beige_bow_2 (cowgirl person figure), kiosk_shop_small_2
+  (male person figure), laptop_open_city (fireplace mantel frame),
+  pallet_gray (industrial pallet), round_tufted_ottoman_pouf_burgundy_2
+  (curtained door frame), slide_curved_gray (broken-looking fragment),
+  storefront_small_awning (awning fragment), tshirt_black (miniature
+  building).
+- Levels (3): servers.glb and door-metal.glb (pure black slabs, no
+  detail reads), insoles_pair.glb (shoe insoles, no thematic fit).
+- Non-prop: see "Non-prop asset audit 2027-01-01" above
+  (ballroom-stage.glb 16.4 MB superseded pack, enemy_woman4.png,
+  kyle-white-tux-study.png, strayshot.m4a retired, .DS_Store x5).
+  Blood/bullet-hole PNGs are masters of the loaded .webp files;
+  NEW RENAME objects are the already-loaded black Lambo and server-rack
+  glass door under other names; theater/objects PNGs are reference
+  cutouts of existing 3D pieces.
+
+Pre-existing finding: Halloween front-row houses sit half-sunk
+(origin-centred models loaded at y=0); the new background row is
+grounded full-height. Follow-up recommended.

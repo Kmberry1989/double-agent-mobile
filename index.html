@@ -1431,6 +1431,24 @@ placeGLB('assets/props/floor-white.glb', 3, 0.08, 2.5, 12.5, 0.04, -29, 0);
 placeGLB('assets/props/pallet.glb', 1.2, 0.08, 0.6, 12.5, 0.04, -26, 0);
 placeGLB('assets/props/pallets.glb', 1.2, 0.08, 0.5, 15.5, 0.04, -27, 0);
 placeGLB('assets/props/mesh.glb', 0.6, 0.05, 1.2, 14, 0.025, -25.5, 0);
+// ---- Props audit placement (2027-01-01): unused assets/props GLBs.
+// Second CCTV monitor wall on the security office north wall, west of
+// the existing monitor wall (x 11.5..13.5) and above the pallet crates;
+// front faces south into the office, 12 cm proud of the wall face.
+placeGLB('assets/props/surveillance-monitors-on.glb', 1.0, 0.73, 0.08, 11.0, 1.55, -30.48, 0);
+// Extra workstation chair + navy trash bin at the filing cabinet, east
+// of the office cluster (same box-obstacle pattern as the other chairs).
+const auditChair = box(8, -27.6, 0.62, 0.62, 1.05, 0x222222, undefined, {});
+addGLBToObstacle(auditChair, 'assets/props/office-chair.glb', 0.62, 1.05, 0.62, [[0, 0, 0, Math.PI]]);
+const auditBin = box(8.9, -27.7, 0.62, 0.62, 0.95, 0x1a2a5a, undefined, { material: 'metal' });
+addGLBToObstacle(auditBin, 'assets/props/trash_bin_navy.glb', 0.62, 0.95, 0.62);
+// Metal personnel doors on the red building's east face and the olive
+// building's west face (visual only — the building boxes are the
+// obstacles; faces at x=-28 and x=30, doors 8 cm proud).
+placeGLB('assets/props/metal-door4.glb', 0.95, 2.1, 0.12, -27.92, 1.05, 8, Math.PI / 2);
+placeGLB('assets/props/metal-door5.glb', 0.95, 2.1, 0.12, 29.92, 1.05, 28, -Math.PI / 2);
+// Ribbed mat outside the security office south entrance.
+placeGLB('assets/props/mat_ribbed_black.glb', 1.5, 0.05, 0.85, 14, 0.03, -24.45, 0);
 // Visual-only ground patches (no collision, no LOS, no shooting — see groundPatch).
 // They sit on open ground, clear of walls, crates, and buildings.
 groundPatch(0, 36, 40, 3, 0x8a7a5a, 'assets/textures/ground/ground_dirt_path_1024.webp', 10, 1);      // south dirt path
@@ -3093,6 +3111,9 @@ function startRadioIn(g, known){
   g.state = 'RADIO'; g.radioT = RADIO_IN_MS / 1000;
   g.meter = 100; g.lastKnown = (known || player.position).clone();
   playGuardAmbient(g, 'ambRadio');
+  // Codec blip (2027-01-01 asset audit): the radio-in chirp, audible
+  // when the guard is close enough to hear working the radio.
+  if (g.group && g.group.position.distanceTo(player.position) < 30) playSfx(SFX_FILES.codecBlip, 0.8);
   if (g.ambientAction) g.ambientAction.setLoop(THREE.LoopRepeat, Infinity);
   g.ambientT = RADIO_IN_MS / 1000; g.blindT = 0; // occupied, not blind
 }
@@ -4670,9 +4691,10 @@ const SFX_FILES = {
   // plays his shotgun blast instead — a heavier sound up close. The
   // strayshot is retired (file stays on disk). Body drag plays on
   // pickup, body drop on drop. The stab sounds found their home in the
-  // deathmatch knife (2026-11-27). Still banked in assets/audio/ but NOT
-  // wired (no home yet): typing (no typing interaction),
-  // door-open-electric (no door mechanic). The
+  // deathmatch knife (2026-11-27). typing + door-open-electric found
+  // homes in the 2027-01-01 asset audit: typing is security-office
+  // ambience here, door-open-electric is the ballroom north door's
+  // passcode lock (ballroom pages). The
   // enemy-hit-vocal-00 file he sent was empty (298 bytes, no audio) —
   // it needs a re-send if he wants it.
   enemyHitVocal: ['assets/audio/enemy-hit-vocal-01.m4a', 'assets/audio/enemy-hit-vocal-02.m4a', 'assets/audio/enemy-hit-vocal-03.m4a', 'assets/audio/enemy-hit-vocal-04.m4a', 'assets/audio/enemy-hit-vocal-05.m4a', 'assets/audio/enemy-hit-vocal-06.m4a', 'assets/audio/enemy-hit-vocal-07.m4a', 'assets/audio/enemy-hit-vocal-08.m4a', 'assets/audio/enemy-hit-vocal-09.m4a', 'assets/audio/enemy-hit-vocal-10.m4a', 'assets/audio/enemy-hit-vocal-11.m4a', 'assets/audio/enemy-hit-vocal-12.m4a'],
@@ -4681,6 +4703,10 @@ const SFX_FILES = {
   bulletWhizz: 'assets/audio/bullet-whizz.m4a',
   bodyDragging: 'assets/audio/body-dragging.m4a',
   bodyDrop: 'assets/audio/body-drop.m4a',
+  // 2027-01-01 asset audit: codec blip when a guard radios in;
+  // typing as security-office ambience (see the footstep block).
+  codecBlip: 'assets/audio/codec_blip.mp3',
+  typing: 'assets/audio/typing.m4a',
 };
 // Footstep recordings (Kyle, 2026-11-14): real steps per surface.
 // Water step (Kyle's pick, 2026-11-15): the water footstep plays on
@@ -4688,6 +4714,9 @@ const SFX_FILES = {
 // paved surfaces. Gravel has no recording; it uses the dirt step (both
 // are loose surfaces).
 const STEP_FILES = {
+  // Indoor floor (2027-01-01 asset audit): step-floor plays inside the
+  // security office; Kyle's water-on-concrete/asphalt pick is unchanged.
+  floor: 'assets/audio/step-floor.m4a',
   dirt: 'assets/audio/step-dirt.m4a',
   grass: 'assets/audio/step-grass.m4a',
   concrete: 'assets/audio/step-water.m4a',
@@ -4733,7 +4762,7 @@ function ensureAudio(){
   if (audioCtx){ audioReady = true; updateRainLoop(); }
   return audioCtx;
 }
-function playSfx(file){
+function playSfx(file, gain){
   const ctx = ensureAudio();
   const buf = ctx && sfxBufs[file];
   if (!buf) return; // not decoded yet (or failed) — skip silently
@@ -4745,7 +4774,7 @@ function playSfx(file){
   filt.frequency.value = 600 + Math.random() * 2400; // 600–3000 Hz formant
   filt.Q.value = 1;
   filt.gain.value = -6 + Math.random() * 12; // ±6 dB
-  const g = ctx.createGain(); g.gain.value = 1;
+  const g = ctx.createGain(); g.gain.value = gain === undefined ? 1 : gain;
   src.connect(filt); filt.connect(g); g.connect(sfxMaster);
   src.start();
 }
@@ -4846,6 +4875,7 @@ function playThunder(delay){
 // (centre x,z + width w + depth d). Tire marks sit on the asphalt pad,
 // so they read as asphalt. Default is the concrete slab.
 function surfaceAt(x, z){
+  if (x >= 10.5 && x <= 17.5 && z >= -30.5 && z <= -25.5) return 'floor'; // security office interior
   if (x >= -20 && x <= 20 && z >= 34.5 && z <= 37.5) return 'dirt';
   if (x >= 24 && x <= 38 && z >= -38 && z <= -26) return 'grass';
   if (x >= -38 && x <= -24 && z >= -38 && z <= -24) return 'gravel';
@@ -4892,6 +4922,7 @@ function playFootstep(){
 }
 // Footstep distance accumulator (one soft step per ~1.1 m while moving).
 let stepAccum = 0, stepPrevX = null, stepPrevZ = null;
+let typingNextAt = 0; // security-office typing ambience timer (ms)
 let dmLastShot = 0;
 // ---------- Deathmatch new weapons (2026-11-27) ----------
 // Sniper scope: shown while aiming with the sniper rifle equipped
@@ -6957,6 +6988,14 @@ function animate(){
       if (stepAccum >= 1.1){ stepAccum -= 1.1; playFootstep(); }
     }
     stepPrevX = player.position.x; stepPrevZ = player.position.z;
+    // Security-office typing ambience (2027-01-01 asset audit): soft
+    // keyboard bursts while the player is in or near the office
+    // (desk at 12.5,-29), on an irregular timer so it never loops
+    // metronomically. Silent in deathmatch arenas.
+    if (!dmAnyMode && now > typingNextAt) {
+      typingNextAt = now + 1800 + Math.random() * 2600;
+      if (Math.hypot(player.position.x - 12.5, player.position.z + 29) < 7) playSfx(SFX_FILES.typing, 0.55);
+    }
     if (now>reloadUntil && reloadUntil!==0){ ammoInMag=weaponStats().max; reloadUntil=0; }
     // Tactical top-off: when no enemy is aiming at the player (no guard
     // in ALERT, the state that shoots) and the mag is not completely

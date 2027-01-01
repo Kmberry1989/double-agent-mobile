@@ -440,6 +440,50 @@ loadProp('assets/props/nightstand_lantern_cream.glb', 11.5, 0, -29.5, 0.5, 0.7, 
   m.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xffc46b); o.material.emissiveIntensity = 0.8; } });
 });
 
+
+// ---- Props audit placement (2027-01-01): unused assets/props GLBs.
+// loadProp centres on the fitted bbox, so floor items sit at y = height/2.
+// Background houses fill the gaps behind the front row (front faces flush
+// with the yards' back edge x=+-21, beyond the x=+-20 walk clamp, so no
+// colliders); parked cars keep the terrorist lanes (x -3..3) and the
+// door-to-door sidewalk routes clear. The nest cot sits behind/east of
+// Kyle's mark — rifle, bench and spawn are untouched.
+loadProp('assets/props/house_beige_black_roof.glb', -25.5, 4, -28, 9, 8, 9, Math.PI / 2);
+loadProp('assets/props/house_porch.glb', -25.5, 3.25, 0, 8, 6.5, 8, Math.PI / 2);
+loadProp('assets/props/house_brown_two_story.glb', -25.5, 4.5, 28, 9.5, 9, 9, Math.PI / 2);
+loadProp('assets/props/house_victorian_dark_green.glb', 25.5, 4.25, -42, 9.5, 8.5, 9.5, -Math.PI / 2);
+loadProp('assets/props/house_victorian_yellow.glb', 25.5, 4.25, -14, 9.5, 8.5, 9.5, -Math.PI / 2);
+loadProp('assets/props/house_victorian_yellow_2.glb', 25.5, 4.25, 14, 9.5, 8.5, 9.5, -Math.PI / 2);
+// Driveway aprons beside two houses, with a car parked on each facing
+// the street; the rest park at the street edges (inner edge x=+-3.9).
+loadProp('assets/props/road_straight.glb', 11, 0.035, 34.5, 10, 0.04, 3, 0);
+loadProp('assets/props/road_straight.glb', -11, 0.035, -35.5, 10, 0.04, 3, 0);
+loadProp('assets/props/car_sedan_black.glb', 11, 0.725, 34.5, 1.8, 1.45, 4.6, -Math.PI / 2);
+loadProp('assets/props/truck_pickup_black.glb', -11, 0.9, -35.5, 1.9, 1.8, 5.2, Math.PI / 2);
+loadProp('assets/props/car_suv_black.glb', -4.8, 0.875, -22, 1.9, 1.75, 4.7, 0);
+loadProp('assets/props/car_sedan_dark.glb', 4.8, 0.725, 18, 1.8, 1.45, 4.6, Math.PI);
+loadProp('assets/props/car_sedan_dark_2.glb', -4.8, 0.725, 34, 1.8, 1.45, 4.6, 0);
+[[11, 34.5], [-11, -35.5], [-4.8, -22], [4.8, 18], [-4.8, 34]].forEach(([x, z]) => colliders.push({ x, z, r: 1.9 }));
+// Real street lamps on the sidewalk outer edge, emissive like the tall
+// lanterns so the lamp heads read at night.
+[[8.2, -50], [-8.2, -10], [8.2, 10]].forEach(([x, z]) => {
+  loadProp('assets/props/street_lamp.glb', x, 2.3, z, 0.55, 4.6, 0.55, 0, (holder, m) => {
+    m.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xffc46b); o.material.emissiveIntensity = 0.55; } });
+  });
+  colliders.push({ x, z, r: 0.35 });
+});
+// Target-house yard: stone sarcophagus + spell books, clear of the door
+// path (x=11) and the witch's convergence point (8,0).
+loadProp('assets/props/sarcophagus_stone.glb', 13.8, 0.5, 4.8, 2.1, 1.0, 0.85, -0.35);
+loadProp('assets/props/books_spell_stack.glb', 12.6, 0.175, 3.4, 0.55, 0.35, 0.75, 0.5);
+colliders.push({ x: 13.8, z: 4.8, r: 1.1 });
+// Rusty watering can on the west porch at z=14, beside the broom.
+loadProp('assets/props/watering_can_rusty.glb', -11.8, 0.21, 12.6, 0.32, 0.42, 0.62, 0.8);
+// Nest cot + nightstand against the south wall (headboard south), east
+// of the camera's back position; sightline and rifle untouched.
+loadProp('assets/props/bed_double_grey.glb', 2.2, 0.425, 62.55, 1.6, 0.85, 2.15, Math.PI);
+loadProp('assets/props/nightstand_lamp_dark.glb', 0.95, 0.55, 63.15, 0.55, 1.1, 0.45, Math.PI);
+
 // ---- Sniper nest building (Part 1, 2026-11-20) ----
 // A nest at the south end of the street, z +58..+64, x -7..+7, walls
 // 3.5 m tall. The north wall (z=58) has a wide window opening x -6..0,

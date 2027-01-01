@@ -498,6 +498,9 @@ var texThGoldColReal = realTex('theater/theater_gold_trim_1024.webp', 1, 4, null
 var texThVelvetReal = realTex('theater/theater_red_velvet_curtain_1024.webp', 2, 1, texCurtain);
 var texThSeatReal = realTex('theater/theater_seat_velvet_1024.webp', 3, 1, null);
 var texThCarpetReal = realTex('theater/theater_red_carpet_1024.webp', 1, 8, texCarpet);
+/* Sandbag canvas (2027-01-01 asset audit): the theater canvas texture
+   on the procedural sandbag wall's bags (matSand below). */
+var texSandbagReal = realTex('theater/theater_sandbag_canvas_1024.webp', 2, 1, null);
 /* The painted garden artwork from the game's own set_flat texture. */
 var texSetFlatReal = realTex('assets/theater/objects/set_flat.png', 1, 1, texFlat, true);
 var texRugReal = realTex('ballroom/ballroom_rug_medallion_large_1024.webp', 1, 1, texCarpet);
@@ -513,7 +516,7 @@ function paintingTextureReal(kind){
 function M(color, rough, metal){ return new THREE.MeshStandardMaterial({ color: color, roughness: rough == null ? .8 : rough, metalness: metal || 0 }); }
 var matDarkWood = M(0x4a2e17, .65), matWoodMid = M(0x6d4520, .7), matGold = M(0xc9a24b, .35, .8),
     matBrass = M(0xa8813a, .4, .7), matCream = M(0xe9dfc4, .9), matBlack = M(0x17130f, .6),
-    matMetal = M(0x8b9096, .45, .7), matSand = M(0x9a8a68, .95), matSeatRed = M(0x7e2230, .9),
+    matMetal = M(0x8b9096, .45, .7), matSand = new THREE.MeshStandardMaterial({ map: texSandbagReal, color: 0xbfae8e, roughness: .95 }), matSeatRed = M(0x7e2230, .9),
     matGlassNight = new THREE.MeshStandardMaterial({ color: 0x14263f, roughness: .15, metalness: .3, emissive: 0x0a1830, emissiveIntensity: .7 });
 
 /* ---------- prop builders: each returns a THREE.Group ---------- */

@@ -610,6 +610,46 @@ gltfLoader.load('assets/props/ballroom_chair.glb', (gltf)=>{
   chairProc.forEach((m)=>{ m.visible = false; });
 }, undefined, ()=>{});
 colliders.push({ x: 17.5, z: 6, r: 2.6, y: 0 }); // bar, ground floor only
+
+// ---- Props audit placement (2027-01-01): unused assets/props GLBs dressed
+// into the room. Identical in all four ballroom pages (one room). Bar top
+// surface is y=1.21 (bar top GLB + counter plane); sideboard top is y=1.79
+// (pack piece at (-5.5,-12.95), 3.24 x 1.79 x 1.22). loadProp y is the
+// fitted centre, so each item sits at surface + half its fitted height.
+// Nothing on the dance floor; stools/wine rack sit inside the existing
+// bar collider (17.5,6,r2.6), the cake table gets its own.
+[4.9, 6, 7.1].forEach((z)=>loadProp('assets/props/bar_stool_black.glb', 16.55, 0.525, z, 0.55, 1.05, 0.55, Math.PI / 2));
+loadProp('assets/props/bottles_row.glb', 17.78, 1.37, 5.1, 1.15, 0.32, 0.12, Math.PI / 2);
+loadProp('assets/props/wine_glasses_row.glb', 17.75, 1.32, 6.95, 0.85, 0.22, 0.3, Math.PI / 2);
+loadProp('assets/props/ice_bucket_tongs.glb', 17.55, 1.34, 4.35, 0.26, 0.26, 0.42, 0.4);
+loadProp('assets/props/cocktail_shaker.glb', 17.3, 1.33, 6.05, 0.11, 0.24, 0.11, 0);
+loadProp('assets/props/cocktail_shaker_cap.glb', 17.18, 1.245, 6.28, 0.09, 0.07, 0.09, 0);
+loadProp('assets/props/jigger.glb', 17.42, 1.255, 6.3, 0.05, 0.09, 0.05, 0);
+loadProp('assets/props/corkscrew.glb', 17.3, 1.23, 5.75, 0.16, 0.04, 0.2, 0.7);
+loadProp('assets/props/bottle_opener.glb', 17.45, 1.225, 5.6, 0.05, 0.03, 0.16, -0.5);
+loadProp('assets/props/lemon_slice.glb', 17.22, 1.222, 6.48, 0.1, 0.025, 0.1, 0);
+loadProp('assets/props/lime_slice.glb', 17.34, 1.222, 6.56, 0.1, 0.025, 0.1, 0);
+loadProp('assets/props/olive_green.glb', 17.28, 1.232, 6.38, 0.045, 0.045, 0.045, 0);
+loadProp('assets/props/orange_peel.glb', 17.45, 1.245, 6.42, 0.13, 0.07, 0.13, 0.3);
+loadProp('assets/props/apple_red.glb', 17.52, 1.255, 6.6, 0.09, 0.09, 0.09, 0);
+loadProp('assets/props/serving_tray_5_compartment.glb', 17.5, 1.245, 7.62, 0.7, 0.07, 0.2, Math.PI / 2);
+// Pendant lamps over the bar, rods reaching the east walkway underside
+// (y=5.8); shades hang at y=2.65, clear of heads and the bar top.
+[5.0, 7.0].forEach((z)=>loadProp('assets/props/lamp_pendant_brass.glb', 17.5, 4.22, z, 0.42, 3.15, 0.42, 0));
+// Back-bar wall cabinet on the east wall, between the east door (z 2..5)
+// and the painting at z=7; wine rack on the floor behind the bar.
+loadProp('assets/props/wall_cabinet_dark.glb', 19.78, 2.35, 5.7, 1.2, 0.38, 0.32, Math.PI / 2);
+loadProp('assets/props/wine_rack_bottles.glb', 18.95, 0.275, 6, 0.95, 0.55, 0.62, -Math.PI / 2);
+// Sideboard dressing: mug rows flanking a serving tray.
+loadProp('assets/props/mugs_row_grey.glb', -6.7, 1.86, -12.95, 0.16, 0.14, 0.85, 0);
+loadProp('assets/props/mugs_row_light_grey.glb', -4.3, 1.86, -12.95, 0.16, 0.14, 0.85, 0);
+loadProp('assets/props/serving_tray_5_compartment_2.glb', -5.5, 1.83, -12.8, 0.75, 0.08, 0.22, 0.15);
+// Cake side table beside the west buffet (buffet ends z=6.05, window at
+// z=7 starts y=1.4 — the 1.05 m table stays under it).
+loadProp('assets/props/side_table_cake.glb', -18.85, 0.525, 7.9, 0.85, 1.05, 0.75, 0.3);
+colliders.push({ x: -18.85, z: 7.9, r: 0.65, y: 0 });
+// Entrance mat inside the south double doors.
+loadProp('assets/props/mat_black.glb', 0, 0.02, 12.85, 1.7, 0.04, 0.8, 0);
 // Balcony colliders (2026-12-06: the straight staircase is removed, so the
 // flight-side colliders are gone with it): balcony railings (yMin) only
 // block up on the balcony, never the player below. Room walls (yMin) only
@@ -1473,10 +1513,16 @@ function updateMissionHUD() {
   if (slots) slots.textContent = PHOTOS.map((p, i) => i < photos.length ? p.symbol : '—').join(' ');
   // exit door keeps its door texture (no green/red tint, or it would not look like a door)
 }
+// Codec earpiece + north-door lock (2027-01-01 asset audit): Kyle's
+// earpiece lines get the codec call/blip, and the passcode door gets
+// the electric lock release. Same files the handoff page uses.
+function playCodecSfx(file) { try { const a = new Audio('assets/audio/' + file); a.volume = 0.9; a.play().catch(() => {}); } catch (e) {} }
 function showIntroLine() {
+  if (INTRO[introIdx][0].includes('earpiece')) playCodecSfx(introIdx === 0 ? 'codec_call.mp3' : 'codec_blip.mp3');
   typeDialogue(INTRO[introIdx][0], INTRO[introIdx][1]); document.getElementById('dialog').style.display = 'block';
 }
 function showPhotoLine(name, line) {
+  if (name.includes('earpiece')) playCodecSfx('codec_blip.mp3');
   typeDialogue(name, line); dialogMode = 'photo'; document.getElementById('dialog').style.display = 'block';
 }
 function startCinematic(idx) {
@@ -1576,6 +1622,7 @@ function talkTo(npc) {
     photos.push(p.symbol); photoIdx++;
     windowOpen = false; windowTimer = 0;
     if (photos.length === 3) {
+      playCodecSfx('door-open-electric.m4a'); // passcode accepted: the north door's electric lock releases
       showPhotoLine('Rochelle', 'Moon. Note. Rose. The north door is open — and I still look like just the photographer.');
     } else {
       showPhotoLine('Rochelle', 'Got it — ' + p.label + '. That is ' + photos.length + ' of 3.');
