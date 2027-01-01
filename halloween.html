@@ -207,9 +207,9 @@ function updateWeather(dt) {
   if (weather.flash === 0 && Math.random() < dt * .035) weather.flash = .72 + Math.random() * .5;
   lightning.intensity = .28 + weather.flash * 1.8;
 }
-scene.add(new THREE.AmbientLight(0x8a7ab0, 0.6));
-scene.add(new THREE.HemisphereLight(0x3a4a6a, 0x1a1210, 0.9));
-const moonLight = new THREE.DirectionalLight(0xbfd0ff, 1.4);
+scene.add(new THREE.AmbientLight(0x8a7ab0, 0.7));
+scene.add(new THREE.HemisphereLight(0x3a4a6a, 0x1a1210, 0.98));
+const moonLight = new THREE.DirectionalLight(0xbfd0ff, 1.55);
 moonLight.position.set(40, 60, -80);
 moonLight.castShadow = true;
 moonLight.shadow.mapSize.set(1024, 1024);

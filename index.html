@@ -1373,6 +1373,34 @@ const secCrateSolid = box(16.5, -26.5, 0.6, 0.6, 0.6, 0xa0824a, undefined, { des
 addGLBToObstacle(secCrateSolid, 'assets/props/crate-solid.glb', 0.6, 0.6, 0.6);
 const secCrates = box(16.5, -30, 1.0, 1.0, 0.6, 0xa0824a, undefined, { destructible: true, hp: 150, material: 'wood', texture: 'assets/textures/props/prop_crate_wood_pine_no_stains_1024.webp', texRepeat: [1, 1] });
 addGLBToObstacle(secCrates, 'assets/props/crates.glb', 1.0, 0.6, 1.0);
+// Sandman's opening view should read as a monitored service compound. The
+// security office/server room already exists here; this route-only sign,
+// cool entrance light and parked utility vehicle make that destination
+// legible from Kyle's stealth approach without changing collision paths.
+if (sandmanMissionMode) {
+  const signCanvas = document.createElement('canvas');
+  signCanvas.width = 768; signCanvas.height = 192;
+  const signCtx = signCanvas.getContext('2d');
+  signCtx.fillStyle = '#111a1b'; signCtx.fillRect(0, 0, signCanvas.width, signCanvas.height);
+  signCtx.fillStyle = '#bf9b57'; signCtx.fillRect(0, 0, 14, signCanvas.height);
+  signCtx.fillStyle = '#e4d6b4'; signCtx.font = '700 48px system-ui, sans-serif';
+  signCtx.fillText('SERVICE COMPOUND', 42, 82);
+  signCtx.fillStyle = '#8ba7aa'; signCtx.font = '600 27px system-ui, sans-serif';
+  signCtx.fillText('SECURITY MONITORING  ·  STAFF ONLY', 44, 139);
+  const signTexture = new THREE.CanvasTexture(signCanvas);
+  signTexture.colorSpace = THREE.SRGBColorSpace;
+  const compoundSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.0), new THREE.MeshBasicMaterial({ map: signTexture }));
+  compoundSign.position.set(8, 3.55, -24.8); scene.add(compoundSign);
+  const monitorGlow = new THREE.PointLight(0x83b9d0, 8, 13, 2);
+  monitorGlow.position.set(14, 2.2, -27.4); scene.add(monitorGlow);
+  const gateGlow = new THREE.PointLight(0xd5a05c, 5, 9, 2);
+  gateGlow.position.set(14, 2.55, -22.3); scene.add(gateGlow);
+  gltfLoader.load('assets/vehicles/car_suv_navy.glb', (gltf)=>{
+    const vehicle = fitPropChild(gltf.scene, 4.4, 1.8, 2.25); if (!vehicle) return;
+    const parked = new THREE.Group(); parked.add(vehicle); parked.position.set(14, 0.9, -18);
+    parked.rotation.y = Math.PI / 2; scene.add(parked);
+  }, undefined, (error)=>console.warn('[double-agent] Sandman utility vehicle failed to load:', error));
+}
 // --- Spare doors stored flat against the east wall's interior face ---
 // (heavy-door / metal-door / metal-door-simple, each ~0.5 x 1.0 x 0.1 raw).
 // Fitted wide-in-Z then rotated so the face points west into the office.
@@ -2107,6 +2135,7 @@ const armR = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.7,0.16), mat(0x2a3a4a))
 // Crawl-duct entry (prototype): ?entry=duct spawns the player in the
 // outside lot, facing the duct — the alternate way into the courtyard.
 if (new URLSearchParams(location.search).get('entry') === 'duct') player.position.set(-54, CHAR_LIFT, 26);
+else if (sandmanMissionMode) player.position.set(4, CHAR_LIFT, -15);
 else player.position.set(-38, CHAR_LIFT, 38);
 const dmRemote = new THREE.Group();
 const dmRemoteBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.48,1.15,4,8),new THREE.MeshStandardMaterial({color:0xc83e43,roughness:.75}));

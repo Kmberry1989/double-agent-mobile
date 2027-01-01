@@ -136,9 +136,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
-scene.add(new THREE.AmbientLight(0xffe6b0, 1.0));
-scene.add(new THREE.HemisphereLight(0xffe6b0, 0x3a2410, 0.75));
-addSoftKeyLight(THREE, scene, { color:0xffdca8, intensity:0.65, position:[-18,22,12], bounds:36, far:140 });
+scene.add(new THREE.AmbientLight(0xffe6b0, 0.82));
+scene.add(new THREE.HemisphereLight(0xffe6b0, 0x3a2410, 0.68));
+addSoftKeyLight(THREE, scene, { color:0xffdca8, intensity:0.82, position:[-18,22,12], bounds:36, far:140 });
 // Ballroom textures (user uploads, assets/textures/): flat colour stays
 // until the texture arrives, and stays forever if it fails to load.
 const texLoader = new THREE.TextureLoader(missionLoadManager);
@@ -2047,10 +2047,10 @@ function animate() {
     // Close reverse-shoulder follow: keep Rochelle large in frame while
     // leaving enough lead room to read guests and the photo targets.
     const shoulder = new THREE.Vector3(back.z, 0, -back.x);
-    const followPos = player.position.clone().addScaledVector(back, 2.85).addScaledVector(shoulder, 0.34);
-    followPos.y = player.position.y + 1.72;
-    const followLook = player.position.clone().addScaledVector(back, -1.05);
-    followLook.y = player.position.y + 1.25;
+    const followPos = player.position.clone().addScaledVector(back, 2.25).addScaledVector(shoulder, 0.28);
+    followPos.y = player.position.y + 1.62;
+    const followLook = player.position.clone().addScaledVector(back, -0.72);
+    followLook.y = player.position.y + 1.2;
     camera.position.lerp(followPos, Math.min(1, dt * 10));
     camera.lookAt(followLook);
   }

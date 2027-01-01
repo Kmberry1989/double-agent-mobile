@@ -140,10 +140,10 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 enableSoftShadows(THREE, renderer);
 document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
-const ambient = new THREE.AmbientLight(0xffe6b0, 0.25); // house dark until the cinematic
+const ambient = new THREE.AmbientLight(0xffe6b0, 0.34); // preserve the house mood while keeping silhouettes readable
 scene.add(ambient);
-scene.add(new THREE.HemisphereLight(0xffe6b0, 0x2a1a10, 0.25));
-addSoftKeyLight(THREE, scene, { color:0xffd8a0, intensity:0.55, position:[-10,20,12], bounds:38, far:150 });
+scene.add(new THREE.HemisphereLight(0xffe6b0, 0x2a1a10, 0.32));
+addSoftKeyLight(THREE, scene, { color:0xffd8a0, intensity:0.62, position:[-10,20,12], bounds:38, far:150 });
 const houseLight = new THREE.PointLight(0xffc94d, 40, 40); houseLight.position.set(0, 8, 18); scene.add(houseLight);
 
 function applyTex(mesh, path, rx, ry) {
