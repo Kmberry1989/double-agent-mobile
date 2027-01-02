@@ -308,10 +308,16 @@ for (let z = -58; z <= 58; z += 6) {
 }
 
 // ---- Houses + porches ----
+// halloween-houses-grounded (Kyle, Jan 1, 2027): fitProp centres each
+// model on its bbox, so every floor prop's holder y = fitted height/2
+// (+0.02 grass). Front houses and the older yard dressing sat at y=0,
+// half-sunk (houses 4.25 m under); all grounded now, same class as the
+// props-audit background row which already used height/2.
 // The Victorian Halloween house GLB faces glTF +Z (verified by a Blender
 // render: porch, steps and lit door are on the +Z side). West houses face
 // +X (rotY PI/2), east houses face -X (rotY -PI/2). House is fitted to
-// 10 wide x 8.5 tall x 10 deep; the group sits with the house base at y=0
+// 10 wide x 8.5 tall x 10 deep; fitProp centres on the bbox, so the
+// holder y is half the fitted height (4.25) + grass, base at y~0
 // and the front door on the street side at x=+-11.
 const PUMPKIN_VARIANTS = [
   'pumpkin_jackolantern.glb', 'pumpkin_jackolantern_angry.glb',
@@ -325,7 +331,7 @@ const poolMat = new THREE.MeshBasicMaterial({ color: 0xffb45e, transparent: true
 HOUSES.forEach((h, hi) => {
   const rotY = h.x < 0 ? Math.PI / 2 : -Math.PI / 2;
   const doorX = h.x < 0 ? -11 : 11;
-  loadProp('assets/props/house_victorian_halloween.glb', h.x, 0, h.z, 10, 8.5, 10, rotY);
+  loadProp('assets/props/house_victorian_halloween.glb', h.x, 4.27, h.z, 10, 8.5, 10, rotY);
   colliders.push({ x: h.x, z: h.z, r: 5.5 });
   // Porch light: warm bulb + PointLight at the door, and a light pool on
   // the ground in front of it. The pools are the bright spots terrorists
@@ -336,32 +342,32 @@ HOUSES.forEach((h, hi) => {
   const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24), poolMat);
   pool.rotation.x = -Math.PI / 2; pool.position.set(doorX + (h.x < 0 ? 1.2 : -1.2), 0.04, h.z); scene.add(pool);
   // Doormat in front of the door.
-  loadProp('assets/props/doormat_halloween.glb', doorX + (h.x < 0 ? 0.8 : -0.8), 0.03, h.z, 1.1, 0.12, 1.4, rotY);
+  loadProp('assets/props/doormat_halloween.glb', doorX + (h.x < 0 ? 0.8 : -0.8), 0.08, h.z, 1.1, 0.12, 1.4, rotY);
   // Jack-o'-lantern on the porch, to one side of the door. The face
   // reads as glowing: the whole pumpkin gets a warm emissive so it
   // glows in the dark.
   const pumpFile = PUMPKIN_VARIANTS[hi % PUMPKIN_VARIANTS.length];
-  loadProp('assets/props/' + pumpFile, doorX + (h.x < 0 ? 0.7 : -0.7), 0.03, h.z + (hi % 2 ? 1.3 : -1.3), 0.55, 0.5, 0.55, Math.random() * Math.PI, (holder, m) => {
+  loadProp('assets/props/' + pumpFile, doorX + (h.x < 0 ? 0.7 : -0.7), 0.27, h.z + (hi % 2 ? 1.3 : -1.3), 0.55, 0.5, 0.55, Math.random() * Math.PI, (holder, m) => {
     m.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xff7a1a); o.material.emissiveIntensity = 0.7; } });
   });
 });
 // Yard dressing, spread across the yards so no two neighbouring houses
 // repeat the same prop.
-loadProp('assets/props/cauldron_black.glb', -13.5, 0, -30, 1.0, 0.85, 0.9, 0.6);
-loadProp('assets/props/cauldron_black.glb', 13.5, 0, 20, 1.0, 0.85, 0.9, 2.2);
-loadProp('assets/props/ghost_sheet.glb', -13, 0, 2, 1.0, 1.6, 0.6, 0.4);
-loadProp('assets/props/ghost_sheet.glb', 13, 0, -18, 1.0, 1.6, 0.6, -0.7);
+loadProp('assets/props/cauldron_black.glb', -13.5, 0.445, -30, 1.0, 0.85, 0.9, 0.6);
+loadProp('assets/props/cauldron_black.glb', 13.5, 0.445, 20, 1.0, 0.85, 0.9, 2.2);
+loadProp('assets/props/ghost_sheet.glb', -13, 0.82, 2, 1.0, 1.6, 0.6, 0.4);
+loadProp('assets/props/ghost_sheet.glb', 13, 0.82, -18, 1.0, 1.6, 0.6, -0.7);
 loadProp('assets/props/cobweb_tattered.glb', -10.9, 1.6, -14, 1.6, 1.0, 0.3, Math.PI / 2);
 loadProp('assets/props/cobweb_tattered.glb', 10.9, 1.6, 28, 1.6, 1.0, 0.3, -Math.PI / 2);
-loadProp('assets/props/broom_witch.glb', -10.6, 0, 14, 0.35, 1.3, 0.35, 0.3);
-loadProp('assets/props/broom_witch.glb', 10.6, 0, -28, 0.35, 1.3, 0.35, -0.4);
-loadProp('assets/props/cat_black_halloween.glb', -12.5, 0, 30, 0.4, 0.6, 0.5, 1.2);
-loadProp('assets/props/cat_black_halloween.glb', 12.5, 0, -42, 0.4, 0.6, 0.5, -0.8);
+loadProp('assets/props/broom_witch.glb', -10.6, 0.67, 14, 0.35, 1.3, 0.35, 0.3);
+loadProp('assets/props/broom_witch.glb', 10.6, 0.67, -28, 0.35, 1.3, 0.35, -0.4);
+loadProp('assets/props/cat_black_halloween.glb', -12.5, 0.32, 30, 0.4, 0.6, 0.5, 1.2);
+loadProp('assets/props/cat_black_halloween.glb', 12.5, 0.32, -42, 0.4, 0.6, 0.5, -0.8);
 // Street lamps along the sidewalks: tall lanterns, emissive, two with a
 // real light so the street has dim pools between the porch lights.
 [-40, -20, 0, 20, 40].forEach((z, i) => {
   const x = i % 2 ? -7.5 : 7.5;
-  loadProp('assets/props/lantern_tall.glb', x, 0, z, 0.6, 1.6, 0.6, 0, (holder, m) => {
+  loadProp('assets/props/lantern_tall.glb', x, 0.82, z, 0.6, 1.6, 0.6, 0, (holder, m) => {
     m.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xffc46b); o.material.emissiveIntensity = 0.8; } });
   });
 });
@@ -396,47 +402,47 @@ function paleLift(m, emissiveHex, intensity) {
  ['tombstone_skull_crossbones.glb', 14, 50], ['tombstone_skull_mushrooms.glb', 16, 48],
  ['tombstone_skull_mushrooms_2.glb', 13, 52], ['tombstone_willow.glb', 15.5, 46]
 ].forEach(([file, x, z], i) => {
-  loadProp('assets/props/' + file, x, 0, z, 0.7, 1.1, 0.3, (i % 2 ? 0.15 : -0.12) + (i % 3) * 0.1, (holder, m) => paleLift(m, 0x555555, 0.35));
+  loadProp('assets/props/' + file, x, 0.57, z, 0.7, 1.1, 0.3, (i % 2 ? 0.15 : -0.12) + (i % 3) * 0.1, (holder, m) => paleLift(m, 0x555555, 0.35));
 });
 // Skeletons: rocking chair on a porch, one sitting on a porch step, one
 // knee-up and one crawling and one prone out in the yards.
-loadProp('assets/props/skeleton_rocking_chair.glb', -12, 0, 14, 0.9, 1.3, 0.9, Math.PI / 2, (holder, m) => paleLift(m, 0x888888, 0.4));
-loadProp('assets/props/skeleton_sitting.glb', 12, 0, 28, 0.8, 1.1, 0.7, -Math.PI / 2, (holder, m) => paleLift(m, 0x888888, 0.4));
-loadProp('assets/props/skeleton_sitting_knee_up.glb', -13, 0, -30, 0.8, 1.1, 0.7, 0.6, (holder, m) => paleLift(m, 0x888888, 0.4));
-loadProp('assets/props/skeleton_crawling.glb', 13, 0, -18, 1.2, 0.7, 0.8, -0.7, (holder, m) => paleLift(m, 0x888888, 0.4));
-loadProp('assets/props/skeleton_prone.glb', -13, 0, 30, 1.4, 0.5, 0.8, 1.2, (holder, m) => paleLift(m, 0x888888, 0.4));
+loadProp('assets/props/skeleton_rocking_chair.glb', -12, 0.67, 14, 0.9, 1.3, 0.9, Math.PI / 2, (holder, m) => paleLift(m, 0x888888, 0.4));
+loadProp('assets/props/skeleton_sitting.glb', 12, 0.57, 28, 0.8, 1.1, 0.7, -Math.PI / 2, (holder, m) => paleLift(m, 0x888888, 0.4));
+loadProp('assets/props/skeleton_sitting_knee_up.glb', -13, 0.57, -30, 0.8, 1.1, 0.7, 0.6, (holder, m) => paleLift(m, 0x888888, 0.4));
+loadProp('assets/props/skeleton_crawling.glb', 13, 0.37, -18, 1.2, 0.7, 0.8, -0.7, (holder, m) => paleLift(m, 0x888888, 0.4));
+loadProp('assets/props/skeleton_prone.glb', -13, 0.27, 30, 1.4, 0.5, 0.8, 1.2, (holder, m) => paleLift(m, 0x888888, 0.4));
 // Autumn trees in the yards.
-loadProp('assets/props/tree_autumn_orange.glb', -14, 0, -8, 2.5, 3.5, 2.5, 0.3);
-loadProp('assets/props/tree_autumn_yellow.glb', 14, 0, 8, 2.5, 3.5, 2.5, -0.4);
-loadProp('assets/props/tree_autumn_orange.glb', -14, 0, 32, 2.2, 3.2, 2.2, 1.1);
-loadProp('assets/props/tree_autumn_yellow.glb', 14, 0, -42, 2.2, 3.2, 2.2, -0.9);
+loadProp('assets/props/tree_autumn_orange.glb', -14, 1.77, -8, 2.5, 3.5, 2.5, 0.3);
+loadProp('assets/props/tree_autumn_yellow.glb', 14, 1.77, 8, 2.5, 3.5, 2.5, -0.4);
+loadProp('assets/props/tree_autumn_orange.glb', -14, 1.62, 32, 2.2, 3.2, 2.2, 1.1);
+loadProp('assets/props/tree_autumn_yellow.glb', 14, 1.62, -42, 2.2, 3.2, 2.2, -0.9);
 // Bare storm-stripped branches frame the block and shed the moving leaves.
-loadProp('assets/props/tree_bare.glb', -19, 0, -26, 2.0, 3.0, 2.0, -0.3);
-loadProp('assets/props/tree_bare.glb', 19, 0, 36, 2.1, 3.2, 2.1, 0.5);
+loadProp('assets/props/tree_bare.glb', -19, 1.52, -26, 2.0, 3.0, 2.0, -0.3);
+loadProp('assets/props/tree_bare.glb', 19, 1.62, 36, 2.1, 3.2, 2.1, 0.5);
 // Bats up in the air over the street.
 loadProp('assets/props/bat_flying.glb', -5, 5, -10, 1.0, 0.4, 0.8, 0.5);
 loadProp('assets/props/bat_flying.glb', 4, 6, 15, 1.0, 0.4, 0.8, -0.8);
 loadProp('assets/props/bat_flying.glb', 0, 5.5, -35, 1.0, 0.4, 0.8, 1.9);
 // Bat lanterns on porches (emissive, like the tall lanterns).
 [['-11.5', -12.5], ['11.5', 1.5]].forEach(([x, z]) => {
-  loadProp('assets/props/lantern_bat.glb', +x, 0, +z, 0.4, 0.6, 0.4, 0, (holder, m) => {
+  loadProp('assets/props/lantern_bat.glb', +x, 0.32, +z, 0.4, 0.6, 0.4, 0, (holder, m) => {
     m.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xffc46b); o.material.emissiveIntensity = 0.8; } });
   });
 });
 // Sitting black cat on a porch step.
-loadProp('assets/props/cat_black_sitting.glb', -12, 0, -40.5, 0.4, 0.6, 0.5, 1.0);
+loadProp('assets/props/cat_black_sitting.glb', -12, 0.32, -40.5, 0.4, 0.6, 0.5, 1.0);
 // Picket fence corners at the far yard corners, out of the walking routes.
-loadProp('assets/props/fence_picket_corner.glb', -18, 0, -50, 1.5, 1.0, 1.5, 0);
-loadProp('assets/props/fence_picket_corner.glb', 18, 0, -50, 1.5, 1.0, 1.5, Math.PI / 2);
-loadProp('assets/props/fence_picket_corner.glb', -18, 0, 50, 1.5, 1.0, 1.5, -Math.PI / 2);
-loadProp('assets/props/fence_picket_corner.glb', 18, 0, 50, 1.5, 1.0, 1.5, Math.PI);
+loadProp('assets/props/fence_picket_corner.glb', -18, 0.52, -50, 1.5, 1.0, 1.5, 0);
+loadProp('assets/props/fence_picket_corner.glb', 18, 0.52, -50, 1.5, 1.0, 1.5, Math.PI / 2);
+loadProp('assets/props/fence_picket_corner.glb', -18, 0.52, 50, 1.5, 1.0, 1.5, -Math.PI / 2);
+loadProp('assets/props/fence_picket_corner.glb', 18, 0.52, 50, 1.5, 1.0, 1.5, Math.PI);
 // Harvest props: crow basket on a porch, corn/pumpkin sack and a bone
 // milk churn out in the yards.
-loadProp('assets/props/basket_harvest_crow.glb', -11.5, 0, 40.5, 0.7, 0.6, 0.7, 0.4);
-loadProp('assets/props/sack_harvest_corn_pumpkins.glb', 14, 0, 42, 0.8, 0.8, 0.8, -0.5);
-loadProp('assets/props/milk_churn_bones_corn.glb', -14, 0, 4, 0.6, 0.9, 0.6, 0.2);
+loadProp('assets/props/basket_harvest_crow.glb', -11.5, 0.32, 40.5, 0.7, 0.6, 0.7, 0.4);
+loadProp('assets/props/sack_harvest_corn_pumpkins.glb', 14, 0.42, 42, 0.8, 0.8, 0.8, -0.5);
+loadProp('assets/props/milk_churn_bones_corn.glb', -14, 0.47, 4, 0.6, 0.9, 0.6, 0.2);
 // Cream lantern on a porch (emissive).
-loadProp('assets/props/nightstand_lantern_cream.glb', 11.5, 0, -29.5, 0.5, 0.7, 0.5, 0, (holder, m) => {
+loadProp('assets/props/nightstand_lantern_cream.glb', 11.5, 0.37, -29.5, 0.5, 0.7, 0.5, 0, (holder, m) => {
   m.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xffc46b); o.material.emissiveIntensity = 0.8; } });
 });
 
